@@ -1,0 +1,10 @@
+// Cloudflare Workers config for the PopUpIdeas Arcade (a static site).
+// Without this file, preview builds for pull requests fail with
+// "Missing entry-point to Worker script or to assets directory".
+{
+  "name": "arcade",
+  "compatibility_date": "2026-11-25",
+  "assets": {
+    "directory": "."
+  }
+}
