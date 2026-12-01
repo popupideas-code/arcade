@@ -1,0 +1,3042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wizard Wheels: Florida Permit Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--gold:#ffd54a;--cyan:#5ee7ff;--pink:#ff7ad9;--glass:linear-gradient(180deg,#2b2266d9,#191343d9)}
+html{background:#0b0820}
+body{margin:0;color:#fff;font:500 16px/1.38 Fredoka,system-ui,sans-serif;min-height:100vh;background:radial-gradient(ellipse 120% 70% at 50% -10%,#4a2390 0%,#1a1047 48%,#0b0820 85%) fixed;
+padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.75;background-image:radial-gradient(1.5px 1.5px at 23px 41px,#fff,transparent),radial-gradient(1px 1px at 87px 12px,#cfe,transparent),radial-gradient(1.5px 1.5px at 151px 93px,#fff,transparent),radial-gradient(1px 1px at 61px 150px,#ffd,transparent),radial-gradient(1px 1px at 190px 170px,#fff,transparent),radial-gradient(2px 2px at 120px 60px,#bff,transparent);background-size:210px 210px;animation:tw 5s ease-in-out infinite alternate}
+body::after{content:'';position:fixed;left:0;right:0;bottom:0;height:34vh;pointer-events:none;z-index:-1;opacity:.5;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 120' preserveAspectRatio='xMidYMax slice'%3E%3Cpath fill='%23120a30' d='M0 120V90h40V70h10v-8h8v8h10v20h30V50h-6V40h6v-6h8v6h6v10h-6v40h40V60l14-22 14 22v30h50V30h-8V18h8v-6h10v6h8v12h-8v60h40V70h10v-8h8v8h10v20h60V55l16-25 16 25v35h40V75h12v-9h8v9h12v15h70V60h10v-8h8v8h10v30h22v30z'/%3E%3C/svg%3E") bottom/cover no-repeat}
+@keyframes tw{to{opacity:.35}}
+main{max-width:820px;margin:0 auto}
+#app.enter>*{animation:in .32s ease-out both}#app.enter>*:nth-child(2){animation-delay:.04s}#app.enter>*:nth-child(3){animation-delay:.08s}#app.enter>*:nth-child(4){animation-delay:.12s}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+h1,h2,h3{margin:6px 0 10px;text-align:center;font-weight:700}h2{font-size:24px}h3{color:var(--gold);font-size:17px;text-align:left;margin-top:16px}
+button{font:inherit;font-weight:600;color:#fff;background:linear-gradient(180deg,#463a99,#2c2468);border:1px solid #ffffff26;border-radius:14px;padding:12px;min-height:48px;touch-action:manipulation;
+box-shadow:inset 0 1px 0 #ffffff38,0 4px 0 #140d38,0 8px 16px #0007;transition:transform .08s,filter .15s,box-shadow .08s;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffffff38,0 1px 0 #140d38,0 3px 8px #0007}
+button:disabled{opacity:.45;cursor:default}
+.big{background:linear-gradient(135deg,#8b4dff,#5320c4)}
+.gold{background:linear-gradient(180deg,#ffd85c,#e08e00);color:#2b1700;box-shadow:inset 0 1px 0 #fff8,0 4px 0 #7a4b00,0 8px 18px #ffb30033}
+.ghost{background:#ffffff10;box-shadow:inset 0 1px 0 #ffffff20,0 3px 0 #0006}
+.good{background:linear-gradient(180deg,#36dc85,#12854a)!important;box-shadow:inset 0 1px 0 #fff6,0 0 22px #2fd17a88,0 4px 0 #0a4d2a!important}
+.bad{background:linear-gradient(180deg,#ff6474,#b8233c)!important;box-shadow:inset 0 1px 0 #fff5,0 0 18px #ff4d5e66,0 4px 0 #5e0f1e!important}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;gap:10px}.row.c{justify-content:center;flex-wrap:wrap}
+.card{background:var(--glass);border:1px solid #ffffff1f;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 10px 26px #0006,inset 0 1px 0 #ffffff1a}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.top .ttl{flex:1;text-align:center;font-size:19px;font-weight:700;letter-spacing:.3px;text-shadow:0 2px 10px #8b4dff}
+.back{width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;font-size:20px}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#ffffff14;border:1px solid #ffffff26;border-radius:999px;padding:5px 11px;font-weight:600;font-size:14px;white-space:nowrap}
+.bar{display:block;height:12px;background:#0006;border:1px solid #ffffff1a;border-radius:99px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),#8b7bff,var(--pink));box-shadow:0 0 12px #5ee7ff99;transition:width .4s}
+.bar.sm{height:7px;margin:5px 0 0}.bar.boss i{background:linear-gradient(90deg,#ffb300,#ff3b4e);box-shadow:0 0 12px #ff5a3c}
+small{color:#cfc6ffcc}
+svg.sign{display:block;margin:0 auto 8px;width:min(130px,26vh);height:min(130px,26vh);filter:drop-shadow(0 6px 10px #0009)}
+/* hero */
+.hero{text-align:center;margin-bottom:12px}
+.title{display:flex;flex-direction:column;align-items:center;line-height:.95;margin:4px 0 8px}
+.t1,.t2{font-family:'Cinzel Decorative',serif;font-weight:900;font-size:clamp(34px,8vw,54px);letter-spacing:1px}
+.t1{background:linear-gradient(180deg,#fff6c4,#ffd54a 45%,#d07a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px #ffb30066)}
+.t2{background:linear-gradient(180deg,#fff,#7ef0ff 50%,#3a7bff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px #3ad0ff66);font-style:italic}
+.tag{margin-top:6px;letter-spacing:3px;text-transform:uppercase;font-size:11px;font-weight:600;color:#e7defd}
+.heroRow{display:grid;grid-template-columns:auto 1fr minmax(170px,auto);gap:12px;align-items:center;background:var(--glass);border:1px solid #ffffff1f;border-radius:20px;padding:12px 14px;box-shadow:0 10px 26px #0006}
+@media (max-width:540px){.tiles{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.heroRow{grid-template-columns:auto 1fr}.garageCar{grid-column:1/-1;order:-1}}
+.ring{position:relative;width:100px;height:100px;flex:none}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .trk{fill:none;stroke:#ffffff1a;stroke-width:9}.ring .val{fill:none;stroke:url(#rg);stroke-width:9;stroke-linecap:round;filter:drop-shadow(0 0 5px #5ee7ff)}
+.ring>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.ring b{font-size:24px;line-height:1}.ring small{font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.ring.lg{width:140px;height:140px;margin:0 auto}.ring.lg b{font-size:30px}
+.stats{display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:left}.stats .chip{justify-content:center}
+.garageCar{position:relative;padding:4px 0 10px;overflow:hidden}
+.car{display:block;margin:0 auto;width:min(260px,100%);filter:drop-shadow(0 6px 12px #000a)}
+.garageCar .car{animation:bob 1.6s ease-in-out infinite}
+.wheel{transform-box:fill-box;transform-origin:center;animation:spin .5s linear infinite}
+.road{height:4px;margin:0 6%;border-radius:2px;background:repeating-linear-gradient(90deg,#ffffffaa 0 22px,transparent 22px 44px);animation:road .4s linear infinite;opacity:.6}
+@keyframes bob{50%{transform:translateY(-3px)}}@keyframes spin{to{transform:rotate(-360deg)}}@keyframes road{to{background-position:-44px 0}}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.tile{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;min-height:80px;position:relative;overflow:hidden;border-radius:18px}
+.tile .ic{font-size:32px;flex:none;filter:drop-shadow(0 3px 6px #0009)}.tile b{display:block;font-size:17px;text-shadow:0 1px 4px #0007}.tile small{display:block;color:#ffffffcc;font-weight:500;font-size:13px}
+.tile::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff2e 48%,transparent 60%);transform:translateX(-110%);animation:shine 6s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%,70%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
+.c1{background:linear-gradient(135deg,#9a5cff,#4b1cb0)}.c2{background:linear-gradient(135deg,#16c7d6,#1a5fb8)}.c3{background:linear-gradient(135deg,#ff9a3d,#d1361f)}.c4{background:linear-gradient(135deg,#ff4f8b,#7a1fa2)}.c5{background:linear-gradient(135deg,#3fd67a,#0f7a6a)}
+.c2::after{animation-delay:1.2s}.c3::after{animation-delay:2.4s}.c4::after{animation-delay:3.6s}.c5::after{animation-delay:4.8s}
+.boss{width:100%;min-height:88px;background:linear-gradient(120deg,#ff8a1f,#d81b60 55%,#5e1a9c);box-shadow:inset 0 1px 0 #fff6,0 4px 0 #4a0d2e,0 0 30px #ff5a3c55}
+.boss .ic{font-size:40px;animation:bob 2s ease-in-out infinite}.boss b{font-family:'Cinzel Decorative',serif;font-size:21px}
+.foot button{flex:1}
+/* quiz */
+.qcard{text-align:center;font-size:19px;padding:18px 14px;animation:pop .3s ease-out}
+.qcard .topic{display:inline-block;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);background:#5ee7ff1a;border:1px solid #5ee7ff44;border-radius:99px;padding:3px 10px;margin-bottom:8px}
+@keyframes pop{from{opacity:0;transform:scale(.96)}}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (max-width:540px){.answers{grid-template-columns:1fr}}
+.ans{display:flex;align-items:center;gap:10px;text-align:left;font-weight:500}.ans .L{flex:none;width:30px;height:30px;border-radius:9px;background:#ffffff22;display:grid;place-items:center;font-weight:700}
+.shakeit{animation:k .35s}
+.fb{margin-top:10px;border-left:5px solid #ff5d6c}.fb.ok{border-left-color:#36dc85}.fb b{font-size:18px}
+#fb .gold{width:100%}
+.result{text-align:center}.result p{color:#e7defd;margin:4px 0 12px}
+/* match */
+.match{display:grid;grid-template-columns:auto 1fr;gap:10px}.match .col{display:grid;gap:8px}.slot{padding:6px 10px}.slot.gold{box-shadow:0 0 0 3px #ffd54a,0 0 22px #ffd54a99}
+/* garage */
+.show3d{position:relative;z-index:1;height:min(48vh,280px);touch-action:pan-y;cursor:grab}.show3d canvas{width:100%;height:100%;display:block}.hint{display:block;text-align:center}
+.showroom{position:relative;padding:8px 10px 12px;border-radius:20px;background:radial-gradient(ellipse 60% 70% at 50% 15%,#ffffff2a,transparent 70%),linear-gradient(180deg,#1f1650,#0f0b2a);border:1px solid #ffffff1f;overflow:hidden;margin-bottom:12px}
+.showroom::after{content:'';position:absolute;left:12%;right:12%;bottom:22px;height:22px;border-radius:50%;background:radial-gradient(#8b4dff88,transparent 70%)}
+.showroom .car{position:relative;z-index:1;width:min(320px,90%);animation:bob 3s ease-in-out infinite}.showroom .wheel{animation:none}
+.plate{text-align:center;margin-top:10px;font-family:'Cinzel Decorative',serif;font-weight:700;color:var(--gold);font-size:18px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:4px}.sw .dot{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 14px #0008}.sw.on{box-shadow:0 0 0 3px var(--gold),0 0 22px #ffd54a88}
+.spk{position:fixed;pointer-events:none;z-index:20;font-size:18px;font-style:normal;animation:spk .8s ease-out forwards;text-shadow:0 0 8px currentColor}
+@keyframes spk{to{transform:translate(var(--x),var(--y)) scale(.3) rotate(180deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#drv{position:fixed;inset:0;z-index:5;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;background:#000}
+#drv canvas{width:100%;height:100%;display:block}
+.row{display:flex;gap:8px}
+#hud{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#hud button{min-height:44px;min-width:44px;padding:6px 10px;background:#161233c0;border-bottom-color:#0008}
+#dash{background:#0d0a22c8;padding:4px 12px 6px;border-radius:10px;text-align:center;font-weight:800}
+#spd{font-size:28px}#sub{display:block;font-size:12px;color:#ddd6ff}
+.lim{display:inline-block;background:#fff;color:#000;border:2px solid #000;border-radius:3px;padding:0 4px}.lim.over{background:#ff4d5e;color:#fff}
+#msg{position:absolute;top:84px;left:8%;right:8%;text-align:center}#msg .card{background:#241d52f0;max-width:520px;margin:0 auto}
+.toast{display:inline-block;background:#161233e0;padding:8px 14px;border-radius:8px;font-weight:700}
+#pads{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+#pads button{pointer-events:auto;min-width:70px;min-height:70px;font-size:18px;opacity:.92;touch-action:none}
+@media (max-width:560px){#pads button{min-width:50px;padding:6px;font-size:15px}}
+@media (prefers-reduced-motion:no-preference){.lunge{animation:l .5s}.charge{animation:c .5s}.shake{animation:k .3s .25s}}
+@keyframes l{50%{transform:translateX(100px)}}@keyframes c{50%{transform:translateX(-100px)}}@keyframes k{33%{transform:translateX(8px)}66%{transform:translateX(-8px)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ee7ff"/><stop offset="1" stop-color="#ff7ad9"/></linearGradient></defs></svg>
+<main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---------- signs ----------
+const T=(s,y,sz,c='#000',x=50)=>`<text x="${x}" y="${y}" font-size="${sz}" font-weight="800" text-anchor="middle" fill="${c}" font-family="Arial">${s}</text>`;
+const P=(pts,f,s='#000')=>`<polygon points="${pts}" fill="${f}" stroke="${s}" stroke-width="3"/>`;
+const dia=(i,f='#ffd400')=>P('50,3 97,50 50,97 3,50',f)+i;
+const SIGNS=[
+['stop',P('30,4 70,4 96,30 96,70 70,96 30,96 4,70 4,30','#c1121f','#fff')+T('STOP',61,29,'#fff'),'Stop completely','Red octagon'],
+['yield',P('3,10 97,10 50,94','#c1121f','#fff')+P('22,21 78,21 50,70','#fff','#fff'),'Yield the right-of-way','Down-pointing triangle'],
+['dne','<circle cx="50" cy="50" r="46" fill="#c1121f"/><rect x="18" y="42" width="64" height="16" fill="#fff"/>','Do not enter','White bar on a red circle'],
+['wrong','<rect x="3" y="22" width="94" height="56" fill="#c1121f"/>'+T('WRONG',47,23,'#fff')+T('WAY',71,23,'#fff'),'You are going the wrong way','Red rectangle'],
+['school',P('50,4 94,38 94,96 6,96 6,38','#c8f000')+'<circle cx="38" cy="45" r="7"/><circle cx="64" cy="53" r="6"/><path d="M30 55h16l3 36h-8l-3-20-3 20h-8zM58 62h12l3 29h-18z"/>','School zone or school crossing','Pentagon (house shape)'],
+['rr','<circle cx="50" cy="50" r="46" fill="#ffd400" stroke="#000" stroke-width="3"/><path d="M20 20L80 80M80 20L20 80" stroke="#000" stroke-width="9"/>'+T('R',60,28,'#000',20)+T('R',60,28,'#000',80),'Railroad crossing ahead','Round yellow sign'],
+['nopass',P('4,18 96,50 4,82','#ffd400')+T('NO',46,14,'#000',27)+T('PASSING',58,11,'#000',34)+T('ZONE',70,12,'#000',27),'No passing zone','Sideways pennant'],
+['merge',dia('<path d="M50 80V22M50 22l-11 14M50 22l11 14M30 78Q32 60 49 46" stroke="#000" stroke-width="7" fill="none"/>'),'Merging traffic','Yellow diamond'],
+['slip',dia('<rect x="36" y="30" width="28" height="18" rx="5"/><path d="M42 52q-14 10 0 22M58 52q-14 10 0 22" stroke="#000" stroke-width="4" fill="none"/>'),'Slippery when wet','Yellow diamond'],
+['signal',dia('<rect x="39" y="22" width="22" height="56" rx="5"/><circle cx="50" cy="33" r="6" fill="#e22"/><circle cx="50" cy="50" r="6" fill="#fd0"/><circle cx="50" cy="67" r="6" fill="#2c5"/>'),'Traffic signal ahead','Yellow diamond'],
+['twoway',dia('<path d="M39 75V27M31 38l8-12 8 12M61 25v48M53 62l8 12 8-12" stroke="#000" stroke-width="6" fill="none"/>'),'Two-way traffic ahead','Yellow diamond'],
+['worker',dia(T('ROAD',45,17)+T('WORK',66,17),'#ff8a00'),'Construction zone ahead','Orange diamond'],
+['noU','<rect x="6" y="6" width="88" height="88" fill="#fff"/><path d="M36 74V44a14 14 0 0 1 28 0v18M54 55l10 12 10-12" stroke="#000" stroke-width="7" fill="none"/><circle cx="50" cy="50" r="38" fill="none" stroke="#c1121f" stroke-width="7"/><path d="M23 23L77 77" stroke="#c1121f" stroke-width="7"/>','No U-turn','White square with red slash'],
+['speed','<rect x="18" y="3" width="64" height="94" fill="#fff" stroke="#000" stroke-width="3"/>'+T('SPEED',23,14)+T('LIMIT',39,14)+T('45',82,40),'Maximum legal speed in good conditions','White vertical rectangle'],
+['oneway','<rect x="3" y="30" width="94" height="40" fill="#000"/><path d="M10 38h60v-6l22 18-22 18v-6H10z" fill="#fff"/>'+T('ONE WAY',55,13),'Traffic flows only in the arrow direction','Black and white rectangle'],
+['hosp','<rect x="6" y="6" width="88" height="88" rx="8" fill="#0057b8"/>'+T('H',72,62,'#fff'),'Hospital nearby','Blue service sign']
+];
+const svg=id=>`<svg class="sign" viewBox="0 0 100 100" aria-label="road sign">${SIGNS.find(s=>s[0]===id)[1]}</svg>`;
+
+// ---------- questions: [topic, question, correct, wrong, wrong, wrong, why] ----------
+const RAW=`
+Speed|Unless posted otherwise, the top speed in a business or residential area is|30 mph|20 mph|40 mph|45 mph|Business and residential areas: 30 mph.
+Speed|The usual speed limit in a school zone is|20 mph|15 mph|30 mph|35 mph|Slow to 20 mph, or what is posted.
+Speed|Unless posted otherwise, the maximum on streets and highways is|55 mph|45 mph|65 mph|70 mph|55 mph unless signs say otherwise.
+Speed|The highest speed limit in Florida is|70 mph|60 mph|65 mph|80 mph|70 mph on limited-access highways and some interstates.
+Speed|On a highway posted at 70 mph, the minimum speed is|50 mph|40 mph|45 mph|60 mph|Minimum is 50 mph.
+Speed|In heavy rain or fog you should|Slow down below the limit if needed|Drive the posted limit|Speed up to get out of it|Follow the car ahead closely|The limit is for good conditions.
+Speed|Driving 50 mph or more over the limit in Florida can be|A criminal offense|Only a warning|A parking ticket|Legal when passing|The 2025 "super speeder" law made it a crime in qualifying cases.
+Following|In normal conditions, follow the car ahead by at least|4 seconds|1 second|2 seconds|10 feet|Count four seconds; add more in bad conditions.
+Following|Do not follow a fire truck answering an alarm closer than|500 feet|100 feet|200 feet|300 feet|Stay 500 feet back.
+Following|When the road is wet you should|Increase following distance|Decrease following distance|Use cruise control|Brake harder and later|Wet roads need longer stopping distance.
+Following|Hydroplaning means|Tires ride on a layer of water|The engine floods|Brakes get hot|Wipers stop working|Speed, worn tread and low pressure raise the risk.
+Turns & Passing|Signal before turning at least|100 feet ahead|25 feet ahead|50 feet ahead|Only when you start turning|Signal 100 feet before the turn.
+Turns & Passing|When passing a bicyclist, leave at least|3 feet|1 foot|2 feet|6 inches|Give 3 feet or more.
+Turns & Passing|When passing, get back in your lane before oncoming traffic is within|200 feet|50 feet|75 feet|100 feet|Return before 200 feet.
+Turns & Passing|A solid yellow line on your side of the center means|Do not pass|Pass with care|Parking allowed|One-way road|Solid on your side: no passing.
+Turns & Passing|A broken yellow center line means|Passing is allowed when safe|Never pass|The road is one-way|Bike lane|Broken line: pass when clear.
+Turns & Passing|White lane lines separate|Traffic going the same direction|Opposite directions|Road from sidewalk only|Parking from medians|White: same direction. Yellow: opposite.
+Right-of-Way|At a four-way stop, who goes first?|The car that arrived first|The biggest car|The car going fastest|The car turning left|First to stop, first to go.
+Right-of-Way|Two cars reach a four-way stop at the same time. Who yields?|The driver on the left|The driver on the right|Both back up|Whoever honks last|Yield to the car on your right.
+Right-of-Way|Entering a roundabout, you must|Yield to traffic already in it|Take the right-of-way|Stop inside it|Drive clockwise|Yield, then go counterclockwise.
+Right-of-Way|Turning left on a solid green light, you must|Yield to oncoming traffic|Go first|Honk and go|Stop for 10 seconds|Solid green does not protect your left turn.
+Right-of-Way|A pedestrian is in a crosswalk. You should|Stop and let them cross|Honk so they hurry|Drive around them|Keep going if you were first|Pedestrians in crosswalks get the right-of-way.
+Right-of-Way|An emergency vehicle approaches with siren and lights. You should|Pull to the right and stop|Speed up|Stop in your lane no matter what|Turn on high beams|Pull right when safe and wait; never block an intersection.
+Signals|A flashing red light means|Stop, then go when safe|Slow down only|The light is broken, ignore it|Go|Treat it like a stop sign.
+Signals|A flashing yellow light means|Proceed with caution|Stop completely|Turn around|Speed up|Slow down and look.
+Signals|A steady yellow light means|The light is about to turn red; stop if safe|Speed up|Stop even inside the intersection|You may turn left first|Stop if you can do it safely.
+Signals|A green arrow means|Go in the arrow direction; your turn is protected|Yield to oncoming cars|Stop first|Pedestrians go|Protected movement, still check the way is clear.
+Signals|The power is out and traffic lights are dark. Treat it as|A four-way stop|A green light|A yield for side streets only|A flashing yellow|Dark signal: everyone stops.
+School Bus|On a two-lane road, a bus stops with its stop sign out. You must|Stop from either direction|Stop only if behind it|Slow to 10 mph|Pass carefully on the left|Both directions stop until the sign is withdrawn and children are clear.
+School Bus|You may keep going past a stopped bus only if you are headed the opposite way and there is|A raised barrier or 5+ foot unpaved median|A double yellow line|A center turn lane|A painted median|Painted lines do not count.
+School Bus|Passing a stopped school bus on the door side is|Illegal with a higher penalty|Allowed at low speed|Allowed if no kids are visible|Allowed after honking|Children get on and off there.
+Move Over|You can't change lanes for a stopped emergency vehicle on a 55 mph road. Slow to|35 mph or less|45 mph|50 mph|55 mph is fine|Go 20 mph below the posted limit.
+Move Over|Florida's Move Over law covers a stopped car with hazard lights flashing.|True: move over or slow down|False: police only|Only at night|Only on interstates|The law was expanded to include disabled vehicles.
+Move Over|If the limit is 20 mph or less and you can't move over, slow to|5 mph|10 mph|15 mph|20 mph|Slow to 5 mph.
+Railroad|Warning lights flash at a crossing. Stop no closer than|15 feet from the rail|2 feet from the rail|5 feet from the rail|75 feet from the rail|Stop between 15 and 50 feet away.
+Railroad|The gate is lowered but you see no train. You should|Wait until the gate rises|Drive around it|Cross quickly|Back onto the tracks|Never drive around a gate.
+Railroad|Traffic is backed up past the tracks. You should|Wait before the tracks until there is room|Stop on the tracks|Squeeze in behind|Honk and cross|Never stop on tracks.
+Parking|Park no farther from the curb than|12 inches|6 feet|24 inches|36 inches|Within 12 inches.
+Parking|Don't park within this distance of a fire hydrant|15 feet|5 feet|8 feet|50 feet|15 feet.
+Parking|Don't park within this distance of an intersection|20 feet|5 feet|10 feet|100 feet|20 feet.
+Parking|Don't park within this distance of a railroad crossing|50 feet|10 feet|20 feet|30 feet|50 feet.
+Parking|Don't park within this distance of a stop sign or traffic signal|30 feet|5 feet|10 feet|100 feet|30 feet.
+Night|You must use headlights from|Sunset to sunrise|8 pm to 6 am|Only when fully dark|9 pm to 5 am|Sunset to sunrise.
+Night|It is raining and your wipers are on. You must|Turn on headlights|Use hazards while driving|Use only parking lights|Do nothing|Wipers on, headlights on.
+Night|Dim high beams when an oncoming vehicle is within|500 feet|100 feet|200 feet|1,500 feet|500 feet oncoming.
+Night|Dim high beams when following a vehicle within|300 feet|50 feet|100 feet|150 feet|300 feet when following.
+DUI|For drivers 21 or older, an unlawful blood alcohol level is|.08 or higher|.02 or higher|.15 or higher|.20 or higher|.08.
+DUI|For drivers under 21, the license is suspended at a blood alcohol level of|.02 or higher|.05 or higher|.08 or higher|.10 or higher|Zero tolerance: .02, six-month suspension.
+DUI|Refusing an alcohol test the first time suspends your license for|1 year|30 days|3 months|6 months|Implied consent: one year.
+DUI|A second refusal of an alcohol test suspends your license for|18 months|6 months|9 months|12 months|18 months, plus a criminal charge.
+DUI|What actually sobers a person up?|Time|Coffee|A cold shower|Fresh air|Only time works.
+DUI|Over-the-counter and prescription drugs|Can impair your driving|Are always safe to drive on|Only matter for adults|Improve reaction time|Check labels before driving.
+Points|A driver under 18 with 6 points in 12 months gets|Business-purposes-only driving for a year|A warning letter only|A free course|A lifetime ban|Restricted to business purposes for one year.
+Points|12 points in 12 months means a suspension of|30 days|7 days|90 days|1 year|30 days.
+Points|Speeding 16 mph or more over the limit adds|4 points|1 point|2 points|8 points|4 points; 3 if 15 or less over.
+Permit|With a learner license, someone in the front passenger seat must be a licensed driver who is at least|21 years old|16 years old|18 years old|25 years old|21 or older.
+Permit|During your first 3 months with a learner license, you may drive|Only in daylight|Until 10 pm|Until midnight|Any time|Daylight only at first.
+Permit|After 3 months with a learner license, you may drive until|10 pm|8 pm|11 pm|1 am|Until 10 pm.
+Permit|Supervised hours needed before getting your license|50, with 10 at night|20, with 5 at night|30, none at night|100, with 40 at night|50 hours including 10 at night.
+Safety|Using a handheld phone in a school or work zone is|Illegal|Fine if you're quick|Legal at night|Legal for GPS typing|Hands off the phone there.
+Safety|Texting while driving in Florida is|Illegal|Legal at any speed|Legal for adults only|Legal on highways|Texting while driving is banned.
+Safety|A child under 4 must ride|In a child safety seat|In a booster only|With a lap belt|On an adult's lap|Under 4: safety seat.
+Safety|Your tire blows out. You should|Hold the wheel and ease off the gas|Slam the brakes|Turn sharply to the shoulder|Shift to park|Stay straight, slow gradually.
+Safety|Your car starts to skid. Steer|The direction you want the front to go|Opposite the way you want to go|Hard left|Not at all|Look and steer where you want to go; don't slam the brakes.
+Safety|A truck's blind spots are called "no zones." You should|Avoid lingering in them|Drive in them to save fuel|Tailgate to be seen|Pass on the right slowly|If you can't see the driver's mirrors, they can't see you.`;
+const Q=RAW.trim().split('\n').map(l=>{const [t,q,a,b,c,d,why]=l.split('|');return {id:q,t,q,a,w:[b,c,d],why}});
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+SIGNS.forEach(([id,,m,shape])=>{
+ Q.push({id:'sign-'+id,t:'Signs',sign:id,q:'What does this sign mean?',a:m,w:null,why:`${shape}: ${m}.`});
+});
+
+// ---------- save ----------
+let S={box:{},xp:0,best:0,paint:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem('wizwheels'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('wizwheels',JSON.stringify(S))}catch(e){}};
+const box=q=>S.box[q.id]||0; // 0 new/missed .. 3 mastered
+const mastery=list=>Math.round(100*list.reduce((n,q)=>n+box(q),0)/(3*list.length));
+function record(q,ok){S.box[q.id]=ok?Math.min(3,box(q)+1):0;if(ok)S.xp+=10;save()}
+const answers=q=>sh([q.a,...(q.w||sh(SIGNS.map(s=>s[2]).filter(m=>m!==q.a)).slice(0,3))]);
+
+// ---------- screens ----------
+const app=document.getElementById('app');
+let run=null;
+const PAINT=[['Apprentice Blue','#3d8bff',0],['Dragon Red','#ff3b4e',200],['Emerald Hex','#25d07d',600],['Shadow Black','#1b1b22',1200],['Golden Archmage','#ffc400',2500]];
+const RANKS=[['Apprentice',0],['Adept',300],['Sorcerer',900],['Archmage',2000],['Road Legend',4000]];
+const rank=()=>{let i=0;while(i<RANKS.length-1&&S.xp>=RANKS[i+1][1])i++;const a=RANKS[i][1],nx=RANKS[i+1];return {n:RANKS[i][0],next:nx,pct:nx?Math.round(100*(S.xp-a)/(nx[1]-a)):100}};
+let gid=0;
+const car=c=>{const g='cg'+(gid++),W=x=>`<g class="wheel"><circle cx="${x}" cy="70" r="15" fill="#111"/><circle cx="${x}" cy="70" r="9" fill="#c9cdd2"/><path d="M${x-8} 70h16M${x} 62v16" stroke="#6b7079" stroke-width="3"/></g>`;
+ return `<svg class="car" viewBox="0 0 240 92"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs>
+<ellipse cx="120" cy="84" rx="104" ry="6" fill="#000" opacity=".5"/>
+<path id="b${g}" d="M12 64c0-10 6-17 18-19l48-9c14-14 30-21 52-21h20c17 0 31 8 45 20l28 6c8 2 12 8 12 16v8H12z" fill="${c}"/>
+<path d="M12 64c0-10 6-17 18-19l48-9c14-14 30-21 52-21h20c17 0 31 8 45 20l28 6c8 2 12 8 12 16v8H12z" fill="url(#${g})"/>
+<path d="M88 37c12-11 25-16 41-16h9l3 16zM149 21h3c12 0 22 6 31 16h-31z" fill="#0d1b2a" stroke="#9fe6ff" stroke-opacity=".6"/>
+<path d="M14 34h30l-3 6H18z" fill="${c}"/><path d="M24 40v6M36 40v6" stroke="${c}" stroke-width="3"/>
+<path d="M30 58h180" stroke="#000" stroke-opacity=".25" stroke-width="2"/><rect x="210" y="50" width="16" height="5" rx="2" fill="#fff6c0"/><rect x="12" y="50" width="10" height="5" rx="2" fill="#ff3b4e"/>${W(62)}${W(184)}</svg>`};
+const btn=(label,fn,cls='')=>`<button class="${cls}" onclick="${fn}">${label}</button>`;
+let lastKey='';
+const show=h=>{const k=h.slice(0,160).replace(/\d+/g,'');app.innerHTML=h;if(k!==lastKey){app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');scrollTo(0,0)}lastKey=k};
+const ring=(pct,big,sub,cls='')=>{const C=2*Math.PI*44;return `<div class="ring ${cls}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="trk"/><circle cx="50" cy="50" r="44" class="val" stroke-dasharray="${C*pct/100} ${C}"/></svg><div><b>${big}</b><small>${sub}</small></div></div>`};
+const TILE=(ic,t,s,fn,cls)=>`<button class="tile ${cls}" onclick="${fn}"><span class="ic">${ic}</span><span style="flex:1;min-width:0"><b>${t}</b><small>${s}</small></span></button>`;
+function sparkle(el){if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=el.getBoundingClientRect();
+ for(let i=0;i<16;i++){const s=document.createElement('i'),a=Math.random()*6.28,d=40+Math.random()*70;s.className='spk';s.textContent='✦✧★✦'[i%4];
+  s.style.cssText=`left:${r.left+r.width/2-8}px;top:${r.top+r.height/2-10}px;--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;color:${['#ffd54a','#7ef0ff','#ff8af2'][i%3]}`;document.body.appendChild(s);setTimeout(()=>s.remove(),850)}}
+function home(){run=null;stopDrive();const m=mastery(Q),rk=rank();
+ show(`<header class="hero"><div class="title"><span class="t1">Wizard</span><span class="t2">Wheels</span><span class="tag">Florida Permit Quest</span></div>
+ <div class="heroRow">${ring(m,m+'%','ready')}<div class="garageCar">${car(PAINT[S.paint][1])}<div class="road"></div></div>
+ <div class="stats"><span class="chip">🎖️ ${rk.n}</span><span class="bar sm"><i style="width:${rk.pct}%"></i></span><small style="text-align:center">${S.xp} XP${rk.next?` · ${rk.next[1]-S.xp} to ${rk.next[0]}`:' · max rank'}</small><span class="chip">🐉 Best ${S.best}/50</span></div></div></header>
+ ${TILE('🐉','Final Boss','50-question mock exam · 40 correct wins','boss()','boss')}
+ <div class="tiles">${TILE('✨','Spell Match','Match road signs','spell()','c1')}${TILE('📜','Training','Your weakest questions','start()','c2')}${TILE('🏙️','Block City Drive','3D driving + parking','drive()','c3')}${TILE('⚔️','Castle Brawl','Battle with answers','brawl()','c4')}${TILE('🚦','Crossroads','Who goes first?','cross()','c5')}${TILE('🗺️','Topics','Study one subject','topics()','c2')}</div>
+ <div class="row foot">${btn('🏎️ Garage','garage()','ghost')}${btn('ℹ️ About','about()','ghost')}</div>`)}
+const head=title=>`<div class="top"><button class="back" onclick="home()" aria-label="Home">⌂</button><b class="ttl">${title}</b><span class="chip">⚡ ${S.xp}</span></div>`;
+const TI={Speed:'🏁',Following:'🚗','Turns & Passing':'↪️','Right-of-Way':'🚦',Signals:'🚥','School Bus':'🚌','Move Over':'🚓',Railroad:'🚂',Parking:'🅿️',Night:'🌙',DUI:'🚫',Points:'📋',Permit:'🪪',Safety:'🛡️',Signs:'🛑'};
+function topics(){const ts=[...new Set(Q.map(q=>q.t))];
+ show(head('Topics')+`<div class="tiles">${ts.map((t,i)=>{const m=mastery(Q.filter(q=>q.t===t));return `<button class="tile c${i%5+1}" onclick="start('${t}')"><span class="ic">${TI[t]||'📘'}</span><span style="flex:1;min-width:0"><b>${t}</b><small>${m}% mastered</small><span class="bar sm"><i style="width:${m}%"></i></span></span></button>`}).join('')}</div>`)}
+function garage(){const c=PAINT[S.paint],P=S.parts||{};
+ show(head('Garage')+`<div class="showroom"><div class="show3d" id="show3d">${window.THREE?'':car(c[1])}</div><div class="plate">${c[0]}</div><small class="hint">${window.THREE?'Drag to spin':''}</small></div>
+ <h3>🎨 Paint</h3><div class="swatches">${PAINT.map(([n,cc,x],i)=>{const open=S.xp>=x;return `<button class="sw ${S.paint===i?'on':''}" ${open?`onclick="setPaint(${i})"`:'disabled'}><span class="dot" style="background:${cc}"></span><b>${n}</b><small>${open?(S.paint===i?'Equipped':'Unlocked'):'🔒 '+x+' XP'}</small></button>`}).join('')}</div>
+ <h3>🔧 Upgrades</h3><div class="swatches">${PARTS.map(([k,n,ic,x])=>{const open=S.xp>=x;return `<button class="sw ${P[k]?'on':''}" ${open?`onclick="togglePart('${k}')"`:'disabled'}><span style="font-size:28px">${ic}</span><b>${n}</b><small>${open?(P[k]?'Installed · tap to remove':'Tap to install'):'🔒 '+x+' XP'}</small></button>`}).join('')}</div>`);
+ if(window.THREE)garage3d(document.getElementById('show3d'))}
+function about(){show(head('About')+`<div class="card">The real Class E Knowledge Exam has 50 multiple-choice questions; 40 correct passes. These are practice questions, not the real ones. Also read the Official Florida Driver License Handbook at flhsmv.gov. Teens also need the 6-hour DETS course.<br><br><small>Rules checked Dec 2026 against a 2018 handbook revision and later law summaries. If this game and the current handbook disagree, trust the handbook.</small></div>${btn('Reset progress',"this.textContent==='Tap again to erase'?(S={box:{},xp:0,best:0,paint:0},save(),home()):this.textContent='Tap again to erase'")}`)}
+
+// training: lowest mastery first
+function start(topic){const pool=sh(Q.filter(q=>!topic||q.t===topic)).sort((a,b)=>box(a)-box(b)).slice(0,10);
+ run={list:sh(pool),i:0,right:0,title:topic||'Training',topic,exam:false,miss:[]};ask()}
+function boss(){const signs=sh(Q.filter(q=>q.sign)).slice(0,10),rules=sh(Q.filter(q=>!q.sign)).slice(0,40);
+ run={list:sh([...signs,...rules]),i:0,right:0,title:'Final Boss',exam:true,miss:[]};ask()}
+function ask(){const r=run,q=r.list[r.i];r.opts=answers(q);r.done=false;
+ show(head(`${r.exam?'🐉 ':''}${r.title} · ${r.i+1}/${r.list.length}`)+`<span class="bar ${r.exam?'boss':''}"><i style="width:${100*r.i/r.list.length}%"></i></span>
+ <div class="card qcard">${q.sign?svg(q.sign):''}<span class="topic">${q.t}</span><br><b>${q.q}</b></div><div class="answers">${r.opts.map((o,i)=>`<button class="ans" id="o${i}" onclick="pick(${i})"><span class="L">${'ABCD'[i]}</span><span>${o}</span></button>`).join('')}</div><div id="fb"></div>`)}
+function pick(i){const r=run,q=r.list[r.i];if(r.done)return;r.done=true;
+ const ok=r.opts[i]===q.a;record(q,ok);if(ok)r.right++;else r.miss.push(q);
+ if(r.exam)return next();
+ const good=document.getElementById('o'+r.opts.indexOf(q.a));good.classList.add('good');
+ if(ok)sparkle(good);else document.getElementById('o'+i).classList.add('bad','shakeit');
+ const fb=document.getElementById('fb');
+ fb.innerHTML=`<div class="card fb ${ok?'ok':''}"><b>${ok?'✨ Spell landed! +10 XP':'💥 Fizzled.'}</b><br>${q.why}</div>${btn('Next →','next()','gold')}`;
+ fb.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function next(){if(++run.i<run.list.length)return ask();
+ const r=run,n=r.list.length,pct=Math.round(100*r.right/n),win=r.exam?r.right>=40:pct>=80;if(r.exam){S.best=Math.max(S.best,r.right);save()}
+ const again=r.exam?'boss()':`start(${r.topic?`'${r.topic}'`:''})`;
+ show(head(r.title)+`<div class="card result">${ring(pct,`${r.right}/${n}`,pct+'%','lg')}<h2>${r.exam?(win?'🏆 Boss defeated!':'🐉 The dragon wins this round'):(win?'✨ Great training!':'📜 Keep training')}</h2>
+ <p>${r.exam?(win?'You passed this mock exam. Beat it a few more times to be sure.':'You need 40 correct. Train your misses and try again.'):'Missed questions come back until you master them.'}</p><div class="row c">${btn('Play again',again,'gold')}${btn('Home','home()','ghost')}</div></div>
+ ${r.miss.length?'<h3>📖 Review your misses</h3>':''}${r.miss.map(q=>`<div class="card">${q.sign?svg(q.sign):''}<b>${q.q}</b><br><span style="color:#5dffa0">✔ ${q.a}</span><br><small>${q.why}</small></div>`).join('')}`);
+ if(win)setTimeout(()=>sparkle(document.querySelector('.result .ring')),250)}
+
+// Spell Match: pair 5 signs with meanings
+function spell(){const set=sh(Q.filter(q=>q.sign)).sort((a,b)=>box(a)-box(b)).slice(0,5);
+ run={set,names:sh(set),sel:null,found:[],missed:{},msg:'Tap a sign, then its meaning.'};board()}
+function board(){const r=run;
+ if(r.found.length===r.set.length){show(head('Spell Match')+`<div class="card result">${ring(100,'5/5','cast','lg')}<h2>✨ All spells cast!</h2><div class="row c">${btn('Play again','spell()','gold')}${btn('Home','home()','ghost')}</div></div>`);return setTimeout(()=>sparkle(document.querySelector('.result .ring')),250)}
+ show(head(`Spell Match · ${r.found.length}/5`)+`<div class="card" style="text-align:center">${r.msg}</div><div class="match"><div class="col">${r.set.map((q,i)=>`<button aria-label="sign ${i+1}" class="slot ${r.found.includes(q)?'good':r.sel===q?'gold':''}" onclick="sel(${i})">${svg(q.sign).replace('class="sign"','width="58" height="58"')}</button>`).join('')}</div>
+ <div class="col names">${r.names.map((q,i)=>`<button class="ans ${r.found.includes(q)?'good':''}" onclick="match(${i})">${q.a}</button>`).join('')}</div></div>`)}
+function keep(){const y=scrollY;board();scrollTo(0,y);if(run.spk!=null){const b=document.querySelectorAll('.names button')[run.spk];run.spk=null;sparkle(b)}}
+function sel(i){const q=run.set[i];if(run.found.includes(q))return;run.sel=q;keep()}
+function match(i){const r=run,q=r.names[i];if(!r.sel||r.found.includes(q))return;
+ if(q===r.sel){r.found.push(q);if(!r.missed[q.id])record(q,true);r.msg='✅ '+q.why;r.spk=i}
+ else{record(r.sel,false);r.missed[r.sel.id]=1;r.msg='💥 Fizzled. Try again.'}
+ r.sel=null;keep()}
+// ---------- 3D coupe (from the supplied modular_sports_coupe asset) ----------
+const COUPE_OBJ=`o Main_body_shell_00
+usemtl Body_Candy_Red
+v -2.25 -0.86 0.62
+v -1.9 -0.86 0.9
+v -1.15 -0.86 1.03
+v 0.85 -0.86 1.03
+v 1.85 -0.86 0.83
+v 2.25 -0.86 0.62
+v 2.1 -0.86 0.36
+v -2.05 -0.86 0.36
+v -2.25 0.86 0.62
+v -1.9 0.86 0.9
+v -1.15 0.86 1.03
+v 0.85 0.86 1.03
+v 1.85 0.86 0.83
+v 2.25 0.86 0.62
+v 2.1 0.86 0.36
+v -2.05 0.86 0.36
+f 1 2 3
+f 9 11 10
+f 1 3 4
+f 9 12 11
+f 1 4 5
+f 9 13 12
+f 1 5 6
+f 9 14 13
+f 1 6 7
+f 9 15 14
+f 1 7 8
+f 9 16 15
+f 1 2 10
+f 1 10 9
+f 2 3 11
+f 2 11 10
+f 3 4 12
+f 3 12 11
+f 4 5 13
+f 4 13 12
+f 5 6 14
+f 5 14 13
+f 6 7 15
+f 6 15 14
+f 7 8 16
+f 7 16 15
+f 8 1 9
+f 8 9 16
+o Hood_inset_01
+usemtl Trim_Graphite
+v 0.675 -0.74 0.87
+v 0.675 -0.74 0.95
+v 0.675 0.74 0.87
+v 0.675 0.74 0.95
+v 1.825 -0.74 0.87
+v 1.825 -0.74 0.95
+v 1.825 0.74 0.87
+v 1.825 0.74 0.95
+f 18 20 17
+f 21 18 17
+f 17 20 19
+f 19 21 17
+f 18 24 20
+f 22 18 21
+f 22 24 18
+f 20 24 19
+f 23 21 19
+f 19 24 23
+f 23 22 21
+f 24 22 23
+o Rear_deck_panel_02
+usemtl Trim_Graphite
+v -1.96 -0.725 0.845
+v -1.96 -0.725 0.915
+v -1.96 0.725 0.845
+v -1.96 0.725 0.915
+v -1.28 -0.725 0.845
+v -1.28 -0.725 0.915
+v -1.28 0.725 0.845
+v -1.28 0.725 0.915
+f 26 28 25
+f 29 26 25
+f 25 28 27
+f 27 29 25
+f 26 32 28
+f 30 26 29
+f 30 32 26
+f 28 32 27
+f 31 29 27
+f 27 32 31
+f 31 30 29
+f 32 30 31
+o Cabin_glazing_03
+usemtl Glass_Smoke
+v -1.05 -0.64 0.98
+v -0.62 -0.64 1.55
+v 0.55 -0.64 1.55
+v 1.05 -0.64 0.98
+v -1.05 0.64 0.98
+v -0.62 0.64 1.55
+v 0.55 0.64 1.55
+v 1.05 0.64 0.98
+f 33 34 35
+f 37 39 38
+f 33 35 36
+f 37 40 39
+f 33 34 38
+f 33 38 37
+f 34 35 39
+f 34 39 38
+f 35 36 40
+f 35 40 39
+f 36 33 37
+f 36 37 40
+o Roof_panel_04
+usemtl Trim_Graphite
+v -0.49 -0.67 1.49
+v -0.49 -0.67 1.59
+v -0.49 0.67 1.49
+v -0.49 0.67 1.59
+v 0.39 -0.67 1.49
+v 0.39 -0.67 1.59
+v 0.39 0.67 1.49
+v 0.39 0.67 1.59
+f 42 44 41
+f 45 42 41
+f 41 44 43
+f 43 45 41
+f 42 48 44
+f 46 42 45
+f 46 48 42
+f 44 48 43
+f 47 45 43
+f 43 48 47
+f 47 46 45
+f 48 46 47
+o Side_window_05
+usemtl Glass_Smoke
+v -0.555 -0.688 1.16
+v -0.555 -0.688 1.46
+v -0.555 -0.642 1.16
+v -0.555 -0.642 1.46
+v 0.495 -0.688 1.16
+v 0.495 -0.688 1.46
+v 0.495 -0.642 1.16
+v 0.495 -0.642 1.46
+f 50 52 49
+f 53 50 49
+f 49 52 51
+f 51 53 49
+f 50 56 52
+f 54 50 53
+f 54 56 50
+f 52 56 51
+f 55 53 51
+f 51 56 55
+f 55 54 53
+f 56 54 55
+o Side_skirt_06
+usemtl Trim_Graphite
+v -0.925 -0.88 0.49
+v -0.925 -0.88 0.59
+v -0.925 -0.78 0.49
+v -0.925 -0.78 0.59
+v 0.825 -0.88 0.49
+v 0.825 -0.88 0.59
+v 0.825 -0.78 0.49
+v 0.825 -0.78 0.59
+f 58 60 57
+f 61 58 57
+f 57 60 59
+f 59 61 57
+f 58 64 60
+f 62 58 61
+f 62 64 58
+f 60 64 59
+f 63 61 59
+f 59 64 63
+f 63 62 61
+f 64 62 63
+o Side_mirror_07
+usemtl Accent_Gold
+v 0.51 -0.97 0.96
+v 0.51 -0.97 1.08
+v 0.51 -0.79 0.96
+v 0.51 -0.79 1.08
+v 0.73 -0.97 0.96
+v 0.73 -0.97 1.08
+v 0.73 -0.79 0.96
+v 0.73 -0.79 1.08
+f 66 68 65
+f 69 66 65
+f 65 68 67
+f 67 69 65
+f 66 72 68
+f 70 66 69
+f 70 72 66
+f 68 72 67
+f 71 69 67
+f 67 72 71
+f 71 70 69
+f 72 70 71
+o Side_window_08
+usemtl Glass_Smoke
+v -0.555 0.642 1.16
+v -0.555 0.642 1.46
+v -0.555 0.688 1.16
+v -0.555 0.688 1.46
+v 0.495 0.642 1.16
+v 0.495 0.642 1.46
+v 0.495 0.688 1.16
+v 0.495 0.688 1.46
+f 74 76 73
+f 77 74 73
+f 73 76 75
+f 75 77 73
+f 74 80 76
+f 78 74 77
+f 78 80 74
+f 76 80 75
+f 79 77 75
+f 75 80 79
+f 79 78 77
+f 80 78 79
+o Side_skirt_09
+usemtl Trim_Graphite
+v -0.925 0.78 0.49
+v -0.925 0.78 0.59
+v -0.925 0.88 0.49
+v -0.925 0.88 0.59
+v 0.825 0.78 0.49
+v 0.825 0.78 0.59
+v 0.825 0.88 0.49
+v 0.825 0.88 0.59
+f 82 84 81
+f 85 82 81
+f 81 84 83
+f 83 85 81
+f 82 88 84
+f 86 82 85
+f 86 88 82
+f 84 88 83
+f 87 85 83
+f 83 88 87
+f 87 86 85
+f 88 86 87
+o Side_mirror_10
+usemtl Accent_Gold
+v 0.51 0.79 0.96
+v 0.51 0.79 1.08
+v 0.51 0.97 0.96
+v 0.51 0.97 1.08
+v 0.73 0.79 0.96
+v 0.73 0.79 1.08
+v 0.73 0.97 0.96
+v 0.73 0.97 1.08
+f 90 92 89
+f 93 90 89
+f 89 92 91
+f 91 93 89
+f 90 96 92
+f 94 90 93
+f 94 96 90
+f 92 96 91
+f 95 93 91
+f 91 96 95
+f 95 94 93
+f 96 94 95
+o Front_splitter_11
+usemtl Trim_Graphite
+v 2.005 -0.975 0.275
+v 2.005 -0.975 0.365
+v 2.005 0.975 0.275
+v 2.005 0.975 0.365
+v 2.355 -0.975 0.275
+v 2.355 -0.975 0.365
+v 2.355 0.975 0.275
+v 2.355 0.975 0.365
+f 98 100 97
+f 101 98 97
+f 97 100 99
+f 99 101 97
+f 98 104 100
+f 102 98 101
+f 102 104 98
+f 100 104 99
+f 103 101 99
+f 99 104 103
+f 103 102 101
+f 104 102 103
+o Rear_diffuser_12
+usemtl Trim_Graphite
+v -2.29 -0.94 0.25
+v -2.29 -0.94 0.37
+v -2.29 0.94 0.25
+v -2.29 0.94 0.37
+v -1.87 -0.94 0.25
+v -1.87 -0.94 0.37
+v -1.87 0.94 0.25
+v -1.87 0.94 0.37
+f 106 108 105
+f 109 106 105
+f 105 108 107
+f 107 109 105
+f 106 112 108
+f 110 106 109
+f 110 112 106
+f 108 112 107
+f 111 109 107
+f 107 112 111
+f 111 110 109
+f 112 110 111
+o LED_headlight_13
+usemtl Light_LED
+v 1.87 -0.73 0.655
+v 1.87 -0.73 0.725
+v 1.87 -0.37 0.655
+v 1.87 -0.37 0.725
+v 2.09 -0.73 0.655
+v 2.09 -0.73 0.725
+v 2.09 -0.37 0.655
+v 2.09 -0.37 0.725
+f 114 116 113
+f 117 114 113
+f 113 116 115
+f 115 117 113
+f 114 120 116
+f 118 114 117
+f 118 120 114
+f 116 120 115
+f 119 117 115
+f 115 120 119
+f 119 118 117
+f 120 118 119
+o Tail_light_14
+usemtl Accent_Gold
+v -2.17 -0.75 0.645
+v -2.17 -0.75 0.715
+v -2.17 -0.35 0.645
+v -2.17 -0.35 0.715
+v -2.07 -0.75 0.645
+v -2.07 -0.75 0.715
+v -2.07 -0.35 0.645
+v -2.07 -0.35 0.715
+f 122 124 121
+f 125 122 121
+f 121 124 123
+f 123 125 121
+f 122 128 124
+f 126 122 125
+f 126 128 122
+f 124 128 123
+f 127 125 123
+f 123 128 127
+f 127 126 125
+f 128 126 127
+o LED_headlight_15
+usemtl Light_LED
+v 1.87 0.37 0.655
+v 1.87 0.37 0.725
+v 1.87 0.73 0.655
+v 1.87 0.73 0.725
+v 2.09 0.37 0.655
+v 2.09 0.37 0.725
+v 2.09 0.73 0.655
+v 2.09 0.73 0.725
+f 130 132 129
+f 133 130 129
+f 129 132 131
+f 131 133 129
+f 130 136 132
+f 134 130 133
+f 134 136 130
+f 132 136 131
+f 135 133 131
+f 131 136 135
+f 135 134 133
+f 136 134 135
+o Tail_light_16
+usemtl Accent_Gold
+v -2.17 0.35 0.645
+v -2.17 0.35 0.715
+v -2.17 0.75 0.645
+v -2.17 0.75 0.715
+v -2.07 0.35 0.645
+v -2.07 0.35 0.715
+v -2.07 0.75 0.645
+v -2.07 0.75 0.715
+f 138 140 137
+f 141 138 137
+f 137 140 139
+f 139 141 137
+f 138 144 140
+f 142 138 141
+f 142 144 138
+f 140 144 139
+f 143 141 139
+f 139 144 143
+f 143 142 141
+f 144 142 143
+o Tire_17
+usemtl Rubber
+v -1.38 -0.74 0.47
+v -0.95 -0.74 0.47
+v -0.95 -0.98 0.47
+v -1.38 -0.98 0.47
+v -0.965 -0.74 0.581
+v -0.965 -0.98 0.581
+v -1.008 -0.74 0.685
+v -1.008 -0.98 0.685
+v -1.076 -0.74 0.774
+v -1.076 -0.98 0.774
+v -1.165 -0.74 0.842
+v -1.165 -0.98 0.842
+v -1.269 -0.74 0.885
+v -1.269 -0.98 0.885
+v -1.38 -0.74 0.9
+v -1.38 -0.98 0.9
+v -1.491 -0.74 0.885
+v -1.491 -0.98 0.885
+v -1.595 -0.74 0.842
+v -1.595 -0.98 0.842
+v -1.684 -0.74 0.774
+v -1.684 -0.98 0.774
+v -1.752 -0.74 0.685
+v -1.752 -0.98 0.685
+v -1.795 -0.74 0.581
+v -1.795 -0.98 0.581
+v -1.81 -0.74 0.47
+v -1.81 -0.98 0.47
+v -1.795 -0.74 0.359
+v -1.795 -0.98 0.359
+v -1.752 -0.74 0.255
+v -1.752 -0.98 0.255
+v -1.684 -0.74 0.166
+v -1.684 -0.98 0.166
+v -1.595 -0.74 0.098
+v -1.595 -0.98 0.098
+v -1.491 -0.74 0.055
+v -1.491 -0.98 0.055
+v -1.38 -0.74 0.04
+v -1.38 -0.98 0.04
+v -1.269 -0.74 0.055
+v -1.269 -0.98 0.055
+v -1.165 -0.74 0.098
+v -1.165 -0.98 0.098
+v -1.076 -0.74 0.166
+v -1.076 -0.98 0.166
+v -1.008 -0.74 0.255
+v -1.008 -0.98 0.255
+v -0.965 -0.74 0.359
+v -0.965 -0.98 0.359
+f 146 145 149
+f 146 149 147
+f 147 149 150
+f 147 150 148
+f 149 145 151
+f 149 151 150
+f 150 151 152
+f 150 152 148
+f 151 145 153
+f 151 153 152
+f 152 153 154
+f 152 154 148
+f 153 145 155
+f 153 155 154
+f 154 155 156
+f 154 156 148
+f 155 145 157
+f 155 157 156
+f 156 157 158
+f 156 158 148
+f 157 145 159
+f 157 159 158
+f 158 159 160
+f 158 160 148
+f 159 145 161
+f 159 161 160
+f 160 161 162
+f 160 162 148
+f 161 145 163
+f 161 163 162
+f 162 163 164
+f 162 164 148
+f 163 145 165
+f 163 165 164
+f 164 165 166
+f 164 166 148
+f 165 145 167
+f 165 167 166
+f 166 167 168
+f 166 168 148
+f 167 145 169
+f 167 169 168
+f 168 169 170
+f 168 170 148
+f 169 145 171
+f 169 171 170
+f 170 171 172
+f 170 172 148
+f 171 145 173
+f 171 173 172
+f 172 173 174
+f 172 174 148
+f 173 145 175
+f 173 175 174
+f 174 175 176
+f 174 176 148
+f 175 145 177
+f 175 177 176
+f 176 177 178
+f 176 178 148
+f 177 145 179
+f 177 179 178
+f 178 179 180
+f 178 180 148
+f 179 145 181
+f 179 181 180
+f 180 181 182
+f 180 182 148
+f 181 145 183
+f 181 183 182
+f 182 183 184
+f 182 184 148
+f 183 145 185
+f 183 185 184
+f 184 185 186
+f 184 186 148
+f 185 145 187
+f 185 187 186
+f 186 187 188
+f 186 188 148
+f 187 145 189
+f 187 189 188
+f 188 189 190
+f 188 190 148
+f 189 145 191
+f 189 191 190
+f 190 191 192
+f 190 192 148
+f 191 145 193
+f 191 193 192
+f 192 193 194
+f 192 194 148
+f 193 145 146
+f 193 146 194
+f 194 146 147
+f 194 147 148
+o Alloy_rim_18
+usemtl Wheel_Alloy
+v -1.38 -0.733 0.47
+v -1.115 -0.733 0.47
+v -1.115 -0.988 0.47
+v -1.38 -0.988 0.47
+v -1.151 -0.733 0.603
+v -1.151 -0.988 0.603
+v -1.248 -0.733 0.699
+v -1.248 -0.988 0.699
+v -1.38 -0.733 0.735
+v -1.38 -0.988 0.735
+v -1.512 -0.733 0.699
+v -1.512 -0.988 0.699
+v -1.609 -0.733 0.603
+v -1.609 -0.988 0.603
+v -1.645 -0.733 0.47
+v -1.645 -0.988 0.47
+v -1.609 -0.733 0.338
+v -1.609 -0.988 0.338
+v -1.512 -0.733 0.241
+v -1.512 -0.988 0.241
+v -1.38 -0.733 0.205
+v -1.38 -0.988 0.205
+v -1.248 -0.733 0.241
+v -1.248 -0.988 0.241
+v -1.151 -0.733 0.338
+v -1.151 -0.988 0.338
+f 196 195 199
+f 196 199 197
+f 197 199 200
+f 197 200 198
+f 199 195 201
+f 199 201 200
+f 200 201 202
+f 200 202 198
+f 201 195 203
+f 201 203 202
+f 202 203 204
+f 202 204 198
+f 203 195 205
+f 203 205 204
+f 204 205 206
+f 204 206 198
+f 205 195 207
+f 205 207 206
+f 206 207 208
+f 206 208 198
+f 207 195 209
+f 207 209 208
+f 208 209 210
+f 208 210 198
+f 209 195 211
+f 209 211 210
+f 210 211 212
+f 210 212 198
+f 211 195 213
+f 211 213 212
+f 212 213 214
+f 212 214 198
+f 213 195 215
+f 213 215 214
+f 214 215 216
+f 214 216 198
+f 215 195 217
+f 215 217 216
+f 216 217 218
+f 216 218 198
+f 217 195 219
+f 217 219 218
+f 218 219 220
+f 218 220 198
+f 219 195 196
+f 219 196 220
+f 220 196 197
+f 220 197 198
+o Wheel_hub_19
+usemtl Accent_Gold
+v -1.38 -0.725 0.47
+v -1.29 -0.725 0.47
+v -1.29 -0.995 0.47
+v -1.38 -0.995 0.47
+v -1.302 -0.725 0.515
+v -1.302 -0.995 0.515
+v -1.335 -0.725 0.548
+v -1.335 -0.995 0.548
+v -1.38 -0.725 0.56
+v -1.38 -0.995 0.56
+v -1.425 -0.725 0.548
+v -1.425 -0.995 0.548
+v -1.458 -0.725 0.515
+v -1.458 -0.995 0.515
+v -1.47 -0.725 0.47
+v -1.47 -0.995 0.47
+v -1.458 -0.725 0.425
+v -1.458 -0.995 0.425
+v -1.425 -0.725 0.392
+v -1.425 -0.995 0.392
+v -1.38 -0.725 0.38
+v -1.38 -0.995 0.38
+v -1.335 -0.725 0.392
+v -1.335 -0.995 0.392
+v -1.302 -0.725 0.425
+v -1.302 -0.995 0.425
+f 222 221 225
+f 222 225 223
+f 223 225 226
+f 223 226 224
+f 225 221 227
+f 225 227 226
+f 226 227 228
+f 226 228 224
+f 227 221 229
+f 227 229 228
+f 228 229 230
+f 228 230 224
+f 229 221 231
+f 229 231 230
+f 230 231 232
+f 230 232 224
+f 231 221 233
+f 231 233 232
+f 232 233 234
+f 232 234 224
+f 233 221 235
+f 233 235 234
+f 234 235 236
+f 234 236 224
+f 235 221 237
+f 235 237 236
+f 236 237 238
+f 236 238 224
+f 237 221 239
+f 237 239 238
+f 238 239 240
+f 238 240 224
+f 239 221 241
+f 239 241 240
+f 240 241 242
+f 240 242 224
+f 241 221 243
+f 241 243 242
+f 242 243 244
+f 242 244 224
+f 243 221 245
+f 243 245 244
+f 244 245 246
+f 244 246 224
+f 245 221 222
+f 245 222 246
+f 246 222 223
+f 246 223 224
+o Rim_spoke_20
+usemtl Trim_Graphite
+v -1.55 -1.022 0.443
+v -1.55 -1.022 0.497
+v -1.55 -0.988 0.443
+v -1.55 -0.988 0.497
+v -1.21 -1.022 0.443
+v -1.21 -1.022 0.497
+v -1.21 -0.988 0.443
+v -1.21 -0.988 0.497
+f 248 250 247
+f 251 248 247
+f 247 250 249
+f 249 251 247
+f 248 254 250
+f 252 248 251
+f 252 254 248
+f 250 254 249
+f 253 251 249
+f 249 254 253
+f 253 252 251
+f 254 252 253
+o Rim_spoke_21
+usemtl Trim_Graphite
+v -1.459 -1.022 0.623
+v -1.406 -1.022 0.64
+v -1.459 -0.988 0.623
+v -1.406 -0.988 0.64
+v -1.354 -1.022 0.3
+v -1.301 -1.022 0.317
+v -1.354 -0.988 0.3
+v -1.301 -0.988 0.317
+f 256 258 255
+f 259 256 255
+f 255 258 257
+f 257 259 255
+f 256 262 258
+f 260 256 259
+f 260 262 256
+f 258 262 257
+f 261 259 257
+f 257 262 261
+f 261 260 259
+f 262 260 261
+o Rim_spoke_22
+usemtl Trim_Graphite
+v -1.259 -1.022 0.592
+v -1.226 -1.022 0.548
+v -1.259 -0.988 0.592
+v -1.226 -0.988 0.548
+v -1.534 -1.022 0.392
+v -1.501 -1.022 0.348
+v -1.534 -0.988 0.392
+v -1.501 -0.988 0.348
+f 264 266 263
+f 267 264 263
+f 263 266 265
+f 265 267 263
+f 264 270 266
+f 268 264 267
+f 268 270 264
+f 266 270 265
+f 269 267 265
+f 265 270 269
+f 269 268 267
+f 270 268 269
+o Rim_spoke_23
+usemtl Trim_Graphite
+v -1.226 -1.022 0.392
+v -1.259 -1.022 0.348
+v -1.226 -0.988 0.392
+v -1.259 -0.988 0.348
+v -1.501 -1.022 0.592
+v -1.534 -1.022 0.548
+v -1.501 -0.988 0.592
+v -1.534 -0.988 0.548
+f 272 274 271
+f 275 272 271
+f 271 274 273
+f 273 275 271
+f 272 278 274
+f 276 272 275
+f 276 278 272
+f 274 278 273
+f 277 275 273
+f 273 278 277
+f 277 276 275
+f 278 276 277
+o Rim_spoke_24
+usemtl Trim_Graphite
+v -1.406 -1.022 0.3
+v -1.459 -1.022 0.317
+v -1.406 -0.988 0.3
+v -1.459 -0.988 0.317
+v -1.301 -1.022 0.623
+v -1.354 -1.022 0.64
+v -1.301 -0.988 0.623
+v -1.354 -0.988 0.64
+f 280 282 279
+f 283 280 279
+f 279 282 281
+f 281 283 279
+f 280 286 282
+f 284 280 283
+f 284 286 280
+f 282 286 281
+f 285 283 281
+f 281 286 285
+f 285 284 283
+f 286 284 285
+o Tire_25
+usemtl Rubber
+v -1.38 0.98 0.47
+v -0.95 0.98 0.47
+v -0.95 0.74 0.47
+v -1.38 0.74 0.47
+v -0.965 0.98 0.581
+v -0.965 0.74 0.581
+v -1.008 0.98 0.685
+v -1.008 0.74 0.685
+v -1.076 0.98 0.774
+v -1.076 0.74 0.774
+v -1.165 0.98 0.842
+v -1.165 0.74 0.842
+v -1.269 0.98 0.885
+v -1.269 0.74 0.885
+v -1.38 0.98 0.9
+v -1.38 0.74 0.9
+v -1.491 0.98 0.885
+v -1.491 0.74 0.885
+v -1.595 0.98 0.842
+v -1.595 0.74 0.842
+v -1.684 0.98 0.774
+v -1.684 0.74 0.774
+v -1.752 0.98 0.685
+v -1.752 0.74 0.685
+v -1.795 0.98 0.581
+v -1.795 0.74 0.581
+v -1.81 0.98 0.47
+v -1.81 0.74 0.47
+v -1.795 0.98 0.359
+v -1.795 0.74 0.359
+v -1.752 0.98 0.255
+v -1.752 0.74 0.255
+v -1.684 0.98 0.166
+v -1.684 0.74 0.166
+v -1.595 0.98 0.098
+v -1.595 0.74 0.098
+v -1.491 0.98 0.055
+v -1.491 0.74 0.055
+v -1.38 0.98 0.04
+v -1.38 0.74 0.04
+v -1.269 0.98 0.055
+v -1.269 0.74 0.055
+v -1.165 0.98 0.098
+v -1.165 0.74 0.098
+v -1.076 0.98 0.166
+v -1.076 0.74 0.166
+v -1.008 0.98 0.255
+v -1.008 0.74 0.255
+v -0.965 0.98 0.359
+v -0.965 0.74 0.359
+f 288 287 291
+f 288 291 289
+f 289 291 292
+f 289 292 290
+f 291 287 293
+f 291 293 292
+f 292 293 294
+f 292 294 290
+f 293 287 295
+f 293 295 294
+f 294 295 296
+f 294 296 290
+f 295 287 297
+f 295 297 296
+f 296 297 298
+f 296 298 290
+f 297 287 299
+f 297 299 298
+f 298 299 300
+f 298 300 290
+f 299 287 301
+f 299 301 300
+f 300 301 302
+f 300 302 290
+f 301 287 303
+f 301 303 302
+f 302 303 304
+f 302 304 290
+f 303 287 305
+f 303 305 304
+f 304 305 306
+f 304 306 290
+f 305 287 307
+f 305 307 306
+f 306 307 308
+f 306 308 290
+f 307 287 309
+f 307 309 308
+f 308 309 310
+f 308 310 290
+f 309 287 311
+f 309 311 310
+f 310 311 312
+f 310 312 290
+f 311 287 313
+f 311 313 312
+f 312 313 314
+f 312 314 290
+f 313 287 315
+f 313 315 314
+f 314 315 316
+f 314 316 290
+f 315 287 317
+f 315 317 316
+f 316 317 318
+f 316 318 290
+f 317 287 319
+f 317 319 318
+f 318 319 320
+f 318 320 290
+f 319 287 321
+f 319 321 320
+f 320 321 322
+f 320 322 290
+f 321 287 323
+f 321 323 322
+f 322 323 324
+f 322 324 290
+f 323 287 325
+f 323 325 324
+f 324 325 326
+f 324 326 290
+f 325 287 327
+f 325 327 326
+f 326 327 328
+f 326 328 290
+f 327 287 329
+f 327 329 328
+f 328 329 330
+f 328 330 290
+f 329 287 331
+f 329 331 330
+f 330 331 332
+f 330 332 290
+f 331 287 333
+f 331 333 332
+f 332 333 334
+f 332 334 290
+f 333 287 335
+f 333 335 334
+f 334 335 336
+f 334 336 290
+f 335 287 288
+f 335 288 336
+f 336 288 289
+f 336 289 290
+o Alloy_rim_26
+usemtl Wheel_Alloy
+v -1.38 0.988 0.47
+v -1.115 0.988 0.47
+v -1.115 0.733 0.47
+v -1.38 0.733 0.47
+v -1.151 0.988 0.603
+v -1.151 0.733 0.603
+v -1.248 0.988 0.699
+v -1.248 0.733 0.699
+v -1.38 0.988 0.735
+v -1.38 0.733 0.735
+v -1.512 0.988 0.699
+v -1.512 0.733 0.699
+v -1.609 0.988 0.603
+v -1.609 0.733 0.603
+v -1.645 0.988 0.47
+v -1.645 0.733 0.47
+v -1.609 0.988 0.338
+v -1.609 0.733 0.338
+v -1.512 0.988 0.241
+v -1.512 0.733 0.241
+v -1.38 0.988 0.205
+v -1.38 0.733 0.205
+v -1.248 0.988 0.241
+v -1.248 0.733 0.241
+v -1.151 0.988 0.338
+v -1.151 0.733 0.338
+f 338 337 341
+f 338 341 339
+f 339 341 342
+f 339 342 340
+f 341 337 343
+f 341 343 342
+f 342 343 344
+f 342 344 340
+f 343 337 345
+f 343 345 344
+f 344 345 346
+f 344 346 340
+f 345 337 347
+f 345 347 346
+f 346 347 348
+f 346 348 340
+f 347 337 349
+f 347 349 348
+f 348 349 350
+f 348 350 340
+f 349 337 351
+f 349 351 350
+f 350 351 352
+f 350 352 340
+f 351 337 353
+f 351 353 352
+f 352 353 354
+f 352 354 340
+f 353 337 355
+f 353 355 354
+f 354 355 356
+f 354 356 340
+f 355 337 357
+f 355 357 356
+f 356 357 358
+f 356 358 340
+f 357 337 359
+f 357 359 358
+f 358 359 360
+f 358 360 340
+f 359 337 361
+f 359 361 360
+f 360 361 362
+f 360 362 340
+f 361 337 338
+f 361 338 362
+f 362 338 339
+f 362 339 340
+o Wheel_hub_27
+usemtl Accent_Gold
+v -1.38 0.995 0.47
+v -1.29 0.995 0.47
+v -1.29 0.725 0.47
+v -1.38 0.725 0.47
+v -1.302 0.995 0.515
+v -1.302 0.725 0.515
+v -1.335 0.995 0.548
+v -1.335 0.725 0.548
+v -1.38 0.995 0.56
+v -1.38 0.725 0.56
+v -1.425 0.995 0.548
+v -1.425 0.725 0.548
+v -1.458 0.995 0.515
+v -1.458 0.725 0.515
+v -1.47 0.995 0.47
+v -1.47 0.725 0.47
+v -1.458 0.995 0.425
+v -1.458 0.725 0.425
+v -1.425 0.995 0.392
+v -1.425 0.725 0.392
+v -1.38 0.995 0.38
+v -1.38 0.725 0.38
+v -1.335 0.995 0.392
+v -1.335 0.725 0.392
+v -1.302 0.995 0.425
+v -1.302 0.725 0.425
+f 364 363 367
+f 364 367 365
+f 365 367 368
+f 365 368 366
+f 367 363 369
+f 367 369 368
+f 368 369 370
+f 368 370 366
+f 369 363 371
+f 369 371 370
+f 370 371 372
+f 370 372 366
+f 371 363 373
+f 371 373 372
+f 372 373 374
+f 372 374 366
+f 373 363 375
+f 373 375 374
+f 374 375 376
+f 374 376 366
+f 375 363 377
+f 375 377 376
+f 376 377 378
+f 376 378 366
+f 377 363 379
+f 377 379 378
+f 378 379 380
+f 378 380 366
+f 379 363 381
+f 379 381 380
+f 380 381 382
+f 380 382 366
+f 381 363 383
+f 381 383 382
+f 382 383 384
+f 382 384 366
+f 383 363 385
+f 383 385 384
+f 384 385 386
+f 384 386 366
+f 385 363 387
+f 385 387 386
+f 386 387 388
+f 386 388 366
+f 387 363 364
+f 387 364 388
+f 388 364 365
+f 388 365 366
+o Rim_spoke_28
+usemtl Trim_Graphite
+v -1.55 0.988 0.443
+v -1.55 0.988 0.497
+v -1.55 1.022 0.443
+v -1.55 1.022 0.497
+v -1.21 0.988 0.443
+v -1.21 0.988 0.497
+v -1.21 1.022 0.443
+v -1.21 1.022 0.497
+f 390 392 389
+f 393 390 389
+f 389 392 391
+f 391 393 389
+f 390 396 392
+f 394 390 393
+f 394 396 390
+f 392 396 391
+f 395 393 391
+f 391 396 395
+f 395 394 393
+f 396 394 395
+o Rim_spoke_29
+usemtl Trim_Graphite
+v -1.459 0.988 0.623
+v -1.406 0.988 0.64
+v -1.459 1.022 0.623
+v -1.406 1.022 0.64
+v -1.354 0.988 0.3
+v -1.301 0.988 0.317
+v -1.354 1.022 0.3
+v -1.301 1.022 0.317
+f 398 400 397
+f 401 398 397
+f 397 400 399
+f 399 401 397
+f 398 404 400
+f 402 398 401
+f 402 404 398
+f 400 404 399
+f 403 401 399
+f 399 404 403
+f 403 402 401
+f 404 402 403
+o Rim_spoke_30
+usemtl Trim_Graphite
+v -1.259 0.988 0.592
+v -1.226 0.988 0.548
+v -1.259 1.022 0.592
+v -1.226 1.022 0.548
+v -1.534 0.988 0.392
+v -1.501 0.988 0.348
+v -1.534 1.022 0.392
+v -1.501 1.022 0.348
+f 406 408 405
+f 409 406 405
+f 405 408 407
+f 407 409 405
+f 406 412 408
+f 410 406 409
+f 410 412 406
+f 408 412 407
+f 411 409 407
+f 407 412 411
+f 411 410 409
+f 412 410 411
+o Rim_spoke_31
+usemtl Trim_Graphite
+v -1.226 0.988 0.392
+v -1.259 0.988 0.348
+v -1.226 1.022 0.392
+v -1.259 1.022 0.348
+v -1.501 0.988 0.592
+v -1.534 0.988 0.548
+v -1.501 1.022 0.592
+v -1.534 1.022 0.548
+f 414 416 413
+f 417 414 413
+f 413 416 415
+f 415 417 413
+f 414 420 416
+f 418 414 417
+f 418 420 414
+f 416 420 415
+f 419 417 415
+f 415 420 419
+f 419 418 417
+f 420 418 419
+o Rim_spoke_32
+usemtl Trim_Graphite
+v -1.406 0.988 0.3
+v -1.459 0.988 0.317
+v -1.406 1.022 0.3
+v -1.459 1.022 0.317
+v -1.301 0.988 0.623
+v -1.354 0.988 0.64
+v -1.301 1.022 0.623
+v -1.354 1.022 0.64
+f 422 424 421
+f 425 422 421
+f 421 424 423
+f 423 425 421
+f 422 428 424
+f 426 422 425
+f 426 428 422
+f 424 428 423
+f 427 425 423
+f 423 428 427
+f 427 426 425
+f 428 426 427
+o Tire_33
+usemtl Rubber
+v 1.38 -0.74 0.47
+v 1.81 -0.74 0.47
+v 1.81 -0.98 0.47
+v 1.38 -0.98 0.47
+v 1.795 -0.74 0.581
+v 1.795 -0.98 0.581
+v 1.752 -0.74 0.685
+v 1.752 -0.98 0.685
+v 1.684 -0.74 0.774
+v 1.684 -0.98 0.774
+v 1.595 -0.74 0.842
+v 1.595 -0.98 0.842
+v 1.491 -0.74 0.885
+v 1.491 -0.98 0.885
+v 1.38 -0.74 0.9
+v 1.38 -0.98 0.9
+v 1.269 -0.74 0.885
+v 1.269 -0.98 0.885
+v 1.165 -0.74 0.842
+v 1.165 -0.98 0.842
+v 1.076 -0.74 0.774
+v 1.076 -0.98 0.774
+v 1.008 -0.74 0.685
+v 1.008 -0.98 0.685
+v 0.965 -0.74 0.581
+v 0.965 -0.98 0.581
+v 0.95 -0.74 0.47
+v 0.95 -0.98 0.47
+v 0.965 -0.74 0.359
+v 0.965 -0.98 0.359
+v 1.008 -0.74 0.255
+v 1.008 -0.98 0.255
+v 1.076 -0.74 0.166
+v 1.076 -0.98 0.166
+v 1.165 -0.74 0.098
+v 1.165 -0.98 0.098
+v 1.269 -0.74 0.055
+v 1.269 -0.98 0.055
+v 1.38 -0.74 0.04
+v 1.38 -0.98 0.04
+v 1.491 -0.74 0.055
+v 1.491 -0.98 0.055
+v 1.595 -0.74 0.098
+v 1.595 -0.98 0.098
+v 1.684 -0.74 0.166
+v 1.684 -0.98 0.166
+v 1.752 -0.74 0.255
+v 1.752 -0.98 0.255
+v 1.795 -0.74 0.359
+v 1.795 -0.98 0.359
+f 430 429 433
+f 430 433 431
+f 431 433 434
+f 431 434 432
+f 433 429 435
+f 433 435 434
+f 434 435 436
+f 434 436 432
+f 435 429 437
+f 435 437 436
+f 436 437 438
+f 436 438 432
+f 437 429 439
+f 437 439 438
+f 438 439 440
+f 438 440 432
+f 439 429 441
+f 439 441 440
+f 440 441 442
+f 440 442 432
+f 441 429 443
+f 441 443 442
+f 442 443 444
+f 442 444 432
+f 443 429 445
+f 443 445 444
+f 444 445 446
+f 444 446 432
+f 445 429 447
+f 445 447 446
+f 446 447 448
+f 446 448 432
+f 447 429 449
+f 447 449 448
+f 448 449 450
+f 448 450 432
+f 449 429 451
+f 449 451 450
+f 450 451 452
+f 450 452 432
+f 451 429 453
+f 451 453 452
+f 452 453 454
+f 452 454 432
+f 453 429 455
+f 453 455 454
+f 454 455 456
+f 454 456 432
+f 455 429 457
+f 455 457 456
+f 456 457 458
+f 456 458 432
+f 457 429 459
+f 457 459 458
+f 458 459 460
+f 458 460 432
+f 459 429 461
+f 459 461 460
+f 460 461 462
+f 460 462 432
+f 461 429 463
+f 461 463 462
+f 462 463 464
+f 462 464 432
+f 463 429 465
+f 463 465 464
+f 464 465 466
+f 464 466 432
+f 465 429 467
+f 465 467 466
+f 466 467 468
+f 466 468 432
+f 467 429 469
+f 467 469 468
+f 468 469 470
+f 468 470 432
+f 469 429 471
+f 469 471 470
+f 470 471 472
+f 470 472 432
+f 471 429 473
+f 471 473 472
+f 472 473 474
+f 472 474 432
+f 473 429 475
+f 473 475 474
+f 474 475 476
+f 474 476 432
+f 475 429 477
+f 475 477 476
+f 476 477 478
+f 476 478 432
+f 477 429 430
+f 477 430 478
+f 478 430 431
+f 478 431 432
+o Alloy_rim_34
+usemtl Wheel_Alloy
+v 1.38 -0.733 0.47
+v 1.645 -0.733 0.47
+v 1.645 -0.988 0.47
+v 1.38 -0.988 0.47
+v 1.609 -0.733 0.603
+v 1.609 -0.988 0.603
+v 1.512 -0.733 0.699
+v 1.512 -0.988 0.699
+v 1.38 -0.733 0.735
+v 1.38 -0.988 0.735
+v 1.248 -0.733 0.699
+v 1.248 -0.988 0.699
+v 1.151 -0.733 0.603
+v 1.151 -0.988 0.603
+v 1.115 -0.733 0.47
+v 1.115 -0.988 0.47
+v 1.151 -0.733 0.338
+v 1.151 -0.988 0.338
+v 1.248 -0.733 0.241
+v 1.248 -0.988 0.241
+v 1.38 -0.733 0.205
+v 1.38 -0.988 0.205
+v 1.512 -0.733 0.241
+v 1.512 -0.988 0.241
+v 1.609 -0.733 0.338
+v 1.609 -0.988 0.338
+f 480 479 483
+f 480 483 481
+f 481 483 484
+f 481 484 482
+f 483 479 485
+f 483 485 484
+f 484 485 486
+f 484 486 482
+f 485 479 487
+f 485 487 486
+f 486 487 488
+f 486 488 482
+f 487 479 489
+f 487 489 488
+f 488 489 490
+f 488 490 482
+f 489 479 491
+f 489 491 490
+f 490 491 492
+f 490 492 482
+f 491 479 493
+f 491 493 492
+f 492 493 494
+f 492 494 482
+f 493 479 495
+f 493 495 494
+f 494 495 496
+f 494 496 482
+f 495 479 497
+f 495 497 496
+f 496 497 498
+f 496 498 482
+f 497 479 499
+f 497 499 498
+f 498 499 500
+f 498 500 482
+f 499 479 501
+f 499 501 500
+f 500 501 502
+f 500 502 482
+f 501 479 503
+f 501 503 502
+f 502 503 504
+f 502 504 482
+f 503 479 480
+f 503 480 504
+f 504 480 481
+f 504 481 482
+o Wheel_hub_35
+usemtl Accent_Gold
+v 1.38 -0.725 0.47
+v 1.47 -0.725 0.47
+v 1.47 -0.995 0.47
+v 1.38 -0.995 0.47
+v 1.458 -0.725 0.515
+v 1.458 -0.995 0.515
+v 1.425 -0.725 0.548
+v 1.425 -0.995 0.548
+v 1.38 -0.725 0.56
+v 1.38 -0.995 0.56
+v 1.335 -0.725 0.548
+v 1.335 -0.995 0.548
+v 1.302 -0.725 0.515
+v 1.302 -0.995 0.515
+v 1.29 -0.725 0.47
+v 1.29 -0.995 0.47
+v 1.302 -0.725 0.425
+v 1.302 -0.995 0.425
+v 1.335 -0.725 0.392
+v 1.335 -0.995 0.392
+v 1.38 -0.725 0.38
+v 1.38 -0.995 0.38
+v 1.425 -0.725 0.392
+v 1.425 -0.995 0.392
+v 1.458 -0.725 0.425
+v 1.458 -0.995 0.425
+f 506 505 509
+f 506 509 507
+f 507 509 510
+f 507 510 508
+f 509 505 511
+f 509 511 510
+f 510 511 512
+f 510 512 508
+f 511 505 513
+f 511 513 512
+f 512 513 514
+f 512 514 508
+f 513 505 515
+f 513 515 514
+f 514 515 516
+f 514 516 508
+f 515 505 517
+f 515 517 516
+f 516 517 518
+f 516 518 508
+f 517 505 519
+f 517 519 518
+f 518 519 520
+f 518 520 508
+f 519 505 521
+f 519 521 520
+f 520 521 522
+f 520 522 508
+f 521 505 523
+f 521 523 522
+f 522 523 524
+f 522 524 508
+f 523 505 525
+f 523 525 524
+f 524 525 526
+f 524 526 508
+f 525 505 527
+f 525 527 526
+f 526 527 528
+f 526 528 508
+f 527 505 529
+f 527 529 528
+f 528 529 530
+f 528 530 508
+f 529 505 506
+f 529 506 530
+f 530 506 507
+f 530 507 508
+o Rim_spoke_36
+usemtl Trim_Graphite
+v 1.21 -1.022 0.443
+v 1.21 -1.022 0.497
+v 1.21 -0.988 0.443
+v 1.21 -0.988 0.497
+v 1.55 -1.022 0.443
+v 1.55 -1.022 0.497
+v 1.55 -0.988 0.443
+v 1.55 -0.988 0.497
+f 532 534 531
+f 535 532 531
+f 531 534 533
+f 533 535 531
+f 532 538 534
+f 536 532 535
+f 536 538 532
+f 534 538 533
+f 537 535 533
+f 533 538 537
+f 537 536 535
+f 538 536 537
+o Rim_spoke_37
+usemtl Trim_Graphite
+v 1.301 -1.022 0.623
+v 1.354 -1.022 0.64
+v 1.301 -0.988 0.623
+v 1.354 -0.988 0.64
+v 1.406 -1.022 0.3
+v 1.459 -1.022 0.317
+v 1.406 -0.988 0.3
+v 1.459 -0.988 0.317
+f 540 542 539
+f 543 540 539
+f 539 542 541
+f 541 543 539
+f 540 546 542
+f 544 540 543
+f 544 546 540
+f 542 546 541
+f 545 543 541
+f 541 546 545
+f 545 544 543
+f 546 544 545
+o Rim_spoke_38
+usemtl Trim_Graphite
+v 1.501 -1.022 0.592
+v 1.534 -1.022 0.548
+v 1.501 -0.988 0.592
+v 1.534 -0.988 0.548
+v 1.226 -1.022 0.392
+v 1.259 -1.022 0.348
+v 1.226 -0.988 0.392
+v 1.259 -0.988 0.348
+f 548 550 547
+f 551 548 547
+f 547 550 549
+f 549 551 547
+f 548 554 550
+f 552 548 551
+f 552 554 548
+f 550 554 549
+f 553 551 549
+f 549 554 553
+f 553 552 551
+f 554 552 553
+o Rim_spoke_39
+usemtl Trim_Graphite
+v 1.534 -1.022 0.392
+v 1.501 -1.022 0.348
+v 1.534 -0.988 0.392
+v 1.501 -0.988 0.348
+v 1.259 -1.022 0.592
+v 1.226 -1.022 0.548
+v 1.259 -0.988 0.592
+v 1.226 -0.988 0.548
+f 556 558 555
+f 559 556 555
+f 555 558 557
+f 557 559 555
+f 556 562 558
+f 560 556 559
+f 560 562 556
+f 558 562 557
+f 561 559 557
+f 557 562 561
+f 561 560 559
+f 562 560 561
+o Rim_spoke_40
+usemtl Trim_Graphite
+v 1.354 -1.022 0.3
+v 1.301 -1.022 0.317
+v 1.354 -0.988 0.3
+v 1.301 -0.988 0.317
+v 1.459 -1.022 0.623
+v 1.406 -1.022 0.64
+v 1.459 -0.988 0.623
+v 1.406 -0.988 0.64
+f 564 566 563
+f 567 564 563
+f 563 566 565
+f 565 567 563
+f 564 570 566
+f 568 564 567
+f 568 570 564
+f 566 570 565
+f 569 567 565
+f 565 570 569
+f 569 568 567
+f 570 568 569
+o Tire_41
+usemtl Rubber
+v 1.38 0.98 0.47
+v 1.81 0.98 0.47
+v 1.81 0.74 0.47
+v 1.38 0.74 0.47
+v 1.795 0.98 0.581
+v 1.795 0.74 0.581
+v 1.752 0.98 0.685
+v 1.752 0.74 0.685
+v 1.684 0.98 0.774
+v 1.684 0.74 0.774
+v 1.595 0.98 0.842
+v 1.595 0.74 0.842
+v 1.491 0.98 0.885
+v 1.491 0.74 0.885
+v 1.38 0.98 0.9
+v 1.38 0.74 0.9
+v 1.269 0.98 0.885
+v 1.269 0.74 0.885
+v 1.165 0.98 0.842
+v 1.165 0.74 0.842
+v 1.076 0.98 0.774
+v 1.076 0.74 0.774
+v 1.008 0.98 0.685
+v 1.008 0.74 0.685
+v 0.965 0.98 0.581
+v 0.965 0.74 0.581
+v 0.95 0.98 0.47
+v 0.95 0.74 0.47
+v 0.965 0.98 0.359
+v 0.965 0.74 0.359
+v 1.008 0.98 0.255
+v 1.008 0.74 0.255
+v 1.076 0.98 0.166
+v 1.076 0.74 0.166
+v 1.165 0.98 0.098
+v 1.165 0.74 0.098
+v 1.269 0.98 0.055
+v 1.269 0.74 0.055
+v 1.38 0.98 0.04
+v 1.38 0.74 0.04
+v 1.491 0.98 0.055
+v 1.491 0.74 0.055
+v 1.595 0.98 0.098
+v 1.595 0.74 0.098
+v 1.684 0.98 0.166
+v 1.684 0.74 0.166
+v 1.752 0.98 0.255
+v 1.752 0.74 0.255
+v 1.795 0.98 0.359
+v 1.795 0.74 0.359
+f 572 571 575
+f 572 575 573
+f 573 575 576
+f 573 576 574
+f 575 571 577
+f 575 577 576
+f 576 577 578
+f 576 578 574
+f 577 571 579
+f 577 579 578
+f 578 579 580
+f 578 580 574
+f 579 571 581
+f 579 581 580
+f 580 581 582
+f 580 582 574
+f 581 571 583
+f 581 583 582
+f 582 583 584
+f 582 584 574
+f 583 571 585
+f 583 585 584
+f 584 585 586
+f 584 586 574
+f 585 571 587
+f 585 587 586
+f 586 587 588
+f 586 588 574
+f 587 571 589
+f 587 589 588
+f 588 589 590
+f 588 590 574
+f 589 571 591
+f 589 591 590
+f 590 591 592
+f 590 592 574
+f 591 571 593
+f 591 593 592
+f 592 593 594
+f 592 594 574
+f 593 571 595
+f 593 595 594
+f 594 595 596
+f 594 596 574
+f 595 571 597
+f 595 597 596
+f 596 597 598
+f 596 598 574
+f 597 571 599
+f 597 599 598
+f 598 599 600
+f 598 600 574
+f 599 571 601
+f 599 601 600
+f 600 601 602
+f 600 602 574
+f 601 571 603
+f 601 603 602
+f 602 603 604
+f 602 604 574
+f 603 571 605
+f 603 605 604
+f 604 605 606
+f 604 606 574
+f 605 571 607
+f 605 607 606
+f 606 607 608
+f 606 608 574
+f 607 571 609
+f 607 609 608
+f 608 609 610
+f 608 610 574
+f 609 571 611
+f 609 611 610
+f 610 611 612
+f 610 612 574
+f 611 571 613
+f 611 613 612
+f 612 613 614
+f 612 614 574
+f 613 571 615
+f 613 615 614
+f 614 615 616
+f 614 616 574
+f 615 571 617
+f 615 617 616
+f 616 617 618
+f 616 618 574
+f 617 571 619
+f 617 619 618
+f 618 619 620
+f 618 620 574
+f 619 571 572
+f 619 572 620
+f 620 572 573
+f 620 573 574
+o Alloy_rim_42
+usemtl Wheel_Alloy
+v 1.38 0.988 0.47
+v 1.645 0.988 0.47
+v 1.645 0.733 0.47
+v 1.38 0.733 0.47
+v 1.609 0.988 0.603
+v 1.609 0.733 0.603
+v 1.512 0.988 0.699
+v 1.512 0.733 0.699
+v 1.38 0.988 0.735
+v 1.38 0.733 0.735
+v 1.248 0.988 0.699
+v 1.248 0.733 0.699
+v 1.151 0.988 0.603
+v 1.151 0.733 0.603
+v 1.115 0.988 0.47
+v 1.115 0.733 0.47
+v 1.151 0.988 0.338
+v 1.151 0.733 0.338
+v 1.248 0.988 0.241
+v 1.248 0.733 0.241
+v 1.38 0.988 0.205
+v 1.38 0.733 0.205
+v 1.512 0.988 0.241
+v 1.512 0.733 0.241
+v 1.609 0.988 0.338
+v 1.609 0.733 0.338
+f 622 621 625
+f 622 625 623
+f 623 625 626
+f 623 626 624
+f 625 621 627
+f 625 627 626
+f 626 627 628
+f 626 628 624
+f 627 621 629
+f 627 629 628
+f 628 629 630
+f 628 630 624
+f 629 621 631
+f 629 631 630
+f 630 631 632
+f 630 632 624
+f 631 621 633
+f 631 633 632
+f 632 633 634
+f 632 634 624
+f 633 621 635
+f 633 635 634
+f 634 635 636
+f 634 636 624
+f 635 621 637
+f 635 637 636
+f 636 637 638
+f 636 638 624
+f 637 621 639
+f 637 639 638
+f 638 639 640
+f 638 640 624
+f 639 621 641
+f 639 641 640
+f 640 641 642
+f 640 642 624
+f 641 621 643
+f 641 643 642
+f 642 643 644
+f 642 644 624
+f 643 621 645
+f 643 645 644
+f 644 645 646
+f 644 646 624
+f 645 621 622
+f 645 622 646
+f 646 622 623
+f 646 623 624
+o Wheel_hub_43
+usemtl Accent_Gold
+v 1.38 0.995 0.47
+v 1.47 0.995 0.47
+v 1.47 0.725 0.47
+v 1.38 0.725 0.47
+v 1.458 0.995 0.515
+v 1.458 0.725 0.515
+v 1.425 0.995 0.548
+v 1.425 0.725 0.548
+v 1.38 0.995 0.56
+v 1.38 0.725 0.56
+v 1.335 0.995 0.548
+v 1.335 0.725 0.548
+v 1.302 0.995 0.515
+v 1.302 0.725 0.515
+v 1.29 0.995 0.47
+v 1.29 0.725 0.47
+v 1.302 0.995 0.425
+v 1.302 0.725 0.425
+v 1.335 0.995 0.392
+v 1.335 0.725 0.392
+v 1.38 0.995 0.38
+v 1.38 0.725 0.38
+v 1.425 0.995 0.392
+v 1.425 0.725 0.392
+v 1.458 0.995 0.425
+v 1.458 0.725 0.425
+f 648 647 651
+f 648 651 649
+f 649 651 652
+f 649 652 650
+f 651 647 653
+f 651 653 652
+f 652 653 654
+f 652 654 650
+f 653 647 655
+f 653 655 654
+f 654 655 656
+f 654 656 650
+f 655 647 657
+f 655 657 656
+f 656 657 658
+f 656 658 650
+f 657 647 659
+f 657 659 658
+f 658 659 660
+f 658 660 650
+f 659 647 661
+f 659 661 660
+f 660 661 662
+f 660 662 650
+f 661 647 663
+f 661 663 662
+f 662 663 664
+f 662 664 650
+f 663 647 665
+f 663 665 664
+f 664 665 666
+f 664 666 650
+f 665 647 667
+f 665 667 666
+f 666 667 668
+f 666 668 650
+f 667 647 669
+f 667 669 668
+f 668 669 670
+f 668 670 650
+f 669 647 671
+f 669 671 670
+f 670 671 672
+f 670 672 650
+f 671 647 648
+f 671 648 672
+f 672 648 649
+f 672 649 650
+o Rim_spoke_44
+usemtl Trim_Graphite
+v 1.21 0.988 0.443
+v 1.21 0.988 0.497
+v 1.21 1.022 0.443
+v 1.21 1.022 0.497
+v 1.55 0.988 0.443
+v 1.55 0.988 0.497
+v 1.55 1.022 0.443
+v 1.55 1.022 0.497
+f 674 676 673
+f 677 674 673
+f 673 676 675
+f 675 677 673
+f 674 680 676
+f 678 674 677
+f 678 680 674
+f 676 680 675
+f 679 677 675
+f 675 680 679
+f 679 678 677
+f 680 678 679
+o Rim_spoke_45
+usemtl Trim_Graphite
+v 1.301 0.988 0.623
+v 1.354 0.988 0.64
+v 1.301 1.022 0.623
+v 1.354 1.022 0.64
+v 1.406 0.988 0.3
+v 1.459 0.988 0.317
+v 1.406 1.022 0.3
+v 1.459 1.022 0.317
+f 682 684 681
+f 685 682 681
+f 681 684 683
+f 683 685 681
+f 682 688 684
+f 686 682 685
+f 686 688 682
+f 684 688 683
+f 687 685 683
+f 683 688 687
+f 687 686 685
+f 688 686 687
+o Rim_spoke_46
+usemtl Trim_Graphite
+v 1.501 0.988 0.592
+v 1.534 0.988 0.548
+v 1.501 1.022 0.592
+v 1.534 1.022 0.548
+v 1.226 0.988 0.392
+v 1.259 0.988 0.348
+v 1.226 1.022 0.392
+v 1.259 1.022 0.348
+f 690 692 689
+f 693 690 689
+f 689 692 691
+f 691 693 689
+f 690 696 692
+f 694 690 693
+f 694 696 690
+f 692 696 691
+f 695 693 691
+f 691 696 695
+f 695 694 693
+f 696 694 695
+o Rim_spoke_47
+usemtl Trim_Graphite
+v 1.534 0.988 0.392
+v 1.501 0.988 0.348
+v 1.534 1.022 0.392
+v 1.501 1.022 0.348
+v 1.259 0.988 0.592
+v 1.226 0.988 0.548
+v 1.259 1.022 0.592
+v 1.226 1.022 0.548
+f 698 700 697
+f 701 698 697
+f 697 700 699
+f 699 701 697
+f 698 704 700
+f 702 698 701
+f 702 704 698
+f 700 704 699
+f 703 701 699
+f 699 704 703
+f 703 702 701
+f 704 702 703
+o Rim_spoke_48
+usemtl Trim_Graphite
+v 1.354 0.988 0.3
+v 1.301 0.988 0.317
+v 1.354 1.022 0.3
+v 1.301 1.022 0.317
+v 1.459 0.988 0.623
+v 1.406 0.988 0.64
+v 1.459 1.022 0.623
+v 1.406 1.022 0.64
+f 706 708 705
+f 709 706 705
+f 705 708 707
+f 707 709 705
+f 706 712 708
+f 710 706 709
+f 710 712 706
+f 708 712 707
+f 711 709 707
+f 707 712 711
+f 711 710 709
+f 712 710 711
+o Spoiler_support_49
+usemtl Trim_Graphite
+v -1.83 -0.6 0.81
+v -1.83 -0.6 1.23
+v -1.83 -0.5 0.81
+v -1.83 -0.5 1.23
+v -1.73 -0.6 0.81
+v -1.73 -0.6 1.23
+v -1.73 -0.5 0.81
+v -1.73 -0.5 1.23
+f 714 716 713
+f 717 714 713
+f 713 716 715
+f 715 717 713
+f 714 720 716
+f 718 714 717
+f 718 720 714
+f 716 720 715
+f 719 717 715
+f 715 720 719
+f 719 718 717
+f 720 718 719
+o Spoiler_support_50
+usemtl Trim_Graphite
+v -1.83 0.5 0.81
+v -1.83 0.5 1.23
+v -1.83 0.6 0.81
+v -1.83 0.6 1.23
+v -1.73 0.5 0.81
+v -1.73 0.5 1.23
+v -1.73 0.6 0.81
+v -1.73 0.6 1.23
+f 722 724 721
+f 725 722 721
+f 721 724 723
+f 723 725 721
+f 722 728 724
+f 726 722 725
+f 726 728 722
+f 724 728 723
+f 727 725 723
+f 723 728 727
+f 727 726 725
+f 728 726 727
+o Adjustable_rear_wing_51
+usemtl Trim_Graphite
+v -2.03 -0.86 1.21
+v -2.03 -0.86 1.31
+v -2.03 0.86 1.21
+v -2.03 0.86 1.31
+v -1.61 -0.86 1.21
+v -1.61 -0.86 1.31
+v -1.61 0.86 1.21
+v -1.61 0.86 1.31
+f 730 732 729
+f 733 730 729
+f 729 732 731
+f 731 733 729
+f 730 736 732
+f 734 730 733
+f 734 736 730
+f 732 736 731
+f 735 733 731
+f 731 736 735
+f 735 734 733
+f 736 734 735
+o Roof_air_scoop_52
+usemtl Accent_Gold
+v -0.65 -0.24 1.59
+v -0.65 -0.24 1.75
+v -0.65 0.24 1.59
+v -0.65 0.24 1.75
+v -0.19 -0.24 1.59
+v -0.19 -0.24 1.75
+v -0.19 0.24 1.59
+v -0.19 0.24 1.75
+f 738 740 737
+f 741 738 737
+f 737 740 739
+f 739 741 737
+f 738 744 740
+f 742 738 741
+f 742 744 738
+f 740 744 739
+f 743 741 739
+f 739 744 743
+f 743 742 741
+f 744 742 743
+o Front_grille_53
+usemtl Trim_Graphite
+v 2.14 -0.44 0.36
+v 2.14 -0.44 0.56
+v 2.14 0.44 0.36
+v 2.14 0.44 0.56
+v 2.3 -0.44 0.36
+v 2.3 -0.44 0.56
+v 2.3 0.44 0.36
+v 2.3 0.44 0.56
+f 746 748 745
+f 749 746 745
+f 745 748 747
+f 747 749 745
+f 746 752 748
+f 750 746 749
+f 750 752 746
+f 748 752 747
+f 751 749 747
+f 747 752 751
+f 751 750 749
+f 752 750 751
+o Exhaust_tip_54
+usemtl Wheel_Alloy
+v -2.32 -0.34 0.4
+v -2.32 -0.34 0.315
+v -2.14 -0.34 0.315
+v -2.14 -0.34 0.4
+v -2.32 -0.297 0.326
+v -2.14 -0.297 0.326
+v -2.32 -0.266 0.357
+v -2.14 -0.266 0.357
+v -2.32 -0.255 0.4
+v -2.14 -0.255 0.4
+v -2.32 -0.266 0.443
+v -2.14 -0.266 0.443
+v -2.32 -0.297 0.474
+v -2.14 -0.297 0.474
+v -2.32 -0.34 0.485
+v -2.14 -0.34 0.485
+v -2.32 -0.383 0.474
+v -2.14 -0.383 0.474
+v -2.32 -0.414 0.443
+v -2.14 -0.414 0.443
+v -2.32 -0.425 0.4
+v -2.14 -0.425 0.4
+v -2.32 -0.414 0.357
+v -2.14 -0.414 0.357
+v -2.32 -0.383 0.326
+v -2.14 -0.383 0.326
+f 754 753 757
+f 754 757 755
+f 755 757 758
+f 755 758 756
+f 757 753 759
+f 757 759 758
+f 758 759 760
+f 758 760 756
+f 759 753 761
+f 759 761 760
+f 760 761 762
+f 760 762 756
+f 761 753 763
+f 761 763 762
+f 762 763 764
+f 762 764 756
+f 763 753 765
+f 763 765 764
+f 764 765 766
+f 764 766 756
+f 765 753 767
+f 765 767 766
+f 766 767 768
+f 766 768 756
+f 767 753 769
+f 767 769 768
+f 768 769 770
+f 768 770 756
+f 769 753 771
+f 769 771 770
+f 770 771 772
+f 770 772 756
+f 771 753 773
+f 771 773 772
+f 772 773 774
+f 772 774 756
+f 773 753 775
+f 773 775 774
+f 774 775 776
+f 774 776 756
+f 775 753 777
+f 775 777 776
+f 776 777 778
+f 776 778 756
+f 777 753 754
+f 777 754 778
+f 778 754 755
+f 778 755 756
+o Exhaust_tip_55
+usemtl Wheel_Alloy
+v -2.32 0.34 0.4
+v -2.32 0.34 0.315
+v -2.14 0.34 0.315
+v -2.14 0.34 0.4
+v -2.32 0.383 0.326
+v -2.14 0.383 0.326
+v -2.32 0.414 0.357
+v -2.14 0.414 0.357
+v -2.32 0.425 0.4
+v -2.14 0.425 0.4
+v -2.32 0.414 0.443
+v -2.14 0.414 0.443
+v -2.32 0.383 0.474
+v -2.14 0.383 0.474
+v -2.32 0.34 0.485
+v -2.14 0.34 0.485
+v -2.32 0.297 0.474
+v -2.14 0.297 0.474
+v -2.32 0.266 0.443
+v -2.14 0.266 0.443
+v -2.32 0.255 0.4
+v -2.14 0.255 0.4
+v -2.32 0.266 0.357
+v -2.14 0.266 0.357
+v -2.32 0.297 0.326
+v -2.14 0.297 0.326
+f 780 779 783
+f 780 783 781
+f 781 783 784
+f 781 784 782
+f 783 779 785
+f 783 785 784
+f 784 785 786
+f 784 786 782
+f 785 779 787
+f 785 787 786
+f 786 787 788
+f 786 788 782
+f 787 779 789
+f 787 789 788
+f 788 789 790
+f 788 790 782
+f 789 779 791
+f 789 791 790
+f 790 791 792
+f 790 792 782
+f 791 779 793
+f 791 793 792
+f 792 793 794
+f 792 794 782
+f 793 779 795
+f 793 795 794
+f 794 795 796
+f 794 796 782
+f 795 779 797
+f 795 797 796
+f 796 797 798
+f 796 798 782
+f 797 779 799
+f 797 799 798
+f 798 799 800
+f 798 800 782
+f 799 779 801
+f 799 801 800
+f 800 801 802
+f 800 802 782
+f 801 779 803
+f 801 803 802
+f 802 803 804
+f 802 804 782
+f 803 779 780
+f 803 780 804
+f 804 780 781
+f 804 781 782
+o Rear_fender_vent_56
+usemtl Accent_Gold
+v -1.79 -0.75 0.74
+v -1.79 -0.75 0.86
+v -1.79 -0.69 0.74
+v -1.79 -0.69 0.86
+v -1.37 -0.75 0.74
+v -1.37 -0.75 0.86
+v -1.37 -0.69 0.74
+v -1.37 -0.69 0.86
+f 806 808 805
+f 809 806 805
+f 805 808 807
+f 807 809 805
+f 806 812 808
+f 810 806 809
+f 810 812 806
+f 808 812 807
+f 811 809 807
+f 807 812 811
+f 811 810 809
+f 812 810 811
+o Rear_fender_vent_57
+usemtl Accent_Gold
+v -1.79 0.69 0.74
+v -1.79 0.69 0.86
+v -1.79 0.75 0.74
+v -1.79 0.75 0.86
+v -1.37 0.69 0.74
+v -1.37 0.69 0.86
+v -1.37 0.75 0.74
+v -1.37 0.75 0.86
+f 814 816 813
+f 817 814 813
+f 813 816 815
+f 815 817 813
+f 814 820 816
+f 818 814 817
+f 818 820 814
+f 816 820 815
+f 819 817 815
+f 815 820 819
+f 819 818 817
+f 820 818 819`;
+let COUPE=null,GYAW=.6,G3=null;
+function getGL(){if(!GL){GL=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});GL.shadowMap.enabled=true;GL.shadowMap.type=THREE.PCFSoftShadowMap;GL.toneMapping=THREE.ACESFilmicToneMapping;GL.toneMappingExposure=1;GL.outputEncoding=THREE.sRGBEncoding}return GL}
+function coupeData(){if(COUPE)return COUPE;const V=[],O=[];let cur;
+ for(const l of COUPE_OBJ.split('\n')){const p=l.trim().split(/\s+/);
+  if(p[0]==='v')V.push([-+p[2],+p[3],-+p[1]]);else if(p[0]==='o'){cur={n:p[1],f:[]};O.push(cur)}else if(p[0]==='usemtl')cur.m=p[1];
+  else if(p[0]==='f'){const ix=p.slice(1).map(x=>parseInt(x)-1);for(let i=1;i<ix.length-1;i++)cur.f.push(ix[0],ix[i],ix[i+1])}}
+ return COUPE={V,O}}
+const PARTS=[['wing','Rear Wing','🦅',300],['scoop','Roof Scoop','💨',800],['aero','Aero Kit','⚡',1500]];
+function buildCoupe(color,parts={}){const T3=THREE,{V,O}=coupeData(),col=c=>new T3.Color(c).convertSRGBToLinear();
+ const sm=(c,o={})=>new T3.MeshStandardMaterial(Object.assign({color:col(c),side:T3.DoubleSide},o));
+ const M={body:sm(color,{metalness:.25,roughness:.28}),Trim_Graphite:sm('#1c2129',{roughness:.5,metalness:.3}),Glass_Smoke:sm('#14212b',{roughness:.08,metalness:.4}),Rubber:sm('#141518',{roughness:.95}),
+  Wheel_Alloy:sm('#b8c0c8',{metalness:.55,roughness:.3}),Light_LED:sm('#fff',{emissive:col('#eaf4ff'),emissiveIntensity:1.2}),Accent_Gold:sm('#f2a516',{metalness:.5,roughness:.35}),
+  tail:sm('#600',{emissive:col('#ff1a1a'),emissiveIntensity:.6})};
+ const g=new T3.Group(),wheels=[],cabin=[],pm={wing:[],scoop:[],aero:[]};
+ [[.86,.47,-1.38],[-.86,.47,-1.38],[.86,.47,1.38],[-.86,.47,1.38]].forEach((c,i)=>{const piv=new T3.Group(),w=new T3.Group();piv.position.set(c[0],c[1],c[2]);piv.add(w);g.add(piv);wheels.push({piv,w,front:i<2,c})});
+ for(const o of O){const pos=new Float32Array(o.f.length*3);o.f.forEach((vi,k)=>pos.set(V[vi],k*3));let parent=g;
+  if(/Tire|rim|hub|spoke/i.test(o.n)){const n=pos.length/3,m=[0,0,0];for(let i=0;i<pos.length;i++)m[i%3]+=pos[i]/n;
+   const w=wheels.reduce((a,b)=>Math.hypot(b.c[0]-m[0],b.c[2]-m[2])<Math.hypot(a.c[0]-m[0],a.c[2]-m[2])?b:a);for(let i=0;i<pos.length;i++)pos[i]-=w.c[i%3];parent=w.w}
+  const geo=new T3.BufferGeometry();geo.setAttribute('position',new T3.BufferAttribute(pos,3));geo.computeVertexNormals();
+  const mesh=new T3.Mesh(geo,/Tail_light/.test(o.n)?M.tail:/^Body_/.test(o.m)?M.body:M[o.m]||M.Trim_Graphite);mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);
+  if(/Cabin_glazing|Roof_panel|Side_window/.test(o.n))cabin.push(mesh);
+  if(/rear_wing|Spoiler_support/.test(o.n))pm.wing.push(mesh);if(/Roof_air_scoop/.test(o.n))pm.scoop.push(mesh);if(/splitter|diffuser|Side_skirt/.test(o.n))pm.aero.push(mesh)}
+ const setParts=p=>Object.keys(pm).forEach(k=>pm[k].forEach(m=>m.visible=!!p[k]));setParts(parts);
+ return {g,wheels,tail:M.tail,cabin,body:M.body,setParts}}
+function garage3d(el){let R;try{R=getGL()}catch(e){el.innerHTML=car(PAINT[S.paint][1]);return}
+ const T3=THREE,sc=new T3.Scene(),cam=new T3.PerspectiveCamera(32,1,.1,100);
+ sc.add(new T3.HemisphereLight(0xd8d0ff,0x2a1a50,.9));
+ const key=new T3.DirectionalLight(0xffffff,2.2);key.position.set(4,7,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:20});key.shadow.camera.updateProjectionMatrix();sc.add(key);
+ [[0x9b6bff,1.8,-5,3,-4],[0x5ee7ff,1.3,5,2,-5]].forEach(([c,i,x,y,z])=>{const l=new T3.DirectionalLight(c,i);l.position.set(x,y,z);sc.add(l)});
+ const fl=new T3.Mesh(new T3.CircleGeometry(3.4,64),new T3.MeshStandardMaterial({color:new T3.Color('#0e0a26').convertSRGBToLinear(),roughness:.45,metalness:.4}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;sc.add(fl);
+ const rg=new T3.Mesh(new T3.TorusGeometry(3.4,.04,8,96),new T3.MeshBasicMaterial({color:0x8b7bff}));rg.rotation.x=Math.PI/2;sc.add(rg);
+ const cc=buildCoupe(PAINT[S.paint][1],S.parts||{});sc.add(cc.g);
+ R.setClearColor(0,0);el.innerHTML='';el.appendChild(R.domElement);
+ const st={drag:null,vel:.3},tok=G3={};let last=0;
+ el.onpointerdown=e=>{st.drag=e.clientX;try{el.setPointerCapture(e.pointerId)}catch(x){}};
+ el.onpointermove=e=>{if(st.drag!=null){GYAW+=(e.clientX-st.drag)*.012;st.vel=(e.clientX-st.drag)*.5;st.drag=e.clientX}};
+ el.onpointerup=el.onpointercancel=()=>{st.drag=null};
+ const loop=t=>{if(G3!==tok||!el.isConnected){sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});return}
+  const dt=Math.min(.05,(t-(last||t))/1000);last=t;if(st.drag==null){st.vel+=(.3-st.vel)*dt*1.5;GYAW+=st.vel*dt}
+  cc.g.rotation.y=GYAW;cc.wheels.forEach(w=>{if(w.front)w.piv.rotation.y=Math.sin(t/1400)*.3});
+  const w=el.clientWidth,h=el.clientHeight,pr=Math.min(devicePixelRatio,2);if(R.getPixelRatio()!==pr)R.setPixelRatio(pr);
+  if(R.domElement.width!==Math.floor(w*pr)||R.domElement.height!==Math.floor(h*pr))R.setSize(w,h,false);
+  cam.aspect=w/h;const dist=w<h*1.3?11:8.2;cam.position.set(0,3,dist);cam.lookAt(0,.15,0);cam.updateProjectionMatrix();R.render(sc,cam);requestAnimationFrame(loop)};
+ requestAnimationFrame(loop)}
+function setPaint(i){S.paint=i;save();garage()}
+function togglePart(k){S.parts=S.parts||{};S.parts[k]=!S.parts[k];save();garage()}
+// ---------- Block City Drive ----------
+let D=null,GL=null,AC=null,ENVTEX=null;
+const MPH=.447,WB=2.8,RA=1.38,HX=.95,HZ=2.32;
+const STOPK={stop:.6,light:2.5,ped:3,bus:3,rail:5};
+const EV={
+ stop:['Stop sign','Make a full stop before the white line, then go.'],
+ light:['Red light','Stop before the line and wait for green.'],
+ school:['School zone','Slow to 20 mph while in the school zone.'],
+ ped:['Crosswalk','Stop and let the pedestrian finish crossing.'],
+ bus:['School bus','Stop behind a school bus with its stop arm out, even from the other lane going the same way. Wait until the arm folds in.'],
+ rail:['Railroad crossing','Stop before the line while the lights flash and the gate is down.'],
+ siren:['Emergency vehicle','Pull over to the right and stop until it passes.'],
+ over:['Move Over','Move a lane away from the stopped police car, or slow to 20 mph under the limit (25 in a 45).']};
+function drive(){stopDrive();show(head('Block City Drive')+`<div class="grid">${btn('🛣️ City Route<br><small>8 rules · real steering</small>',"drv('route')",'big')}${btn('🅿️ Parallel Park<br><small>Within 12 inches of the curb</small>',"drv('park')",'big')}</div>
+<div class="card"><small><b>City Route:</b> tap ▲ ▼ to set your speed and the car holds it (cruise control). Hold BRAKE to slow or stop. ◀ ▶ steer; lane assist centers you in the nearest lane.<br><b>Parallel Park:</b> hold GAS to creep, tap D/R to switch gear, and the wheel stays where you leave it. Tap ✔ when parked.<br>📷 switches camera. Turn your phone sideways.</small></div>`)}
+function stopDrive(){if(!D)return;const d=D;D=null;d.over=true;
+ if(d.snd)try{d.snd.g.gain.value=0;d.snd.o.stop();d.snd.o2.stop()}catch(e){}
+ if(d.sc)d.sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})})}
+function engine(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.resume)AC.resume();
+ const o=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o2.type='triangle';f.type='lowpass';f.frequency.value=420;g.gain.value=0;
+ o.connect(f);o2.connect(f);f.connect(g);g.connect(AC.destination);o.start();o2.start();return {o,o2,g}}catch(e){return null}}
+
+function drv(mode){
+ if(!window.THREE)return show(head('Block City Drive')+'<div class="card">The 3D engine did not load. Check the connection and reload.</div>');
+ stopDrive();const park=mode==='park',T3=THREE;
+ show(`<div id="drv"><div id="hud"><button id="quit">✕</button><div id="dash"><b id="spd">0</b><small> mph</small><span id="sub"></span></div><div class="row"><button id="cam">📷</button><button id="snd">${S.mute?'🔇':'🔊'}</button></div></div>
+ <div id="msg"></div>
+ <div id="pads"><div class="row"><button data-k="L">◀</button><button data-k="R">▶</button></div><div class="row">${park?'<button data-k="G" id="gearb">D</button><button data-k="chk" class="gold">✔</button><button data-k="brake" class="bad">BRAKE</button><button data-k="gas" class="good">GAS</button>':'<button data-k="dn">▼</button><button data-k="up">▲</button><button data-k="brake" class="bad">BRAKE</button>'}</div></div></div>`);
+ const root=document.getElementById('drv'),$=id=>root.querySelector('#'+id);
+ {try{getGL()}
+  catch(e){return show(head('Block City Drive')+'<div class="card">This browser could not start 3D graphics.</div>')}}
+ GL.setPixelRatio(Math.min(devicePixelRatio,1.6));root.prepend(GL.domElement);
+ const sc=new T3.Scene(),cam=new T3.PerspectiveCamera(60,1,.2,300);
+ const col=c=>new T3.Color(c).convertSRGBToLinear();
+ const M={},mat=(c,o={})=>{const k=c+JSON.stringify(o);return M[k]||(M[k]=new T3.MeshStandardMaterial(Object.assign({color:col(c),roughness:.85},o)))};
+ const lamp=c=>new T3.MeshStandardMaterial({color:col('#1a1a1a'),emissive:col(c),emissiveIntensity:0});
+ const box1=new T3.BoxGeometry(1,1,1),flat=new T3.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+ const add=(geo,m,x,y,z,sx=1,sy=1,sz=1,p=sc)=>{const o=new T3.Mesh(geo,typeof m==='string'?mat(m):m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+ const bx=(w,h,d,m,x,y,z,p)=>add(box1,m,x,y,z,w,h,d,p);
+ const grp=(x=0,y=0,z=0,p=sc)=>{const g=new T3.Group();g.position.set(x,y,z);p.add(g);return g};
+
+ // sky, light, fog
+ const skyMat=new T3.ShaderMaterial({side:T3.BackSide,depthWrite:false,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec3 p;void main(){vec3 s=normalize(vec3(.55,.2,-.8));float h=max(p.y,0.);vec3 c=mix(vec3(.94,.8,.66),vec3(.2,.43,.82),pow(h,.45));if(p.y<0.)c=vec3(.8,.74,.64);float d=max(dot(p,s),0.);c+=vec3(1.,.85,.6)*(pow(d,700.)*3.+pow(d,10.)*.3);gl_FragColor=vec4(c,1.);}'});
+ const sky=new T3.Mesh(new T3.SphereGeometry(280,32,16),skyMat);sky.frustumCulled=false;sc.add(sky);
+sc.fog=new T3.Fog('#f0cca8',park?70:90,park?200:270);
+ sc.add(new T3.HemisphereLight(col('#cfe6ff'),col('#6b5a40'),.75));
+ const SUN=new T3.Vector3(.55,.25,-.8).normalize(),sun=new T3.DirectionalLight(col('#ffe0b5'),2.4);
+ sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:160});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sc.add(sun,sun.target);
+
+ // textures
+ const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T3.CanvasTexture(c);t.encoding=T3.sRGBEncoding;t.anisotropy=Math.min(8,GL.capabilities.getMaxAnisotropy());t.wrapS=t.wrapT=T3.RepeatWrapping;return t};
+ const rep=(t,x,y)=>{t=t.clone();t.needsUpdate=true;t.repeat.set(x,y);return t};
+ const grain=(k,w,h,base,amp,f)=>{k.fillStyle=base;k.fillRect(0,0,w,h);if(f)f(k);const im=k.getImageData(0,0,w,h),a=im.data;for(let i=0;i<a.length;i+=4){const n=(Math.random()-.5)*amp;a[i]+=n;a[i+1]+=n;a[i+2]+=n}k.putImageData(im,0,0)};
+ const asphT=tex(256,256,(k,w,h)=>grain(k,w,h,'#55565b',26,k=>{for(let i=0;i<16;i++){k.fillStyle=`rgba(0,0,0,${Math.random()*.1})`;k.beginPath();k.ellipse(Math.random()*w,Math.random()*h,10+Math.random()*40,6+Math.random()*18,Math.random()*3,0,7);k.fill()}}));
+ const grassT=tex(256,256,(k,w,h)=>grain(k,w,h,'#5f9a43',30,k=>{for(let i=0;i<600;i++){k.strokeStyle=`hsl(${80+Math.random()*35},45%,${24+Math.random()*26}%)`;k.beginPath();const x=Math.random()*w,y=Math.random()*h;k.moveTo(x,y);k.lineTo(x+Math.random()*4-2,y-5-Math.random()*6);k.stroke()}}));
+ const concT=tex(256,256,(k,w,h)=>grain(k,w,h,'#cfcabe',16,k=>{k.strokeStyle='#a39d92';k.lineWidth=3;k.strokeRect(0,0,w,h)}));
+ const facade=tex(128,128,k=>{k.fillStyle='#fff';k.fillRect(0,0,128,128);k.fillStyle='#d2d2d2';k.fillRect(22,24,84,84);const g=k.createLinearGradient(0,28,0,104);g.addColorStop(0,'#6d8eaa');g.addColorStop(1,'#1d2f40');k.fillStyle=g;k.fillRect(27,29,74,74);k.fillStyle='rgba(255,255,255,.22)';k.beginPath();k.moveTo(27,29);k.lineTo(72,29);k.lineTo(27,80);k.fill();k.fillStyle='#d2d2d2';k.fillRect(62,29,4,74)});
+ const asph=(w,l)=>new T3.MeshStandardMaterial({map:rep(asphT,w/6,l/6),roughness:.95});
+ const grassM=(w,l)=>new T3.MeshStandardMaterial({map:rep(grassT,w/5,l/5),roughness:1});
+ const concM=(w,l)=>new T3.MeshStandardMaterial({map:rep(concT,w/3,l/3),roughness:.9});
+ const paint=c=>mat(c,{roughness:.55,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
+ const plane=(w,l,m,x,y,z)=>{const o=new T3.Mesh(new T3.PlaneGeometry(w,l),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;sc.add(o);return o};
+ const slab=(w,h,l,m,x,z)=>add(box1,m,x,h/2,z,w,h,l);
+ const inst=(geo,m,arr,shadow=true)=>{if(!arr.length)return;const im=new T3.InstancedMesh(geo,typeof m==='string'?mat(m):m,arr.length),o=new T3.Object3D();
+  arr.forEach((a,i)=>{o.position.set(a[0],a[1],a[2]);o.scale.set(a[3]||1,a[4]||1,a[5]||1);o.rotation.set(a[6]||0,a[7]||0,a[8]||0,'YXZ');o.updateMatrix();im.setMatrixAt(i,o.matrix)});
+  im.frustumCulled=false;im.castShadow=shadow;im.receiveShadow=true;sc.add(im);return im};
+
+ // signs
+ const txt=(k,s,y,sz,c='#111')=>{k.fillStyle=c;k.font=`bold ${sz}px Arial`;k.textAlign='center';k.textBaseline='middle';k.fillText(s,128,y)};
+ const rr=(k,c,x,y,w,h)=>{k.fillStyle=c;k.fillRect(x,y,w,h)};
+ const oct=(k,c,i)=>{k.beginPath();for(let n=0;n<8;n++){const a=Math.PI/8+n*Math.PI/4;k.lineTo(128+(124-i)*Math.cos(a),128+(124-i)*Math.sin(a))}k.fillStyle=c;k.fill()};
+ const dia=(k,c)=>{[[ '#111',0],[c,9]].forEach(([f,i])=>{k.beginPath();k.moveTo(128,4+i);k.lineTo(252-i,128);k.lineTo(128,252-i);k.lineTo(4+i,128);k.fillStyle=f;k.fill()})};
+ const white=k=>{rr(k,'#111',40,6,176,244);rr(k,'#fff',46,12,164,232)};
+ const SG={
+  stop:k=>{oct(k,'#fff',0);oct(k,'#c1121f',10);txt(k,'STOP',134,80,'#fff')},
+  school:k=>{white(k);rr(k,'#c8f000',46,12,164,58);txt(k,'SCHOOL',42,30);txt(k,'SPEED',100,30);txt(k,'LIMIT',134,30);txt(k,'20',196,84)},
+  endsch:k=>{white(k);txt(k,'END',72,40);txt(k,'SCHOOL',128,36);txt(k,'ZONE',184,40)},
+  ped:k=>{dia(k,'#c8f000');k.strokeStyle='#111';k.lineWidth=14;k.lineCap='round';k.beginPath();k.arc(128,70,15,0,7);k.fillStyle='#111';k.fill();k.moveTo(128,95);k.lineTo(122,150);k.lineTo(98,195);k.moveTo(122,150);k.lineTo(150,192);k.moveTo(100,118);k.lineTo(156,112);k.stroke()},
+  rr:k=>{k.beginPath();k.arc(128,128,122,0,7);k.fillStyle='#111';k.fill();k.beginPath();k.arc(128,128,113,0,7);k.fillStyle='#ffd400';k.fill();k.strokeStyle='#111';k.lineWidth=16;k.beginPath();k.moveTo(50,50);k.lineTo(206,206);k.moveTo(206,50);k.lineTo(50,206);k.stroke();txt(k,'R',130,52);txt(k,'R',130,206)},
+  xbuck:k=>{[1,-1].forEach(s=>{k.save();k.translate(128,128);k.rotate(s*Math.PI/4);rr(k,'#111',-126,-25,252,50);rr(k,'#fff',-121,-20,242,40);k.fillStyle='#111';k.font='bold 25px Arial';k.textAlign='center';k.textBaseline='middle';k.fillText(s>0?'RAILROAD':'CROSSING',0,2);k.restore()})}};
+ const ST={};const signMat=key=>ST[key]||(ST[key]=new T3.MeshStandardMaterial({map:tex(256,256,key.startsWith('lim')?k=>{white(k);txt(k,'SPEED',52,36);txt(k,'LIMIT',92,36);txt(k,key.slice(3),172,96)}:SG[key]),transparent:true,alphaTest:.5,roughness:.5,side:T3.DoubleSide}));
+ const signPlane=new T3.PlaneGeometry(1,1);
+ const sign=(key,x,z,size=1.2,h=2.6)=>{bx(.08,h,.08,'#8a8f96',x,h/2,z-.05);const f=add(signPlane,signMat(key),x,h,z,size,size,1);return f};
+
+ // props
+ const bmats=['#f2d1b3','#e8a87c','#9fd3c7','#f6e3a1','#d5b8e8','#f4f1e8','#c7dbe8','#f7b7a3'].map(c=>new T3.MeshStandardMaterial({color:col(c),map:facade,roughness:.85}));
+ const building=(x,z,wx,h,dz)=>{const g=new T3.BoxGeometry(wx,h,dz),uv=g.attributes.uv,dims=[[dz,h],[dz,h],0,0,[wx,h],[wx,h]];
+  for(let f=0;f<6;f++)for(let v=0;v<4;v++){const i=f*4+v;if(!dims[f])uv.setXY(i,.02,.02);else uv.setXY(i,uv.getX(i)*Math.max(1,Math.round(dims[f][0]/4)),uv.getY(i)*Math.max(1,Math.round(dims[f][1]/3.5)))}
+  add(g,bmats[Math.random()*bmats.length|0],x,h/2,z);bx(wx+.3,.4,dz+.3,'#857b70',x,h+.2,z);
+  if(Math.random()<.5)bx(1.6,1,1.3,'#b9bcc0',x+(Math.random()-.5)*wx*.4,h+.9,z+(Math.random()-.5)*dz*.4);
+  if(Math.random()<.5)bx(1.3,.12,dz*.8,['#d6453d','#2a7f62','#2d5fa8','#e0a030'][Math.random()*4|0],x-Math.sign(x)*(wx/2+.6),3.1,z)};
+ const palms=[],lamps=[];const palm=(x,z)=>palms.push([x,z,5+Math.random()*3.5,(Math.random()-.5)*.22,(Math.random()-.5)*.22]);
+ const buildProps=()=>{
+  inst(new T3.CylinderGeometry(.14,.24,1,7).translate(0,.5,0),'#8b6b4a',palms.map(([x,z,h,lx,lz])=>[x,0,z,1,h,1,lx,0,lz]));
+  const fr=[];palms.forEach(([x,z,h,lx,lz])=>{const tx=x-h*Math.sin(lz),tz=z+h*Math.sin(lx);for(let i=0;i<8;i++)fr.push([tx,h,tz,1,1,.8+Math.random()*.4,.25+Math.random()*.5,i*Math.PI/4+Math.random()*.4])});
+  inst(new T3.BoxGeometry(.55,.04,3).translate(0,0,1.5),'#4c9a3c',fr);
+  inst(new T3.CylinderGeometry(.08,.11,1,6).translate(0,.5,0),'#5d636b',lamps.map(([x,z])=>[x,0,z,1,7,1]));
+  inst(box1,'#5d636b',lamps.map(([x,z,s])=>[x-s*.9,6.9,z,1.9,.12,.12]));
+  inst(box1,mat('#fff8e0',{emissive:col('#fff2c8'),emissiveIntensity:.6}),lamps.map(([x,z,s])=>[x-s*1.7,6.8,z,.6,.15,.3]))};
+
+ // vehicles
+ const shp=pts=>{const s=new T3.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));return s};
+ const extr=(pts,w)=>{const g=new T3.ExtrudeGeometry(shp(pts),{depth:w,bevelEnabled:true,bevelThickness:.07,bevelSize:.07,bevelSegments:3,curveSegments:4});g.rotateY(Math.PI/2);g.translate(-w/2,0,0);return g};
+ const CG={sport:{body:extr([[-2.25,.3],[2.15,.3],[2.25,.42],[2.2,.6],[1.2,.76],[.4,.82],[-1.4,.88],[-2.2,.92],[-2.25,.62]],1.74),glass:extr([[.7,.8],[-.25,1.2],[-1.05,1.22],[-1.75,.9]],1.46)},
+  sedan:{body:extr([[-2.25,.32],[2.15,.32],[2.25,.45],[2.15,.72],[1.1,.85],[-1.9,.9],[-2.25,.86],[-2.25,.55]],1.76),glass:extr([[.95,.84],[.2,1.36],[-1.25,1.38],[-1.85,.9]],1.5)}};
+ const wheelG=new T3.CylinderGeometry(.35,.35,.26,20).rotateZ(Math.PI/2),rimG=new T3.CylinderGeometry(.22,.22,.28,10).rotateZ(Math.PI/2);
+ const glassM=mat('#1a2633',{metalness:.3,roughness:.08}),tireM=mat('#161616',{roughness:.9}),rimM=mat('#c9cdd2',{metalness:.4,roughness:.3}),headM=mat('#fff',{emissive:col('#fff6dc'),emissiveIntensity:.8});
+ const wheelsOn=(g,pts)=>pts.map(([x,y,z],i)=>{const piv=grp(x,y,z,g),w=grp(0,0,0,piv);add(wheelG,tireM,0,0,0,1,1,1,w);add(rimG,rimM,0,0,0,1,1,1,w);bx(.3,.36,.06,rimM,0,0,0,w);return {piv,w,front:i<2}});
+ function makeCar(color,kind='sedan'){const g=grp(),k=CG[kind],paintM=new T3.MeshStandardMaterial({color:col(color),metalness:.15,roughness:.3});
+  add(k.body,paintM,0,0,0,1,1,1,g);add(k.glass,glassM,0,0,0,1,1,1,g);
+  const tail=new T3.MeshStandardMaterial({color:col('#500'),emissive:col('#ff1a1a'),emissiveIntensity:.5});bx(1.5,.1,.06,tail,0,.7,2.33,g);
+  bx(.38,.12,.08,headM,-.6,.54,-2.3,g);bx(.38,.12,.08,headM,.6,.54,-2.3,g);
+  if(kind==='sport'){bx(1.7,.05,.36,paintM,0,1.08,2.0,g);bx(.06,.18,.12,paintM,-.6,.98,2.0,g);bx(.06,.18,.12,paintM,.6,.98,2.0,g)}
+  [-1,1].forEach(s=>bx(.16,.1,.2,paintM,s*.98,.86,-.7,g));
+  return {g,tail,wheels:wheelsOn(g,[[-.86,.35,-1.42],[.86,.35,-1.42],[-.86,.35,1.38],[.86,.35,1.38]])}}
+ function police(x,z){const c=makeCar('#15181c');bx(1.92,.4,1.6,'#f2f2f2',0,.6,-.1,c.g);const r=lamp('#ff2030'),b=lamp('#2050ff');bx(.55,.14,.25,r,-.3,1.47,-.25,c.g);bx(.55,.14,.25,b,.3,1.47,-.25,c.g);c.g.position.set(x,0,z);c.l=[r,b];return c}
+ function ambulance(){const g=grp();bx(2.15,2.3,4,'#f4f4f4',0,1.55,.9,g);bx(2.1,1.4,1.9,'#f4f4f4',0,1.1,-2,g);bx(2.12,.6,.9,glassM,0,1.5,-2.1,g);bx(2.18,.25,6,'#d61f2c',0,1.25,0,g);
+  const r=lamp('#ff2030'),b=lamp('#2050ff');bx(.8,.2,.3,r,-.5,2.8,-1,g);bx(.8,.2,.3,b,.5,2.8,-1,g);wheelsOn(g,[[-.95,.38,-1.7],[.95,.38,-1.7],[-.95,.38,1.8],[.95,.38,1.8]]);return {g,l:[r,b]}}
+ function schoolBus(x,z){const g=grp(x,0,z);bx(2.45,2.4,10,'#ffb300',0,1.65,0,g);bx(2.47,.12,10.02,'#111',0,1.2,0,g);bx(2.48,.75,8,glassM,0,2.25,.5,g);bx(2.3,.8,.1,glassM,0,2.2,-5.02,g);bx(2.5,.35,.25,'#222',0,.55,-5.1,g);bx(2.5,.35,.25,'#222',0,.55,5.1,g);
+  const l1=lamp('#ff2030'),l2=lamp('#ff2030');bx(.3,.25,.1,l1,-.9,2.75,5.03,g);bx(.3,.25,.1,l2,.9,2.75,5.03,g);
+  const arm=grp(-1.25,1.9,-3.4,g);add(signPlane,signMat('stop'),-.45,0,0,.7,.7,1,arm);wheelsOn(g,[[-1.1,.45,-3.4],[1.1,.45,-3.4],[-1.1,.45,3.4],[1.1,.45,3.4]]);return {g,arm,l1,l2}}
+ function person(x,z){const g=grp(x,0,z),legL=grp(-.13,.9,0,g),legR=grp(.13,.9,0,g);bx(.2,.9,.22,'#2b3a67',0,-.45,0,legL);bx(.2,.9,.22,'#2b3a67',0,-.45,0,legR);bx(.55,.7,.3,'#e07a2f',0,1.25,0,g);bx(.32,.34,.32,'#e2b48c',0,1.8,0,g);bx(.34,.12,.34,'#3a2a1a',0,1.98,0,g);g.rotation.y=Math.PI/2;return {g,legL,legR}}
+ function train(z){const g=grp(-120,0,z);bx(16,3.4,3,'#1f4e8c',0,2.3,0,g);bx(4,1.3,3.02,'#ffcf2e',5,3.3,0,g);bx(1,.8,2.4,glassM,7.6,3.4,0,g);
+  ['#8a3b2a','#556b2f','#7a7a7a'].forEach((c,i)=>{bx(15,3.1,3,c,-16.5*(i+1),2.15,0,g)});bx(66,.6,2.2,'#222',-24,.5,0,g);return g}
+
+ // world
+ const events=[],OBS=[],traffic=[];let END=0;
+ if(!park){
+  const kinds=sh(Object.keys(EV));kinds.forEach((k,i)=>events.push({k,at:140+i*140,t:0,ct:0}));END=140+kinds.length*140;
+  const L=END+320,zc=-L/2+70;
+  plane(700,L+300,grassM(700,L+300),0,-.03,zc);plane(9,L,asph(9,L),.9,0,zc);plane(7.2,L,asph(7.2,L),-13.5,0,zc);
+  [[-3.4,'#f2c200'],[3.6,'#f4f4f4'],[-10.05,'#f2c200'],[-16.95,'#f4f4f4']].forEach(([x,c])=>plane(.15,L,paint(c),x,.01,zc));
+  const dash=[];for(let z=70;z>-L+70;z-=10){dash.push([0,.012,z,.15,1,3.2]);dash.push([-13.5,.012,z,.15,1,3.2])}inst(flat,paint('#f4f4f4'),dash,false);
+  [5.55,-3.75,-9.95,-17.25].forEach(x=>bx(.3,.22,L,'#d8d3c9',x,.11,zc));
+  slab(3.2,.18,L,concM(3.2,L),7.3,zc);slab(3.2,.18,L,concM(3.2,L),-19,zc);slab(5.9,.2,L,grassM(5.9,L),-6.85,zc);
+  for(const side of [1,-1])for(let z=60;z>-L+60;){const wx=8+Math.random()*9,dz=10+Math.random()*14,h=5+Math.random()*15;building(side>0?11+wx/2:-(22+wx/2),z-dz/2,wx,h,dz);z-=dz+1.5+Math.random()*5}
+  for(let z=50;z>-L+60;z-=15)palm(-6.85+(Math.random()-.5)*.8,z);
+  for(let z=40;z>-L+60;z-=24){palm(8.4,z);palm(-19.8,z-10)}
+  for(let z=30;z>-L+60;z-=34)lamps.push([6.3,z,1]);
+  sign('lim30',6.4,-22);
+  const line=at=>plane(7.2,.6,paint('#f4f4f4'),0,.015,-at);
+  events.forEach(e=>{const z=-e.at,o=e.o={};
+   if(e.k==='stop'){line(e.at);sign('stop',6.4,z,1.05,2.4)}
+   if(e.k==='light'){line(e.at);bx(.28,6.6,.28,'#3d4248',6.6,3.3,z-1);bx(8.6,.2,.2,'#3d4248',2.4,6.4,z-1);
+    o.red=lamp('#ff2a2a');o.yel=lamp('#ffb000');o.grn=lamp('#2dff6a');[1.8,-1.6].forEach(x=>{bx(.5,1.35,.38,'#1b1d20',x,5.6,z-1);bx(.3,.3,.1,o.red,x,6.02,z-.78);bx(.3,.3,.1,o.yel,x,5.6,z-.78);bx(.3,.3,.1,o.grn,x,5.18,z-.78)})}
+   if(e.k==='school'){sign('school',6.4,z+40,1.5,2.8);sign('endsch',6.4,z-40,1.3);o.b1=lamp('#ffb000');o.b2=lamp('#ffb000');bx(.25,.25,.15,o.b1,6.05,3.75,z+40);bx(.25,.25,.15,o.b2,6.75,3.75,z+40)}
+   if(e.k==='ped'){for(let x=-3.1;x<3.6;x+=1.1)plane(.6,3,paint('#f4f4f4'),x,.014,z-2);sign('ped',6.4,z+30,1.2);sign('ped',6.4,z-.5,1.1);o.p=person(6.3,z-2)}
+   if(e.k==='bus'){line(e.at);Object.assign(o,schoolBus(1.8,z-9.5))}
+   if(e.k==='rail'){line(e.at);sign('rr',6.4,z+70,1.3);const z0=z-6.5;bx(70,.16,.12,'#8d8d8d',0,.08,z0-.72);bx(70,.16,.12,'#8d8d8d',0,.08,z0+.72);
+    const ties=[];for(let x=-35;x<35;x+=.8)ties.push([x,.04,z0,.25,.08,2.6]);inst(box1,'#5b4636',ties,false);
+    sign('xbuck',6.4,z-.4,1.6,3.6);o.la=lamp('#ff2020');o.lb=lamp('#ff2020');bx(.32,.32,.15,o.la,5.95,2.4,z-.3);bx(.32,.32,.15,o.lb,6.85,2.4,z-.3);
+    o.gate=grp(5.9,1.2,z-.2);const st=new T3.MeshStandardMaterial({map:rep(tex(64,8,k=>{for(let i=0;i<4;i++){k.fillStyle=i%2?'#fff':'#d21';k.fillRect(i*16,0,16,8)}}),3,1),roughness:.6});bx(7.4,.14,.14,st,-3.7,0,0,o.gate);o.train=train(z0)}
+   if(e.k==='siren'){Object.assign(o,ambulance());o.g.visible=false}
+   if(e.k==='over'){Object.assign(o,police(4.5,z));sign('lim45',6.4,z+72);sign('lim30',6.4,z-37)}});
+  ['#c43c3c','#e8e8e8','#2d5fa8','#333','#8a8f96','#2a7f62','#d9a441'].forEach((c,i)=>{const car=makeCar(c);car.g.rotation.y=Math.PI;traffic.push({c:car,x:i%2?-11.7:-15.3,z:-30-i*45,v:12+Math.random()*5})});
+ }else{
+  const L=230,zc=-45;
+  plane(500,L+200,grassM(500,L+200),0,-.03,zc);plane(9.4,L,asph(9.4,L),-.7,0,zc);
+  plane(.12,L,paint('#f2c200'),-1.95,.01,zc);plane(.12,L,paint('#f2c200'),-1.65,.01,zc);plane(.12,L,paint('#f4f4f4'),1.85,.01,zc);
+  bx(.3,.22,L,'#d8d3c9',4.15,.11,zc);bx(.3,.22,L,'#d8d3c9',-5.55,.11,zc);slab(3,.18,L,concM(3,L),5.8,zc);slab(3,.18,L,concM(3,L),-7.2,zc);
+  for(const side of [1,-1])for(let z=70;z>-L+70;){const wx=8+Math.random()*8,dz=10+Math.random()*12,h=5+Math.random()*12;building(side>0?8.5+wx/2:-(9.5+wx/2),z-dz/2,wx,h,dz);z-=dz+1.5+Math.random()*4}
+  for(let z=55;z>-L+70;z-=20){palm(6.6,z);palm(-7.6,z-9)}for(let z=50;z>-L+70;z-=34)lamps.push([4.9,z,1]);
+  [[-40,'#c43c3c'],[-28.5,'#2d5fa8'],[-51,'#e8e8e8'],[-62,'#2a7f62'],[-8,'#d9a441'],[-74,'#8a8f96']].forEach(([z,c])=>{const car=makeCar(c);car.g.position.set(2.95,0,z);OBS.push(corners(2.95,z,0))});
+  plane(2.1,6.86,mat('#3dff8a',{transparent:true,opacity:.35,emissive:col('#1aff6a'),emissiveIntensity:.5,depthWrite:false}),2.95,.02,-34.25);
+  [-37.68,-30.82].forEach(z=>plane(2.15,.12,paint('#f4f4f4'),2.92,.013,z));
+ }
+ buildProps();
+ const me=buildCoupe(PAINT[S.paint][1],S.parts||{});sc.add(me.g);
+
+ // state
+ const P={rx:0,rz:0,h:0,v:0,del:0};
+ const place=(x,z,h=0)=>{Object.assign(P,{h,rx:x-Math.sin(h)*RA,rz:z+Math.cos(h)*RA,v:0,del:0})};
+ const ctr=()=>[P.rx+Math.sin(P.h)*RA,P.rz-Math.cos(P.h)*RA];
+ function corners(x,z,h){const c=Math.cos(h),s=Math.sin(h);return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+a*HX*c+b*HZ*s,z+a*HX*s-b*HZ*c])}
+ const sat=(A,B)=>{for(const R of [A,B])for(let i=0;i<2;i++){const ex=R[i+1][0]-R[i][0],ez=R[i+1][1]-R[i][1],pr=Q=>Q.map(p=>p[0]*-ez+p[1]*ex),a=pr(A),b=pr(B);if(Math.max(...a)<Math.min(...b)||Math.max(...b)<Math.min(...a))return false}return true};
+ const d=D={sc,mode,P,ctr,events,keys:{},passed:0,fails:[],pause:park,over:false,note:'',noteT:0,last:0,set:0,rep:0,gear:1,camMode:park?1:0,spdT:0,lim:30,msgHTML:null,subHTML:null};
+ park?place(.2,-4):place(1.8,0);
+ const say=(t,sec=2)=>{d.note=t;d.noteT=sec};
+ const setMsg=h=>{if(h!==d.msgHTML){d.msgHTML=h;$('msg').innerHTML=h}};
+ const pass=e=>{e.done=true;d.passed++;S.xp+=20;save();say('✅ '+EV[e.k][0]+': nice driving!')};
+ const fail=(title,why,e)=>{if(e){e.done=true;e.forced=true;e.ct=0}d.fails.push([title,why]);d.pause=true;d.keys={};
+  setMsg(`<div class="card">💥 <b>${title}</b><br>${why}<br><button class="gold" id="go">${park?'Try again':'Keep driving'}</button></div>`);
+  $('go').onclick=()=>{d.pause=false;setMsg('');if(park)reset();else{P.v=Math.min(P.v,9);d.set=Math.min(d.set,20);d.spdT=0}}};
+ const reset=()=>{place(.2,-4);d.gear=1;$('gearb').textContent='D';d.pause=false;setMsg('')};
+ const limit=s=>{for(const e of events){const r=s-e.at;if(e.k==='school'&&r>-38&&r<40)return 20;if(e.k==='over'&&r>-72&&r<37)return 45}return 30};
+ const integrate=dt=>{P.h+=P.v/WB*Math.tan(P.del)*dt;P.rx+=Math.sin(P.h)*P.v*dt;P.rz-=Math.cos(P.h)*P.v*dt};
+
+ function stepRoute(dt){
+  for(const e of events)if(e.forced||e.t>=(STOPK[e.k]||0)||e.safe)e.ct+=dt;
+  if(d.keys.up||d.keys.dn){d.rep-=dt;if(d.rep<=0){d.rep=.3;const vm=Math.round(P.v/MPH);d.set=d.keys.up?Math.min(60,Math.floor(Math.max(d.set,vm)/5)*5+5):Math.max(0,Math.ceil(d.set/5)*5-5)}}
+  if(d.keys.brake){P.v=Math.max(0,P.v-11*dt);d.set=0;d.braking=true}
+  else{if(d.braking){d.braking=false;d.set=Math.round(P.v/MPH)}P.v+=Math.max(-3*dt,Math.min(3.4*dt,d.set*MPH-P.v))}
+  let [cx]=ctr();const inp=(d.keys.R?1:0)-(d.keys.L?1:0),v=Math.max(P.v,.5),mx=.5/(1+P.v/5);let tgt;
+  if(inp)tgt=inp*mx*.55;
+  else{const lane=cx>0?1.8:-1.8,vx=Math.max(-2.2,Math.min(2.2,(lane-cx)*1.1)),hd=Math.asin(Math.max(-.4,Math.min(.4,vx/v))),r=(hd-P.h)*2.5;tgt=Math.max(-mx,Math.min(mx,Math.atan(r*WB/v)))}
+  P.del+=Math.max(-1.5*dt,Math.min(1.5*dt,tgt-P.del));integrate(dt);
+  [cx]=ctr();const cl=Math.max(-2.6,Math.min(4.4,cx));if(cl!==cx){P.rx+=cl-cx;P.h*=.9;P.v*=1-1.5*dt;if(d.noteT<=0)say('Stay on the road!',1)}
+  const [x2,z2]=ctr(),s=-z2+HZ,vm=P.v/MPH,still=vm<.5,lim=limit(s);
+  if(lim!==d.lim){say(`Speed limit ${lim}`,2.5);d.lim=lim}
+  const sch=events.find(e=>e.k==='school');
+  if(sch&&!sch.done){const r=s-sch.at;if(r>-36&&r<40&&vm>22)return fail(EV.school[0],EV.school[1],sch);if(r>=40)pass(sch)}
+  if(vm>lim+3){d.spdT+=dt;if(d.spdT>2){d.spdT=0;fail('Speeding',`The limit here is ${lim} mph. Tap ▼ to lower your set speed.`);d.set=lim;P.v=Math.min(P.v,lim*MPH);return}}else d.spdT=0;
+  for(const e of events){if(e.done||e.k==='school')continue;const gap=e.at-s;
+   if(STOPK[e.k]){const need=STOPK[e.k];
+    if(gap<10&&gap>-1.5&&still){e.stopped=true;e.t+=dt}
+    else if(still&&gap>=10&&gap<40&&d.noteT<=0)say('Pull up closer to the line',1);
+    const clear=e.t>=need;
+    if(e.stopped&&!clear&&e.k!=='stop'&&d.noteT<=0)say('Wait…',.3);
+    if(clear&&!e.told){e.told=true;say(e.k==='light'?'Green! Go when ready':'Clear. Go when ready',1.5)}
+    if(gap<-1.5){if(e.stopped&&clear)pass(e);else return fail(EV[e.k][0],EV[e.k][1],e)}}
+   if(e.k==='siren'&&gap<70){e.act=(e.act||0)+dt;
+    if(!e.safe){if(d.noteT<=0)say('🚨 Siren behind you!',.4);if(x2>.6&&still){e.safe=true;e.ct=0;say('Wait for it to pass…',2)}else if(e.act>11)return fail(EV.siren[0],EV.siren[1],e)}
+    else if(e.ct>3.5)pass(e)}
+   if(e.k==='over'){if(gap<70&&gap>8&&d.noteT<=0)say('Police car stopped on the shoulder ahead',.4);
+    if(Math.abs(gap+2)<4&&x2>2.4)return fail('Hit the police car','Give stopped vehicles room: move over.',e);
+    if(Math.abs(gap)<3&&x2>.3&&vm>25.5)return fail(EV.over[0],EV.over[1],e);
+    if(gap<-4)pass(e)}}
+  if(s>END+15)finish()}
+
+ function stepPark(dt){
+  const inp=(d.keys.R?1:0)-(d.keys.L?1:0);if(inp)P.del=Math.max(-.55,Math.min(.55,P.del+inp*.8*dt));
+  if(d.keys.brake||!d.keys.gas){const dec=(d.keys.brake?7:3.5)*dt;P.v=Math.abs(P.v)<=dec?0:P.v-Math.sign(P.v)*dec}
+  else P.v+=Math.max(-2*dt,Math.min(1.4*dt,d.gear*1.8-P.v));
+  const prev={...P};integrate(dt);const [cx,cz]=ctr(),C=corners(cx,cz,P.h);
+  const undo=()=>{Object.assign(P,prev);P.v=0};
+  for(const ob of OBS)if(sat(C,ob)){undo();return fail('Bumped a parked car','Go slower. Back up a little, then turn the wheel.')}
+  if(C.some(p=>p[0]>4.0)){undo();return fail('Hit the curb','Stop before your tires touch the curb. Florida law: park within 12 inches of it.')}
+  if(C.some(p=>p[0]<-5.4||p[1]>28||p[1]<-150)){undo();say('Stay on the street',1)}}
+ function check(){if(Math.abs(P.v)>.05)return say('Stop first, then check.',1.5);
+  const [cx,cz]=ctr(),C=corners(cx,cz,P.h),inside=C.every(p=>p[1]>-37.68&&p[1]<-30.82&&p[0]>1.75),inch=Math.round((4-Math.max(...C.map(p=>p[0])))*39.37),ang=Math.round(Math.abs(P.h)*57.3);
+  let t,ok=false;
+  if(!inside)t='Get your whole car inside the green space.';
+  else if(ang>8)t=`You're ${ang}° crooked. Straighten out so you're parallel to the curb.`;
+  else if(inch>12)t=`You're ${inch} inches from the curb. Florida law says within 12 inches.`;
+  else{ok=true;const st=inch<=8&&ang<=3?3:inch<=10?2:1;t=`${'⭐'.repeat(st)} ${inch} inches from the curb, ${ang}° off. Legal!`;S.xp+=40;save()}
+  d.pause=true;setMsg(`<div class="card">${ok?'🅿️ <b>Nice parking!</b>':'🔁 <b>Not quite</b>'}<br>${t}<div class="row" style="justify-content:center;margin-top:8px">${ok?'':'<button class="gold" id="cont">Keep adjusting</button>'}<button id="again">${ok?'Park again':'Start over'}</button></div></div>`);
+  if(!ok)$('cont').onclick=()=>{d.pause=false;setMsg('')};$('again').onclick=reset}
+ function finish(){d.over=true;const n=events.length,p=d.passed;
+  show(head('Block City Drive')+`<h2>${p}/${n} rules ✨</h2><div class="card">${d.fails.length?'Practice these, then drive again:':'Clean drive, wizard!'}</div>${d.fails.map(f=>`<div class="card"><b>${f[0]}</b><br>${f[1]}</div>`).join('')}<div class="grid">${btn('Drive again',"drv('route')",'gold')}${btn('Parallel Park',"drv('park')")}</div>`);stopDrive()}
+ d.step=dt=>(park?stepPark:stepRoute)(dt);d.check=check;d.reset=reset;
+
+ // controls
+ const cycleCam=()=>{d.camMode=(d.camMode+1)%3;d.camInit=false;say(['Chase camera','Top camera','Driver view'][d.camMode],1)};
+ const toggleGear=()=>{if(Math.abs(P.v)>.1)return say('Stop before changing gear',1.2);d.gear*=-1;$('gearb').textContent=d.gear>0?'D':'R'};
+ d.cycleCam=cycleCam;d.toggleGear=toggleGear;
+ root.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
+  b.onpointerdown=ev=>{ev.preventDefault();if(b.setPointerCapture)try{b.setPointerCapture(ev.pointerId)}catch(e){}if(d.pause)return;
+   if(k==='G')return toggleGear();if(k==='chk')return check();if(k==='up'||k==='dn')d.rep=0;d.keys[k]=true};
+  b.onpointerup=b.onpointercancel=()=>{d.keys[k]=false};b.oncontextmenu=e=>e.preventDefault()});
+ $('quit').onclick=()=>park?drive():home();$('cam').onclick=cycleCam;
+ $('snd').onclick=()=>{S.mute=!S.mute;save();$('snd').textContent=S.mute?'🔇':'🔊'};
+ d.snd=engine();
+ if(park)setMsg(`<div class="card" style="text-align:left"><b>🅿️ Parallel parking</b><br><small>1. Pull up beside the red car (just past the green space), about 2 feet away. Stop.<br>2. Tap D to switch to R. Hold GAS and turn the wheel all the way right ▶.<br>3. At about a 45° angle, straighten the wheel.<br>4. When your front clears the red car's bumper, turn all the way left ◀.<br>5. Straighten out, pull forward to center, stop and tap ✔.<br>Goal: within 12 inches of the curb.</small><br><button class="gold" id="start">Start</button></div>`),$('start').onclick=()=>{d.pause=false;setMsg('')};
+ else say('Tap ▲ to set your speed. The limit is 30.',4);
+
+ // render loop
+ const tmp=new T3.Vector3(),look=new T3.Vector3();
+ const frame=now=>{if(D!==d)return;const dt=Math.min(.05,(now-(d.last||now))/1000);d.last=now;
+  if(!d.pause&&!d.over)d.step(dt);if(D!==d||d.over)return;
+  const [cx,cz]=ctr(),f=[Math.sin(P.h),-Math.cos(P.h)],tt=now/1000,fl=(tt*2.5|0)%2;
+  me.g.position.set(cx,0,cz);me.g.rotation.y=-P.h;me.tail.emissiveIntensity=(d.keys.brake||(park&&!d.keys.gas&&P.v))?3:.5;
+  me.wheels.forEach(w=>{w.w.rotation.x-=P.v*dt/.43;if(w.front)w.piv.rotation.y=-P.del});
+  for(const e of events){const o=e.o,clear=e.forced||e.t>=(STOPK[e.k]||0);
+   if(e.k==='light'){o.red.emissiveIntensity=clear?0:4;o.grn.emissiveIntensity=clear?4:0}
+   if(e.k==='school'){o.b1.emissiveIntensity=fl?4:0;o.b2.emissiveIntensity=fl?0:4}
+   if(e.k==='ped'&&(e.stopped||e.forced)){const k=Math.min(1,(e.forced?e.ct:e.t)/3);o.p.g.position.x=6.3-12.6*k;const sw=k<1?Math.sin(tt*9)*.5:0;o.p.legL.rotation.x=sw;o.p.legR.rotation.x=-sw}
+   if(e.k==='bus'){o.arm.rotation.y=clear?Math.min(Math.PI/2,e.ct*2):0;o.l1.emissiveIntensity=!clear&&fl?4:0;o.l2.emissiveIntensity=!clear&&!fl?4:0;if(clear&&e.ct>1)o.g.position.z-=Math.min(16,(e.ct-1)*5)*dt}
+   if(e.k==='rail'){const T=e.forced?6:e.t,on=T<4;o.la.emissiveIntensity=on&&fl?4:0;o.lb.emissiveIntensity=on&&!fl?4:0;o.gate.rotation.z=on?0:-Math.min(Math.PI/2,(T-4)*1.6);o.train.position.x=-120+60*Math.min(T,5)}
+   if(e.k==='siren'&&e.act){o.g.visible=true;if(e.az===undefined)e.az=cz+70;e.az=e.safe||e.forced?e.az-20*dt:Math.max(cz+12,e.az-20*dt);o.g.position.set(-1.8,0,e.az);o.l[0].emissiveIntensity=fl?4:0;o.l[1].emissiveIntensity=fl?0:4}
+   if(e.k==='over'){o.l[0].emissiveIntensity=fl?4:0;o.l[1].emissiveIntensity=fl?0:4}}
+  traffic.forEach(t=>{t.z+=t.v*dt;if(t.z>cz+40)t.z=cz-240-Math.random()*60;t.c.g.position.set(t.x,0,t.z);t.c.wheels.forEach(w=>w.w.rotation.x-=t.v*dt/.35)});
+  sky.position.copy(cam.position);sun.position.set(cx+SUN.x*90,SUN.y*90,cz+SUN.z*90);sun.target.position.set(cx,0,cz);
+  const k=d.camInit?1-Math.exp(-dt*5):1;
+  if(d.camMode===0){tmp.set(cx-f[0]*7.2,3.1,cz-f[1]*7.2);cam.position.lerp(tmp,k);look.set(cx+f[0]*8,1,cz+f[1]*8)}
+  else if(d.camMode===1){tmp.set(cx,park?17:24,cz+(park?3:8));cam.position.lerp(tmp,k);look.set(cx,0,cz-(park?1:6))}
+  else{cam.position.set(cx+f[0]*.1-Math.cos(P.h)*.35,1.48,cz+f[1]*.1-Math.sin(P.h)*.35);look.set(cx+f[0]*20,1,cz+f[1]*20)}
+  d.camInit=true;cam.lookAt(look);me.cabin.forEach(m=>m.visible=d.camMode!==2);
+  const w=root.clientWidth,h=root.clientHeight,pr=GL.getPixelRatio();if(GL.domElement.width!==Math.floor(w*pr)||GL.domElement.height!==Math.floor(h*pr))GL.setSize(w,h,false);
+  cam.aspect=w/h;cam.fov=(w<h?75:60)+(park||d.camMode?0:P.v*.45);cam.updateProjectionMatrix();GL.render(sc,cam);
+  $('spd').textContent=Math.round(Math.abs(P.v)/MPH);
+  const sub=park?` · GEAR ${d.gear>0?'D':'R'} <svg viewBox="-20 -20 40 40" width="26" height="26" style="vertical-align:middle;transform:rotate(${P.del/.55*450}deg)"><circle r="15" fill="none" stroke="#fff" stroke-width="4"/><path d="M0-15V0M-13 7L0 0 13 7" stroke="#fff" stroke-width="4" fill="none"/></svg>`
+   :`<span id="sub2">SET ${d.set} · LIMIT <span class="lim${P.v/MPH>d.lim+1?' over':''}">${d.lim}</span> · ✨${d.passed}/${events.length}</span>`;
+  if(sub!==d.subHTML){d.subHTML=sub;$('sub').innerHTML=sub}
+  d.noteT-=dt;if(!d.pause)setMsg(d.noteT>0?`<div class="toast">${d.note}</div>`:'');
+  if(d.snd&&AC){const vm=Math.abs(P.v)/MPH,fq=park?50+vm*12:42+(vm%22)/22*55+vm*.9;d.snd.o.frequency.setTargetAtTime(fq,AC.currentTime,.06);d.snd.o2.frequency.setTargetAtTime(fq*.5,AC.currentTime,.06);d.snd.g.gain.setTargetAtTime(S.mute?0:.035+(d.keys.gas||d.keys.up?.02:0),AC.currentTime,.1)}
+  requestAnimationFrame(frame)};
+ requestAnimationFrame(frame);
+}
+addEventListener('keydown',e=>{const d=D;if(!d||d.pause)return;const park=d.mode==='park',m={ArrowLeft:'L',ArrowRight:'R',' ':'brake',ArrowUp:park?'gas':'up',ArrowDown:park?'brake':'dn'};
+ if(e.key==='c'||e.key==='C')d.cycleCam();if(park&&(e.key==='r'||e.key==='R'))d.toggleGear();if(park&&e.key==='Enter')d.check();
+ const k=m[e.key];if(k){if(!d.keys[k]&&(k==='up'||k==='dn'))d.rep=0;d.keys[k]=true;e.preventDefault()}});
+addEventListener('keyup',e=>{const d=D;if(!d)return;const k={ArrowLeft:'L',ArrowRight:'R',' ':'brake',ArrowUp:d.mode==='park'?'gas':'up',ArrowDown:d.mode==='park'?'brake':'dn'}[e.key];if(k)d.keys[k]=false});
+
+// ---------- Castle Brawl ----------
+let B=null;
+const FOES=[['Mud Goblin','#6a9b3a'],['Bone Bandit','#d9d4c3'],['Castle Ogre','#a4568f']];
+const arena=(act='')=>{const c=FOES[B.foe][1];return `<svg viewBox="0 0 300 110" preserveAspectRatio="xMidYMax meet" style="display:block;width:100%;height:min(34vh,240px);background:linear-gradient(#0000 83.6%,#4f8a3a 83.6%,#4f8a3a 86.3%,#2f5d2a 86.3%),linear-gradient(#1b1150,#6b3fa0 60%,#ff9a5a 84%);border-radius:16px;border:1px solid #ffffff22;box-shadow:0 10px 26px #0007"><defs><linearGradient id="ab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1150"/><stop offset=".7" stop-color="#6b3fa0"/><stop offset="1" stop-color="#ff9a5a"/></linearGradient></defs><rect width="300" height="110" fill="url(#ab)"/>
+<circle cx="250" cy="22" r="12" fill="#fff6d0" opacity=".9"/><g fill="#fff" opacity=".7"><circle cx="30" cy="15" r="1"/><circle cx="90" cy="28" r="1"/><circle cx="150" cy="12" r="1.2"/><circle cx="200" cy="35" r="1"/><circle cx="60" cy="40" r="1"/></g>
+<path d="M0 66h14V40h-4v-8h4v-6h8v6h4v8h-4v26h28v-12h8v-8h6v8h8v12h100v-12h8v-8h6v8h8v12h28V40h-4v-8h4v-6h8v6h4v8h-4v26h14v44H0z" fill="#2c2350"/><g fill="#ffcf6a"><rect x="16" y="46" width="4" height="7" rx="2"/><rect x="278" y="46" width="4" height="7" rx="2"/></g><rect y="92" width="300" height="18" fill="#2f5d2a"/><rect y="92" width="300" height="3" fill="#4f8a3a"/>
+<g class="${act==='hit'?'lunge':act==='hurt'?'shake':''}"><rect x="62" y="52" width="24" height="30" rx="6" fill="${PAINT[S.paint][1]}"/><circle cx="74" cy="42" r="15" fill="#c9ced8"/><rect x="72" y="38" width="16" height="5" fill="#222"/><path d="M74 28q-14-14-18 0" stroke="#ff4d4d" stroke-width="6" fill="none"/><path d="M88 66L116 36" stroke="#eee" stroke-width="6"/><path d="M84 60l12 12" stroke="#c98a00" stroke-width="5"/><path d="M65 82v10M82 82v10" stroke="#222" stroke-width="8"/></g>
+<g class="${act==='hurt'?'charge':act==='hit'?'shake':''}"><ellipse cx="222" cy="68" rx="22" ry="22" fill="${c}"/><path d="M204 52l-8-18 20 10zM240 52l8-18-20 10z" fill="${c}"/><circle cx="214" cy="62" r="4" fill="#111"/><circle cx="230" cy="62" r="4" fill="#111"/><path d="M212 76h20" stroke="#111" stroke-width="3"/><path d="M212 88v6M232 88v6" stroke="#111" stroke-width="8"/></g></svg>
+<div class="row" style="justify-content:space-between;margin:10px 2px"><b>${'❤️'.repeat(B.hearts)}</b><b>${FOES[B.foe][0]} ${'🟩'.repeat(B.hp)}</b></div>`};
+function brawl(){stopAll();const pool=Q.filter(q=>!q.sign);
+ B={deck:sh(pool).sort((a,b)=>box(a)-box(b)),i:0,foe:0,hp:3,hearts:3,taps:0};swing()}
+function swing(){const q=B.deck[B.i++%B.deck.length];B.q=q;B.opts=answers(q);B.done=false;
+ show(head('Castle Brawl')+arena()+`<div class="card"><b>${q.q}</b></div><div class="grid">${B.opts.map((o,i)=>btn(o,`strike(${i})`)).join('')}</div>`)}
+function strike(i){const b=B;if(b.done)return;b.done=true;const ok=b.opts[i]===b.q.a;record(b.q,ok);
+ if(ok){b.hp--;b.taps=0;show(head('Castle Brawl')+arena('hit')+`<div class="card">⚔️ Hit! ${b.q.why}</div><button class="gold" style="width:100%;min-height:64px" onclick="combo(this)">SLASH! Tap for bonus XP (0/5)</button><div style="height:8px"></div>${btn('Continue →','after()')}`)}
+ else{b.hearts--;show(head('Castle Brawl')+arena('hurt')+`<div class="card">💥 Ouch! Correct answer: <b>${b.q.a}</b><br>${b.q.why}</div>${btn('Continue →','after()','gold')}`)}}
+function combo(el){if(B.taps>=5)return;B.taps++;S.xp+=2;save();el.textContent=B.taps<5?`SLASH! Tap for bonus XP (${B.taps}/5)`:'COMBO! +10 XP'}
+function after(){const b=B;if(b.hp<=0){if(b.foe===FOES.length-1)return end(true);b.foe++;b.hp=3}if(b.hearts<=0)return end(false);swing()}
+function end(won){if(won){S.xp+=50;save()}show(head('Castle Brawl')+`<h2>${won?'🏰 Castle saved! +50 XP':'🛡️ Knocked out'}</h2>${btn(won?'Play again':'Try again','brawl()','gold')}`)}
+
+// ---------- Crossroads ----------
+const POS={S:[115,165,0],N:[85,35,180],W:[35,115,90],E:[165,85,270]};
+const C={Red:'#ff4d5e',Blue:'#3d8bff',Green:'#25b869',Yellow:'#ffc400',Ambulance:'#fff',Walker:'#ff8a00'};
+// cars: [name, side or [x,y,angle], note]; listed in the correct order
+const CROSS=[
+ ['Four-way stop',[['Red','W','got there 1st'],['Blue','S','got there 2nd']],'The first car to arrive and stop goes first.'],
+ ['Four-way stop: same time',[['Red','E','same time'],['Blue','S','same time']],'The driver on the left yields to the driver on the right. Red is on Blue’s right.'],
+ ['Four-way stop: same time',[['Blue','S','same time'],['Green','W','same time']],'Blue is on Green’s right, so Green yields.'],
+ ['Four-way stop: same time',[['Yellow','N','same time'],['Red','E','same time']],'Yellow is on Red’s right, so Red yields.'],
+ ['Both have a solid green light',[['Green','N','going straight'],['Red','S','turning left']],'A left turn on solid green yields to oncoming traffic.'],
+ ['Power is out: lights are dark',[['Yellow','E','got there 1st'],['Green','N','got there 2nd'],['Blue','W','got there 3rd']],'Treat dark signals as a four-way stop.'],
+ ['Someone is in the crosswalk',[['Walker',[100,140,90],'crossing'],['Blue','S','turning right']],'Pedestrians in a crosswalk go first.'],
+ ['A siren is coming',[['Ambulance','N','siren on'],['Red','S','got there 1st']],'Emergency vehicles with lights and siren get the right-of-way.'],
+ ['Roundabout',[['Green',[62,100,180],'already inside'],['Yellow','S','entering']],'Yield to traffic already in the roundabout.']];
+let X=null;
+function cross(){stopAll();X={list:sh(CROSS),i:0,n:0,clean:0,miss:false,msg:'Tap who goes first, then who goes next.'};lot()}
+function lot(){const [title,cars]=X.list[X.i],round=title==='Roundabout';
+ if(!X.order)X.order=sh(cars);const gone=cars.slice(0,X.n).map(c=>c[0]),done=X.n===cars.length;
+ const draw=cars.map(([n,p])=>{if(gone.includes(n))return '';const [x,y,a]=typeof p==='string'?POS[p]:p;
+  return `<g transform="translate(${x} ${y}) rotate(${a})" onclick="go('${n}')">${n==='Walker'?'<circle r="9" fill="#ff8a00" stroke="#000" stroke-width="2"/>':`<rect x="-11" y="-19" width="22" height="38" rx="6" fill="${C[n]}" stroke="#000" stroke-width="2"/><rect x="-8" y="-10" width="16" height="9" fill="#bfefff"/>${n==='Ambulance'?'<path d="M-6 8h12M0 2v12" stroke="#d11" stroke-width="4"/>':''}`}</g>`}).join('');
+ show(head(`Crossroads ${X.i+1}/${X.list.length}`)+`<div class="card"><b>${title}</b><br>${X.msg}</div>
+ <svg viewBox="0 0 200 200" style="display:block;margin:0 auto 8px;width:min(100%,52vh);min-width:220px;background:#4d7a35;border-radius:10px"><path d="M70 0h60v200H70zM0 70h200v60H0z" fill="#555"/><path d="M100 0v65M100 135v65M0 100h65M135 100h65" stroke="#ffd400" stroke-width="2"/>${round?'<circle cx="100" cy="100" r="52" fill="#555"/><circle cx="100" cy="100" r="22" fill="#4d7a35" stroke="#fff" stroke-width="2"/>':''}${draw}</svg>
+ <div class="grid">${done?btn('Next →','lotNext()','gold'):X.order.filter(c=>!gone.includes(c[0])).map(([n,,note])=>`<button onclick="go('${n}')" style="border-left:12px solid ${C[n]}">${n}<br><small>${note}</small></button>`).join('')}</div>`)}
+function go(n){const [,cars,why]=X.list[X.i];if(X.n===cars.length)return;
+ if(cars[X.n][0]===n){X.n++;if(X.n===cars.length){if(!X.miss){X.clean++;S.xp+=15;save()}X.msg='✅ '+why}else X.msg='✅ Who is next?'}
+ else{X.miss=true;X.n=0;X.msg='💥 Crash spell! '+why+' Try again.'}
+ const y=scrollY;lot();scrollTo(0,y)}
+function lotNext(){X.i++;X.n=0;X.miss=false;X.order=null;X.msg='Tap who goes first, then who goes next.';
+ if(X.i<X.list.length)return lot();
+ show(head('Crossroads')+`<h2>${X.clean}/${X.list.length} on the first try</h2>${btn('Play again','cross()','gold')}`)}
+const stopAll=()=>stopDrive();
+home();
+</script>
+</body>
+</html>

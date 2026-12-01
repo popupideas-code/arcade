@@ -1,5 +1,13 @@
 [
   {
+    "id": "wizard-wheels",
+    "title": "Wizard Wheels",
+    "tagline": "Florida permit test quest. Match road signs, battle castle monsters with answers, drive a 3D sports coupe through 8 traffic rules, parallel park, then beat the 50-question Final Boss.",
+    "path": "wizard-wheels/",
+    "added": "2026-12-01",
+    "thumb": "wizard-wheels/thumb.png"
+  },
+  {
     "id": "galaxy-explorer",
     "title": "Galaxy Explorer",
     "tagline": "Fly the real Milky Way at 99% of light speed and watch Earth's clock race ahead of yours. Lensed black holes, JWST nebulae, 40+ sci-fi worlds, and a TESS planet-hunting game.",
