@@ -7,12 +7,12 @@ const SD = 2.4;        // stair depth
 const NSTEP = 6;
 
 const THEMES = {
-  green: { line: 0x3dffb0, grid: 0x0f6a44, face: 0x03100a, ladder: 0xffd23d, stair: 0x58e8ff, pit: 0xff7a1a, sunA: 0xffe066, sunB: 0xff2d7a, mtn: 0x3dffb0, abyss: 0xff2d7a },
-  teal: { line: 0x3de8ff, grid: 0x0b4a5c, face: 0x020c12, ladder: 0xffd23d, stair: 0xff6ad5, pit: 0xff7a1a, sunA: 0xfff0a0, sunB: 0xff3db8, mtn: 0x3de8ff, abyss: 0x8d3dff },
-  lava: { line: 0xff7a2a, grid: 0x6a1a08, face: 0x120402, ladder: 0xffe14a, stair: 0xff3d5a, pit: 0xffb13d, sunA: 0xffd060, sunB: 0xff1a1a, mtn: 0xff5a2a, abyss: 0xff3d00, fog: 0x080100 },
-  ice: { line: 0xa8c8ff, grid: 0x2a3a7a, face: 0x05081a, ladder: 0xffd23d, stair: 0xc08bff, pit: 0xff7a1a, sunA: 0xd8f4ff, sunB: 0x7a5cff, mtn: 0xa8c8ff, abyss: 0x5a7aff },
-  factory: { line: 0xffc23d, grid: 0x5a400a, face: 0x0e0902, ladder: 0x3dffb0, stair: 0xff6a3d, pit: 0xff5a1a, sunA: 0xffe9a0, sunB: 0xff7a1a, mtn: 0xffc23d, abyss: 0xff9a1a },
-  mother: { line: 0xff4df0, grid: 0x5a1460, face: 0x0c0210, ladder: 0x3dffd0, stair: 0xffffff, pit: 0xff7a1a, sunA: 0xffffff, sunB: 0xff4df0, mtn: 0xff4df0, abyss: 0x3dffd0 },
+  green: { line: 0x3dffb0, grid: 0x0f6a44, face: 0x082618, ladder: 0xffd23d, stair: 0x58e8ff, pit: 0xff7a1a, sunA: 0xffe066, sunB: 0xff2d7a, mtn: 0x3dffb0, abyss: 0xff2d7a },
+  teal: { line: 0x3de8ff, grid: 0x0b4a5c, face: 0x08232e, ladder: 0xffd23d, stair: 0xff6ad5, pit: 0xff7a1a, sunA: 0xfff0a0, sunB: 0xff3db8, mtn: 0x3de8ff, abyss: 0x8d3dff },
+  lava: { line: 0xff7a2a, grid: 0x6a1a08, face: 0x2a0e05, ladder: 0xffe14a, stair: 0xff3d5a, pit: 0xffb13d, sunA: 0xffd060, sunB: 0xff1a1a, mtn: 0xff5a2a, abyss: 0xff3d00, fog: 0x080100 },
+  ice: { line: 0xa8c8ff, grid: 0x2a3a7a, face: 0x12183a, ladder: 0xffd23d, stair: 0xc08bff, pit: 0xff7a1a, sunA: 0xd8f4ff, sunB: 0x7a5cff, mtn: 0xa8c8ff, abyss: 0x5a7aff },
+  factory: { line: 0xffc23d, grid: 0x5a400a, face: 0x2a1e06, ladder: 0x3dffb0, stair: 0xff6a3d, pit: 0xff5a1a, sunA: 0xffe9a0, sunB: 0xff7a1a, mtn: 0xffc23d, abyss: 0xff9a1a },
+  mother: { line: 0xff4df0, grid: 0x5a1460, face: 0x210a28, ladder: 0x3dffd0, stair: 0xffffff, pit: 0xff7a1a, sunA: 0xffffff, sunB: 0xff4df0, mtn: 0xff4df0, abyss: 0x3dffd0 },
 };
 
 const W = {
@@ -149,13 +149,13 @@ function buildHillMeshes(P) {
       box.position.set((a + b) / 2, tr.y - h / 2, (tr.z0 + tr.z1) / 2); W.geo.add(box);
       // floor grid
       const gp = [];
-      for (let gx = Math.ceil(a); gx <= b - .01; gx += 1) gp.push(gx, tr.y + .01, tr.z0, gx, tr.y + .01, tr.z1);
-      for (let gz = tr.z0 - 1; gz > tr.z1; gz -= 1) gp.push(a, tr.y + .01, gz, b, tr.y + .01, gz);
-      W.geo.add(lines(gp, gridM));
+      for (let gx = Math.ceil(a / 2) * 2; gx <= b - .01; gx += 2) gp.push(gx, tr.y + .01, tr.z0, gx, tr.y + .01, tr.z1);
+      for (let gz = tr.z0 - 2; gz > tr.z1; gz -= 2) gp.push(a, tr.y + .01, gz, b, tr.y + .01, gz);
+      W.geo.add(lines(gp, lineMat(th.line, .16)));
       // riser scanlines (front face of this tier, above the tier below)
       if (i > 0) {
         const rp = []; const y0 = W.tiers[i - 1].y;
-        for (let yy = y0 + .4; yy < tr.y - .05; yy += .4) rp.push(a, yy, tr.z0 + .01, b, yy, tr.z0 + .01);
+        rp.push(a, (y0 + tr.y) / 2, tr.z0 + .01, b, (y0 + tr.y) / 2, tr.z0 + .01);
         W.geo.add(lines(rp, dimM));
       }
     });
@@ -195,14 +195,14 @@ function buildHillMeshes(P) {
     const y0 = W.tiers[s.i].y;
     for (let k = 0; k < NSTEP; k++) {
       const hgt = (k + 1) * TH / NSTEP, z1 = s.zw + SD - (k + 1) * SD / NSTEP, z0 = z1 + SD / NSTEP;
-      const b = vec(new THREE.BoxGeometry(s.x1 - s.x0, hgt, z0 - s.zw), faceMat(th.face), lineMat(th.stair), 10);
+      const b = vec(new THREE.BoxGeometry(s.x1 - s.x0, hgt, z0 - s.zw), faceMat(th.face), lineMat(th.stair, .8), 10);
       b.position.set((s.x0 + s.x1) / 2, y0 + hgt / 2, (s.zw + z0) / 2); W.geo.add(b);
     }
   });
   // gaps + bridges
   W.gaps.forEach(g => {
     const y = W.tiers[g.i].y;
-    const br = vec(new THREE.BoxGeometry(g.x1 - g.x0 + .3, .14, 1.5), faceMat(0x120c00), lineMat(0xffd23d), 10);
+    const br = vec(new THREE.BoxGeometry(g.x1 - g.x0 + .3, .14, 1.5), faceMat(0x5a4208), lineMat(0xffd23d), 10);
     br.position.set((g.x0 + g.x1) / 2, y - .07, g.zc); W.geo.add(br);
     const cracks = lines([g.x0 + .4, y + .01, g.zc - .6, g.x0 + .7, y + .01, g.zc, g.x0 + .7, y + .01, g.zc, g.x0 + .5, y + .01, g.zc + .6, g.x1 - .4, y + .01, g.zc - .5, g.x1 - .6, y + .01, g.zc + .4], 0xffd23d, .6);
     br.add(cracks); cracks.position.set(-(g.x0 + g.x1) / 2, -y + .07, -g.zc);
@@ -257,7 +257,7 @@ function ballForce(b) {
   if (s) { az += 10; return [ax - b.vx * 1.2, az]; }
   const i = tierAtZ(b.z); if (i < 0 || i > W.T) return [0, 0];
   const tr = W.tiers[i];
-  const acc = W.ice ? 5.5 : 4.2;
+  const acc = W.ice ? 6.5 : 5.2;
   ax += tr.dir * acc + tr.conv * 1.5;
   az += b.drift + .25;
   if (tr.dir > 0 && b.x > W.hw - 1.5) az += 9;
@@ -371,7 +371,7 @@ function stepBalls(dt, ctx) {
 
 /* ---------- flames (chasers) ---------- */
 function spawnFlame(x, y, z) {
-  const f = { x, y: y + .6, z, life: 16 + rand(0, 4), age: 0, mesh: makeFlameCore(), speed: 1.3 };
+  const f = { x, y: y + .6, z, life: 22 + rand(0, 5), age: 0, mesh: makeFlameCore(), speed: 1.9 };
   f.mesh.position.set(x, f.y, z); W.root.add(f.mesh); W.flames.push(f);
   PT.burst(x, y + .4, z, 30, 5, .8, .6, 0xffd23d, 0xff2a00, 3);
   return f;
@@ -380,7 +380,7 @@ function stepFlames(dt, target) {
   for (const f of W.flames) {
     if (f.dead) continue;
     f.age += dt; f.life -= dt;
-    const sp = Math.min(3.4, f.speed + f.age * .09);
+    const sp = Math.min(4.3, f.speed + f.age * .11);
     const dx = target.x - f.x, dz = target.z - f.z, d = Math.hypot(dx, dz) || 1;
     const wob = Math.sin(f.age * 3 + f.x) * .6;
     let mx = (dx / d + (-dz / d) * wob * .4) * sp * dt, mz = (dz / d + (dx / d) * wob * .4) * sp * dt;

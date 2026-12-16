@@ -30,7 +30,7 @@ function buildArena(themeKey, shape = 'circle', RAD = 7.5) {
 const bossCam = (focus) => () => {
   const portrait = R.h > R.w;
   const fx = focus ? focus().x : 0, fz = focus ? focus().z : -3;
-  return { x: lerp(P.x, fx, .3) * (portrait ? .75 : .5), y: 0, z: lerp(P.z, fz, .3) * .7 + 1, off: portrait ? [0, 13.5, 12] : [0, 11, 11.5], look: [0, .4, -2.8] };
+  return { x: lerp(P.x, fx, .3) * (portrait ? .75 : .5), y: 0, z: lerp(P.z, fz, .3) * .7 + 1, off: portrait ? [0, 16, 14] : [0, 12.5, 13], look: [0, .4, -3] };
 };
 const bossSun = () => ({ x: 0, y: 24, z: -190, gridY: -30, mtnY: -26 });
 function robotHandWorld() { return W.root.worldToLocal(ROBOT.userData.rig.aR.hand.getWorldPosition(new THREE.Vector3())); }
@@ -181,7 +181,7 @@ function robotBoss(o) {
 
 /* ---------------- BOSS: ball factory ---------------- */
 function factoryBoss() {
-  const B = { id: 'factory', hp: 9, maxHp: 9, armed: true, spawn: { x: 0, z: 4.6 }, t: 0, pat: null, patI: 0, rest: 1.5, vents: [], clankT: 0 };
+  const B = { id: 'factory', hp: 12, maxHp: 12, armed: true, spawn: { x: 0, z: 4.6 }, t: 0, pat: null, patI: 0, rest: 1.5, vents: [], clankT: 0 };
   B.cam = bossCam(() => ({ x: 0, z: -5 })); B.sunAt = bossSun;
   let mach, hop;
   B.build = () => {
@@ -198,7 +198,7 @@ function factoryBoss() {
     B.vents = [-3.6, 0, 3.6].map(x => {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(.85, .09, 6, 24), glowMat(0xff3d8b)); ring.position.set(x, .9, -5.95); mach.add(ring);
       const disk = new THREE.Mesh(new THREE.CircleGeometry(.78, 24), new THREE.MeshBasicMaterial({ color: 0x3a0820 })); disk.position.set(x, .9, -5.97); mach.add(disk);
-      return { x, hp: 3, ring, disk };
+      return { x, hp: 4, ring, disk };
     });
     W.forceFn = b => [b.vx * .55, b.vz * .82];
     // robot watches from above the machine
@@ -219,7 +219,7 @@ function factoryBoss() {
     const b = spawnBall(type, v.x, .55, -5.4, Math.sin(ang) * speed, 0, Math.cos(ang) * speed); b.onGround = true;
     PT.burst(v.x, .9, -5.5, 8, 3, .3, .3, 0xff3d8b); v.ring.scale.setScalar(1.3);
   };
-  const phase2 = () => B.hp <= 5;
+  const phase2 = () => B.hp <= 6;
   B.update = dt => {
     if (B.dead) return;
     B.t += dt;
@@ -244,16 +244,16 @@ function factoryBoss() {
       if (p.t >= p.next) {
         const o = open(); if (!o.length) { B.pat = null; return; }
         const bt = phase2() && Math.random() < .14 ? 'bomb' : (Math.random() < .12 ? 'split' : 'normal');
-        const spd = phase2() ? 6.4 : 5.4;
+        const spd = phase2() ? 7.6 : 6.6;
         if (p.kind === 'fan') { const v = o[(o.length / 2) | 0]; const base = Math.atan2(P.x - v.x, P.z + 5.4); for (let k = -2; k <= 2; k++) fire(v, base + k * .3, spd, k === 0 ? bt : 'normal'); p.n++; p.next += 1.1; }
         else if (p.kind === 'stream') { const v = o[p.n % o.length]; fire(v, Math.atan2(P.x - v.x, P.z + 5.4) + rand(-.08, .08), spd + .5, bt); p.n++; p.next += phase2() ? .3 : .4; }
         else { const v = pick(o); fire(v, rand(-.9, .9), spd, bt); p.n++; p.next += phase2() ? .2 : .28; }
         sfx('robot');
-        if (p.n >= p.max) { B.pat = null; B.rest = phase2() ? 1.1 : 1.5; }
+        if (p.n >= p.max) { B.pat = null; B.rest = phase2() ? .7 : 1.0; }
       }
     } else {
       B.rest -= dt;
-      if (B.rest <= 0) { const k = ['fan', 'stream', 'spray'][B.patI++ % 3]; B.pat = { kind: k, t: 0, next: 0, n: 0, max: k === 'fan' ? 2 : k === 'stream' ? 7 : 10 }; }
+      if (B.rest <= 0) { const k = ['fan', 'stream', 'spray'][B.patI++ % 3]; B.pat = { kind: k, t: 0, next: 0, n: 0, max: k === 'fan' ? 3 : k === 'stream' ? 9 : 14 }; }
     }
     ST.robot = { mode: B.pat ? 'wind' : 'idle', k: B.pat ? .3 : 0 };
     ST.dan.talkT = ST.dan.talkT || 0;
@@ -283,7 +283,7 @@ function factoryBoss() {
     { say: ['dan', "Sis! It's like a ball pit. For adults. Get me out of here."] },
     { say: ['robot', "THE FACTORY PRODUCES 400 BALLS PER MINUTE. I AM VERY PROUD OF IT."] },
     { say: ['sis', "Hold my shield. Actually no, I need it."] },
-    camTo([0, 13.5, 16.6], [0, .4, 1.8], 1.4, true),
+    camTo([0, 16, 18.6], [0, .4, 1.8], 1.4, true),
     { do: () => toast('HOLD SHIELD', 'BOUNCE BALLS INTO THE VENTS', 2.6) },
   ];
   return B;
@@ -318,7 +318,7 @@ function tiltBoss() {
   B.update = dt => {
     if (B.dead) return;
     B.t += dt; B.retarget -= dt; B.stun -= dt;
-    const amp = B.hp < 50 ? .17 : .12;
+    const amp = B.hp < 50 ? .21 : .16;
     if (B.stun > 0) { B.ttx = B.ttz = 0; }
     else if (B.heave > 0) {
       B.heave -= dt; ST.robot = { mode: 'lift' };
@@ -340,7 +340,7 @@ function tiltBoss() {
     // throws
     B.throwT -= dt;
     if (B.throwT <= 0 && B.stun <= 0) {
-      B.throwT = B.hp < 50 ? 1.5 : 2.2;
+      B.throwT = B.hp < 50 ? 1.0 : 1.5;
       const x = rand(-5, 5), type = B.hp < 50 && Math.random() < .25 ? 'bomb' : (Math.random() < .25 ? 'heavy' : 'normal');
       spawnBall(type, x, 3, -7.6, rand(-1, 1), 5, 4.5); sfx('robot');
     }
@@ -350,7 +350,7 @@ function tiltBoss() {
       l.pad.visible = active; l.ring.visible = active;
       if (!active) return;
       const near = dist2(P.x, P.z, l.x, l.z) < 1.3 && P.state === 'ground';
-      l.p = clamp(l.p + (near ? dt / 1.4 : -dt / 2), 0, 1);
+      l.p = clamp(l.p + (near ? dt / 2.2 : -dt / 1.2), 0, 1);
       l.ring.geometry.dispose(); l.ring.geometry = new THREE.RingGeometry(1.0, 1.2, 40, 1, Math.PI / 2, Math.max(.001, l.p * 6.283)).rotateX(-Math.PI / 2);
       l.arm.rotation.z = lerp(.6, -.6, l.p);
       if (Math.random() < .3) PT.emit(l.x + rand(-1, 1), .1, l.z + rand(-1, 1), 0, 1.5, 0, .6, .3, 0xffd23d, 0xff7a1a, 0, 0);
@@ -398,7 +398,7 @@ function tiltBoss() {
     { say: ['robot', "IF THE HILL CANNOT STOP YOU, I WILL MOVE THE HILL."] },
     { say: ['sis', "That's... actually kind of smart."] },
     { say: ['dan', "I'm up here for moral support! You're welcome!"] },
-    camTo([0, 13.5, 14], [0, .4, .2], 1.4, true),
+    camTo([0, 16, 17], [0, .4, .2], 1.4, true),
     { do: () => toast('PULL THE LEVERS', 'STAND ON THE GLOWING PAD', 2.6) },
   ];
   B.sunAt = () => ({ x: 0, y: 24, z: -190, gridY: -30, mtnY: -26 });
@@ -418,7 +418,7 @@ function makeAlpha() {
   return a;
 }
 function alphaBoss() {
-  const B = { id: 'alpha', hp: 100, maxHp: 100, armed: true, spawn: { x: 0, z: 4.6 }, state: 'idle', t: 0, wait: 1.5, n: 0, seq: 0, ax: 0, az: -3, ay: 0, vx: 0, vz: 0, clankT: 0, walk: 0 };
+  const B = { id: 'alpha', hp: 140, maxHp: 140, armed: true, spawn: { x: 0, z: 4.6 }, state: 'idle', t: 0, wait: 1.5, n: 0, seq: 0, ax: 0, az: -3, ay: 0, vx: 0, vz: 0, clankT: 0, walk: 0 };
   B.cam = bossCam(() => ({ x: B.ax, z: B.az })); B.sunAt = bossSun;
   let uplink, tele;
   B.build = () => {
@@ -458,7 +458,7 @@ function alphaBoss() {
     if (B.state === 'idle') {
       turn(ang, 5);
       const dd = Math.sqrt(dist2(P.x, P.z, B.ax, B.az));
-      if (dd > 3) { B.ax += Math.sin(ang) * 1.4 * dt; B.az += Math.cos(ang) * 1.4 * dt; B.walk = .35; }
+      if (dd > 2.5) { B.ax += Math.sin(ang) * 2.2 * dt; B.az += Math.cos(ang) * 2.2 * dt; B.walk = .5; }
       if (B.t > B.wait) {
         B.n++;
         if (B.n % 4 === 0) { B.state = 'winded'; toast('HE\'S WINDED', 'SHOOT HIM NOW', 1.3); say('dan', pick(["Just... resting... between sets...", "I'm good. I'm good. Is the room spinning?", "Is this... what cardio feels like?"])); }
@@ -474,7 +474,7 @@ function alphaBoss() {
         tele.position.set(B.ax, .05, B.az); tele.rotation.y = B.cd + Math.PI; tele.material.opacity = Math.sin(B.t * 30) > 0 ? .45 : .15;
       } else {
         if (tele) { W.root.remove(tele); tele = null; say('dan', pick(["RAAAAH!", "ALPHA CHARGE!", "LEG DAY!"])); }
-        B.walk = 1; const sp = B.hp < 50 ? 15 : 13;
+        B.walk = 1; const sp = B.hp < 70 ? 17 : 15;
         B.ax += Math.sin(B.cd) * sp * dt; B.az += Math.cos(B.cd) * sp * dt;
         if (Math.random() < .7) PT.emit(B.ax, .2, B.az, rand(-1, 1), rand(.5, 2), rand(-1, 1), .5, .5, 0xffd23d, 0xff3d5a, 0, 1);
         if (B.ax * B.ax + B.az * B.az > 6.3 * 6.3) { const l = Math.hypot(B.ax, B.az); B.ax = B.ax / l * 6.2; B.az = B.az / l * 6.2; sfx('thud'); camShake(.5); B.state = 'stumble'; B.t = 0; }
@@ -486,10 +486,10 @@ function alphaBoss() {
       if (B.t > 1.6) { B.state = 'idle'; B.t = 0; B.wait = .7; }
     } else if (B.state === 'toss') {
       turn(ang, 6);
-      if (B.t > .4 + B.fired * .4 && B.fired < (B.hp < 50 ? 4 : 3)) { const from = { x: B.ax, y: 3.4, z: B.az }; throwAt('dumbbell', from, P.x + P.vx * .5 + rand(-1.2, 1.2), P.z + P.vz * .5 + rand(-1.2, 1.2), .9, { hp: 2, r: .5 }); B.fired++; sfx('servo'); }
+      if (B.t > .4 + B.fired * .32 && B.fired < (B.hp < 70 ? 5 : 4)) { const from = { x: B.ax, y: 3.4, z: B.az }; throwAt('dumbbell', from, P.x + P.vx * .5 + rand(-1.2, 1.2), P.z + P.vz * .5 + rand(-1.2, 1.2), .9, { hp: 2, r: .5 }); B.fired++; sfx('servo'); }
       if (B.t > 2) { B.state = 'idle'; B.t = 0; B.wait = .7; }
     } else if (B.state === 'winded') {
-      if (B.t > 4.6) { B.state = 'idle'; B.t = 0; B.wait = .5; say('dan', pick(["Okay. OKAY. Second wind.", "I'm back. I'm so back."])); }
+      if (B.t > 3.6) { B.state = 'idle'; B.t = 0; B.wait = .5; say('dan', pick(["Okay. OKAY. Second wind.", "I'm back. I'm so back."])); }
     }
   };
   B.die = () => {
@@ -515,7 +515,7 @@ function alphaBoss() {
     { say: ['dan', `${N()}. I've never felt so alpha. Prepare to get mogged.`] },
     { say: ['sis', "Oh, I am going to enjoy this."] },
     { do: () => { B.state = 'idle'; B.t = 0; } },
-    camTo([0, 13.5, 16.6], [0, .4, 1.8], 1.4, true),
+    camTo([0, 16, 18.6], [0, .4, 1.8], 1.4, true),
     { do: () => toast('WEAR HIM OUT', 'SHOOT HIM WHILE HE\'S WINDED', 2.6) },
   ];
   return B;
@@ -524,7 +524,7 @@ function alphaBoss() {
 /* ---------------- registry ---------------- */
 const BOSSES = {
   robot: () => robotBoss({
-    id: 'robot', theme: 'green', hp: 100, speed: 1, dmg: 1.7, overT: 3.8,
+    id: 'robot', theme: 'green', hp: 140, speed: 1.25, dmg: 1.6, overT: 3.2,
     intro: B => [
       { do: () => { R.cam.position.set(4, 3, 2); CINE.look.set(0, 2.6, -3.6); } },
       { card: ['BOSS', 'The Robot, Up Close'], dur: 1.8 },
@@ -532,7 +532,7 @@ const BOSSES = {
       { say: ['robot', "PREPARE FOR ELIMINATION."] },
       { say: ['dan', "Wait. Am I the WEAPON? Why am I upside down?! Watch the hair!"] },
       { say: ['sis', "Honestly? Best use of you so far."] },
-      camTo([0, 13.5, 16.6], [0, .4, 1.8], 1.4, true),
+      camTo([0, 16, 18.6], [0, .4, 1.8], 1.4, true),
       { do: () => toast('JUMP THE RINGS', 'SHOOT THE CORE WHEN IT OVERHEATS', 2.6) },
     ],
     outro: B => bossDown(B, [
@@ -552,7 +552,7 @@ const BOSSES = {
   tilt: tiltBoss,
   alpha: alphaBoss,
   core: () => robotBoss({
-    id: 'core', theme: 'mother', hp: 150, speed: 1.25, overT: 3.4, dmg: 2, debris: true, pits: true,
+    id: 'core', theme: 'mother', hp: 200, speed: 1.45, overT: 3, dmg: 1.8, debris: true, pits: true,
     intro: B => [
       { do: () => { R.cam.position.set(4, 3, 2); CINE.look.set(0, 2.6, -3.6); } },
       { card: ['FINAL BOSS', 'The Core'], dur: 1.8 },
@@ -561,7 +561,7 @@ const BOSSES = {
       { say: ['robot', "THAT WAS NEVER AN OPTION. I HAVE A CONTRACT."] },
       { say: ['dan', "A contract? With who?! Who would PAY to get rid of ME?"] },
       { say: ['sis', "I can think of a few people."] },
-      camTo([0, 13.5, 16.6], [0, .4, 1.8], 1.4, true),
+      camTo([0, 16, 18.6], [0, .4, 1.8], 1.4, true),
     ],
     outro: B => bossDown(B, ENDING(B), () => showEnding()),
   }),

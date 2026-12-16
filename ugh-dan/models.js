@@ -5,7 +5,7 @@
 function limb(len, r0, r1, seg, face, line, zs = 1) {
   const g = new THREE.CylinderGeometry(r0, r1, len, seg, 1);
   g.translate(0, -len / 2, 0); if (zs !== 1) g.scale(1, 1, zs);
-  return vec(g, face, line, 18);
+  return vec(g, face, line, 50, .75);
 }
 function joint(parent, x, y, z) { const j = new THREE.Group(); j.position.set(x, y, z); parent.add(j); return j; }
 
@@ -23,7 +23,7 @@ function makeHuman(spec) {
   const spine = joint(hips, 0, .1, 0);
   const chestH = M ? .5 : .46;
   const chestG = new THREE.CylinderGeometry(M ? .3 : .185, M ? .17 : .14, chestH, 8, 1).scale(1, 1, M ? .62 : .64); chestG.translate(0, chestH / 2, 0);
-  const chest = vec(chestG, M ? SK : F, M ? SKL : L, 18); spine.add(chest);
+  const chest = vec(chestG, M ? SK : F, M ? SKL : L, 50, .8); spine.add(chest);
   if (M) { // tank top over the chest (slightly inset)
     const tk = new THREE.CylinderGeometry(.27, .17, chestH * .82, 8, 1, true).scale(1.03, 1, .66); tk.translate(0, chestH * .41, 0);
     spine.add(vec(tk, F, L, 18));
@@ -39,7 +39,7 @@ function makeHuman(spec) {
   neckJ.add(limb(.09, .05, .055, 6, SK, SKL).translateY(.09));
   const headJ = joint(neckJ, 0, .1, 0);
   const headG = new THREE.IcosahedronGeometry(.115, 1).scale(.86, 1.1, .98); headG.translate(0, .11, .005);
-  const head = vec(headG, SK, SKL, 14); headJ.add(head);
+  const head = vec(headG, SK, SKL, 45, .7); headJ.add(head);
   // jaw/face planes
   headJ.add(lines([-.06, .035, .085, 0, .0, .11, 0, .0, .11, .06, .035, .085], SKL, .7));
   // eyes / shades
@@ -55,7 +55,7 @@ function makeHuman(spec) {
     [-1, 1].forEach(s => { const e = new THREE.Mesh(new THREE.BoxGeometry(.034, .01, .01), eyeM); e.position.set(.038 * s, .128, .102); e.rotation.z = -.12 * s; headJ.add(e); });
     // hair: swept cap + side fringe
     const hair = new THREE.SphereGeometry(.128, 10, 6, 0, Math.PI * 2, 0, Math.PI * .58).scale(.93, .95, 1.06); hair.translate(0, .135, -.01);
-    headJ.add(vec(hair, spec.hair, spec.hairLine, 20));
+    headJ.add(vec(hair, spec.hair, spec.hairLine, 45, .8));
     const fr = new THREE.ConeGeometry(.05, .16, 4); fr.rotateZ(.5); fr.translate(.07, .15, .07);
     headJ.add(vec(fr, spec.hair, spec.hairLine, 20));
   }
@@ -155,7 +155,7 @@ function animHuman(root, dt, st) {
 }
 
 /* ---------- the robot ---------- */
-function makeRobot(col = 0xff2a4a, face = 0x14030a) {
+function makeRobot(col = 0xff2a4a, face = 0x4a0f1c) {
   const root = new THREE.Group();
   const L = col, F = face;
   const body = joint(root, 0, 0, 0);
@@ -254,12 +254,12 @@ function makeBallMesh(type, r) {
   const cols = { normal: 0xe8fbff, heavy: 0xff9a3d, split: 0x7dff6a, bomb: 0xff3d5a, debris: 0xd38bff, dumbbell: 0xffd23d, deflect: 0xffffff };
   const col = cols[type] || 0xffffff;
   if (type === 'dumbbell') {
-    [-1, 1].forEach(s => { const b = vec(new THREE.IcosahedronGeometry(r * .62, 0), 0x0a0a0a, col); b.position.x = s * r * .6; g.add(b); });
-    g.add(vec(new THREE.CylinderGeometry(r * .12, r * .12, r * 1.4, 6).rotateZ(Math.PI / 2), 0x0a0a0a, col));
+    [-1, 1].forEach(s => { const b = vec(new THREE.IcosahedronGeometry(r * .62, 0), 0x4a4a4a, col); b.position.x = s * r * .6; g.add(b); });
+    g.add(vec(new THREE.CylinderGeometry(r * .12, r * .12, r * 1.4, 6).rotateZ(Math.PI / 2), 0x4a4a4a, col));
   } else if (type === 'debris') {
-    g.add(vec(new THREE.OctahedronGeometry(r, 0).scale(1, .7, 1.2), 0x0a0410, col));
+    g.add(vec(new THREE.OctahedronGeometry(r, 0).scale(1, .7, 1.2), 0x3a2050, col));
   } else {
-    g.add(vec(new THREE.IcosahedronGeometry(r, type === 'heavy' ? 2 : 1), 0x05070a, col, 10));
+    g.add(vec(new THREE.IcosahedronGeometry(r, type === 'heavy' ? 2 : 1), ({ normal: 0x6a7480, heavy: 0x5a3010, split: 0x1f5a1f, bomb: 0x5a0e1a })[type] || 0x6a7480, col, 30, .7));
     if (type === 'bomb') {
       const fuse = new THREE.Mesh(new THREE.OctahedronGeometry(r * .28), glowMat(0xffd23d)); fuse.position.y = r; g.add(fuse); g.userData.fuse = fuse;
     }
@@ -299,11 +299,11 @@ function makeBeam(col) {
 }
 function makeFlameCore() {
   const g = new THREE.Group();
-  g.add(vec(new THREE.OctahedronGeometry(.32, 0).scale(1, 1.4, 1), 0x200800, 0xffb13d));
+  g.add(vec(new THREE.OctahedronGeometry(.32, 0).scale(1, 1.4, 1), 0x8a3000, 0xffb13d));
   const eyeM = glowMat(0xffffff);
   [-1, 1].forEach(s => { const e = new THREE.Mesh(new THREE.BoxGeometry(.08, .04, .02), eyeM); e.position.set(.1 * s, .1, .3); e.rotation.z = .4 * s; g.add(e); });
   return g;
 }
 /* character factories */
-const SIS_SPEC = { kind: 'sis', face: 0x07131a, line: 0x3dffd0, accent: 0xff3d8b, skin: 0x1a0f10, skinLine: 0xffc2a8, hair: 0x1a0508, hairLine: 0xff5a4a, eyes: 0xbffcff };
-const DAN_SPEC = { kind: 'dan', face: 0x10100a, line: 0xffd23d, accent: 0xffd23d, skin: 0x1a1008, skinLine: 0xffb070, shades: 0xffffff };
+const SIS_SPEC = { kind: 'sis', face: 0x0f4a52, line: 0x3dffd0, accent: 0xff3d8b, skin: 0x6a3c2c, skinLine: 0xffc2a8, hair: 0x5a1010, hairLine: 0xff5a4a, eyes: 0xbffcff };
+const DAN_SPEC = { kind: 'dan', face: 0x26262c, line: 0xffd23d, accent: 0xffd23d, skin: 0x7a4a26, skinLine: 0xffb070, shades: 0xffffff };

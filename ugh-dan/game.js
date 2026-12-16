@@ -4,23 +4,23 @@ const N = () => (SAVE.name || 'Sis').trim() || 'Sis';
 
 /* ---------- stages ---------- */
 const STAGES = [
-  { kind: 'level', n: 1, world: 1, name: 'Greenline Hill', theme: 'green', tiers: 4, interval: 2.9, types: { normal: 1 }, pits: 1, ladders: 2, stairs: .35, rocks: 1, wild: .06, weapons: 1, ballMax: 5, ladderP: .18, seed: 11, song: 'w1' },
-  { kind: 'level', n: 2, world: 1, name: 'Greenline Hill', theme: 'green', tiers: 5, interval: 2.6, types: { normal: 1 }, pits: 2, ladders: 2, stairs: .4, rocks: 2, wild: .1, weapons: 1, ballMax: 5.3, ladderP: .22, seed: 23, song: 'w1' },
-  { kind: 'level', n: 3, world: 1, name: 'Greenline Hill', theme: 'green', tiers: 5, interval: 2.4, types: { normal: .8, split: .2 }, pits: 2, ladders: 2, stairs: .4, rocks: 2, gaps: 1, wild: .12, weapons: 1, ballMax: 5.5, ladderP: .25, seed: 37, song: 'w1' },
+  { kind: 'level', n: 1, world: 1, name: 'Greenline Hill', theme: 'green', width: 14, tiers: 8, interval: 1.9, types: { normal: 1 }, pits: 3, ladders: 2, stairs: .4, rocks: 3, gaps: 1, wild: .14, lob: .12, dbl: .1, weapons: 2, ballMax: 6, ladderP: .3, seed: 11, song: 'w1' },
+  { kind: 'level', n: 2, world: 1, name: 'Greenline Hill', theme: 'green', width: 14, tiers: 9, interval: 1.75, types: { normal: .85, split: .15 }, pits: 4, ladders: 2, stairs: .45, rocks: 4, gaps: 2, wild: .17, lob: .15, dbl: .14, weapons: 2, ballMax: 6.3, ladderP: .34, seed: 23, song: 'w1' },
+  { kind: 'level', n: 3, world: 1, name: 'Greenline Hill', theme: 'green', width: 14, tiers: 10, interval: 1.6, types: { normal: .75, split: .2, heavy: .05 }, pits: 5, ladders: 2, stairs: .45, rocks: 4, gaps: 2, broken: .3, wild: .2, lob: .18, dbl: .18, weapons: 2, ballMax: 6.6, ladderP: .38, seed: 37, song: 'w1' },
   { kind: 'boss', boss: 'robot', name: 'The Robot, Up Close', theme: 'green', song: 'boss' },
-  { kind: 'level', n: 4, world: 2, name: 'Switchback Ridge', theme: 'teal', width: 10, tiers: 6, interval: 2.3, types: { normal: .75, heavy: .1, split: .15 }, pits: 2, ladders: 2, stairs: .65, rocks: 3, wild: .12, weapons: 1, ballMax: 5.6, ladderP: .25, seed: 41, song: 'w2' },
-  { kind: 'level', n: 5, world: 2, name: 'Switchback Ridge', theme: 'teal', width: 10, tiers: 6, interval: 2.2, types: { normal: .7, heavy: .12, split: .18 }, pits: 3, ladders: 2, stairs: .6, rocks: 3, broken: .5, wild: .14, weapons: 1, ballMax: 5.8, ladderP: .28, seed: 53, song: 'w2' },
-  { kind: 'level', n: 6, world: 2, name: 'Switchback Ridge', theme: 'teal', width: 10, tiers: 6, interval: 2.1, types: { normal: .65, heavy: .15, split: .2 }, pits: 3, ladders: 2, stairs: .6, rocks: 3, broken: .5, gaps: 2, wild: .15, weapons: 2, ballMax: 6, ladderP: .3, seed: 67, song: 'w2' },
+  { kind: 'level', n: 4, world: 2, name: 'Switchback Ridge', theme: 'teal', width: 12, tiers: 10, interval: 1.6, types: { normal: .65, heavy: .15, split: .2 }, pits: 4, ladders: 2, stairs: .7, rocks: 5, gaps: 2, broken: .3, wild: .2, lob: .18, dbl: .2, weapons: 2, ballMax: 6.8, ladderP: .38, seed: 41, song: 'w2' },
+  { kind: 'level', n: 5, world: 2, name: 'Switchback Ridge', theme: 'teal', width: 12, tiers: 11, interval: 1.5, types: { normal: .6, heavy: .17, split: .23 }, pits: 5, ladders: 2, stairs: .65, rocks: 5, broken: .5, gaps: 2, wild: .22, lob: .2, dbl: .22, weapons: 2, ballMax: 7, ladderP: .4, seed: 53, song: 'w2' },
+  { kind: 'level', n: 6, world: 2, name: 'Switchback Ridge', theme: 'teal', width: 12, tiers: 12, interval: 1.45, types: { normal: .55, heavy: .2, split: .25 }, pits: 5, ladders: 2, stairs: .65, rocks: 6, broken: .5, gaps: 3, wild: .24, lob: .22, dbl: .25, weapons: 3, ballMax: 7.2, ladderP: .42, seed: 67, song: 'w2' },
   { kind: 'boss', boss: 'factory', name: 'The Ball Factory', theme: 'teal', song: 'boss' },
-  { kind: 'level', n: 7, world: 3, name: 'The Caldera', theme: 'lava', tiers: 6, interval: 2.1, types: { normal: .7, bomb: .12, split: .18 }, pits: 5, ladders: 2, stairs: .45, rocks: 2, wild: .14, weapons: 2, ballMax: 6, ladderP: .3, seed: 71, song: 'w3' },
-  { kind: 'level', n: 8, world: 3, name: 'The Caldera', theme: 'lava', tiers: 6, interval: 2.0, types: { normal: .6, bomb: .15, split: .15, heavy: .1 }, pits: 6, ladders: 2, stairs: .45, rocks: 2, broken: .4, wild: .16, weapons: 2, ballMax: 6.2, ladderP: .32, seed: 83, song: 'w3' },
-  { kind: 'level', n: 9, world: 3, name: 'The Caldera', theme: 'lava', tiers: 7, interval: 1.9, types: { normal: .55, bomb: .17, split: .15, heavy: .13 }, pits: 6, ladders: 2, stairs: .45, rocks: 2, gaps: 2, broken: .4, wild: .18, weapons: 2, ballMax: 6.4, ladderP: .34, seed: 97, song: 'w3' },
+  { kind: 'level', n: 7, world: 3, name: 'The Caldera', theme: 'lava', width: 14, tiers: 11, interval: 1.45, types: { normal: .6, bomb: .17, split: .18, heavy: .05 }, pits: 10, ladders: 2, stairs: .5, rocks: 4, gaps: 2, wild: .24, lob: .22, dbl: .25, weapons: 3, ballMax: 7.2, ladderP: .42, seed: 71, song: 'w3' },
+  { kind: 'level', n: 8, world: 3, name: 'The Caldera', theme: 'lava', width: 14, tiers: 12, interval: 1.4, types: { normal: .5, bomb: .2, split: .18, heavy: .12 }, pits: 12, ladders: 2, stairs: .5, rocks: 4, broken: .4, gaps: 3, wild: .26, lob: .24, dbl: .28, weapons: 3, ballMax: 7.4, ladderP: .44, seed: 83, song: 'w3' },
+  { kind: 'level', n: 9, world: 3, name: 'The Caldera', theme: 'lava', width: 14, tiers: 13, interval: 1.35, types: { normal: .45, bomb: .22, split: .18, heavy: .15 }, pits: 13, ladders: 2, stairs: .5, rocks: 4, gaps: 3, broken: .4, wild: .28, lob: .26, dbl: .3, weapons: 3, ballMax: 7.6, ladderP: .46, seed: 97, song: 'w3' },
   { kind: 'boss', boss: 'tilt', name: 'Tilt', theme: 'lava', song: 'boss' },
-  { kind: 'level', n: 10, world: 4, name: 'Black Ice', theme: 'ice', ice: true, tiers: 6, interval: 2.0, types: { normal: .7, split: .15, heavy: .15 }, pits: 3, ladders: 2, stairs: .5, rocks: 3, wild: .15, weapons: 2, ballMax: 6.6, ladderP: .3, seed: 101, song: 'w4' },
-  { kind: 'level', n: 11, world: 4, name: 'Black Ice', theme: 'ice', ice: true, tiers: 7, interval: 1.85, types: { normal: .6, split: .15, heavy: .12, bomb: .13 }, pits: 4, ladders: 2, stairs: .5, rocks: 3, gaps: 2, broken: .4, wild: .17, weapons: 2, ballMax: 6.8, ladderP: .33, seed: 113, song: 'w4' },
-  { kind: 'level', n: 12, world: 4, name: 'The Factory', theme: 'factory', conveyor: true, tiers: 7, interval: 1.7, types: { normal: .55, split: .15, heavy: .15, bomb: .15 }, pits: 4, ladders: 2, stairs: .5, rocks: 2, gaps: 1, broken: .3, wild: .18, weapons: 2, ballMax: 6.8, ladderP: .35, seed: 127, song: 'w4' },
+  { kind: 'level', n: 10, world: 4, name: 'Black Ice', theme: 'ice', ice: true, width: 14, tiers: 12, interval: 1.4, types: { normal: .6, split: .2, heavy: .2 }, pits: 6, ladders: 2, stairs: .55, rocks: 6, gaps: 2, wild: .26, lob: .24, dbl: .3, weapons: 3, ballMax: 7.8, ladderP: .44, seed: 101, song: 'w4' },
+  { kind: 'level', n: 11, world: 4, name: 'Black Ice', theme: 'ice', ice: true, width: 14, tiers: 13, interval: 1.3, types: { normal: .5, split: .17, heavy: .16, bomb: .17 }, pits: 7, ladders: 2, stairs: .55, rocks: 6, gaps: 3, broken: .4, wild: .28, lob: .26, dbl: .32, weapons: 3, ballMax: 8, ladderP: .46, seed: 113, song: 'w4' },
+  { kind: 'level', n: 12, world: 4, name: 'The Factory', theme: 'factory', conveyor: true, width: 14, tiers: 14, interval: 1.25, types: { normal: .45, split: .17, heavy: .18, bomb: .2 }, pits: 8, ladders: 2, stairs: .55, rocks: 5, gaps: 3, broken: .35, wild: .3, lob: .28, dbl: .35, weapons: 3, ballMax: 8, ladderP: .48, seed: 127, song: 'w4' },
   { kind: 'boss', boss: 'alpha', name: 'Alpha Dan', theme: 'factory', song: 'boss' },
-  { kind: 'level', n: 13, world: 5, final: true, name: 'The Mothership', theme: 'mother', tiers: 7, interval: 1.7, types: { normal: .6, split: .15, heavy: .1, bomb: .15 }, pits: 4, ladders: 2, stairs: .5, rocks: 2, gaps: 2, wild: .2, weapons: 3, ballMax: 7, ladderP: .35, debris: 1.6, seed: 139, song: 'boss' },
+  { kind: 'level', n: 13, world: 5, final: true, name: 'The Mothership', theme: 'mother', width: 14, tiers: 16, interval: 1.2, types: { normal: .5, split: .15, heavy: .15, bomb: .2 }, pits: 9, ladders: 2, stairs: .55, rocks: 5, gaps: 4, broken: .3, wild: .3, lob: .3, dbl: .35, weapons: 4, ballMax: 8.2, ladderP: .5, debris: 1.1, seed: 139, song: 'boss' },
   { kind: 'boss', boss: 'core', name: 'The Core', theme: 'mother', song: 'boss' },
 ];
 const stageLabel = s => s.kind === 'boss' ? (s.boss === 'core' ? 'FINAL BOSS' : 'BOSS') : (s.final ? 'FINAL CLIMB' : 'LEVEL ' + s.n);
@@ -261,7 +261,7 @@ function placeLevelCast() {
 /* ---------- player ---------- */
 function resetPlayer(x, z) {
   P.x = x; P.z = z; P.y = Math.max(0, groundAt(x, z)); P.vx = P.vz = P.vy = 0; P.state = 'ground'; P.face = Math.PI; P.shieldE = 1; P.armed = 0; P.inv = 2; P.slideX = P.slideZ = 0; P.lad = null; P.shielding = false; P.deadT = 0;
-  resetChar(SIS, P.x, P.y, P.z, P.face); GUN.visible = false; SHIELD.visible = false;
+  resetChar(SIS, P.x, P.y, P.z, P.face); GUN.visible = false; SHIELD.visible = false; P.inv = 1.5;
 }
 function canStand(nx, nz, gCur) {
   const g = groundAt(nx, nz);
@@ -288,7 +288,7 @@ function updatePlayer(dt, inp) {
   const wantShield = inp.shield && P.state !== 'climb';
   if (wantShield && !P.shielding && P.shieldE > .15) { P.shielding = true; sfx('shieldOn'); }
   if (!wantShield || P.shieldE <= 0) P.shielding = false;
-  if (P.shielding) P.shieldE = Math.max(0, P.shieldE - dt / 2.6); else P.shieldE = Math.min(1, P.shieldE + dt * (BOSS && BOSS.id === 'factory' ? .6 : .3));
+  if (P.shielding) P.shieldE = Math.max(0, P.shieldE - dt / 1.6); else P.shieldE = Math.min(1, P.shieldE + dt * (BOSS && BOSS.id === 'factory' ? .5 : .17));
   SHIELD.visible = P.shielding; if (P.shielding) { SHIELD.rotation.y += dt * 2; SHIELD.material.opacity = .6 + Math.sin(RUN.time * 30) * .3; }
   const gCur = groundAt(P.x, P.z);
   if (P.state === 'climb') {
@@ -349,7 +349,7 @@ function updatePlayer(dt, inp) {
   GUN.visible = P.armed > 0 || !!(BOSS && BOSS.armed);
   // pickups
   for (const pk of W.pickups) if (!pk.taken && dist2(P.x, P.z, pk.x, pk.z) < 1 && Math.abs(P.y - pk.y) < 1) {
-    pk.taken = true; pk.mesh.visible = false; P.armed = 10; sfx('pickup'); addScore(200, pk, 'BLASTER!'); haptic(20);
+    pk.taken = true; pk.mesh.visible = false; P.armed = 7; sfx('pickup'); addScore(200, pk, 'BLASTER!'); haptic(20);
     PT.burst(pk.x, pk.y + 1, pk.z, 30, 5, .7, .4, 0xff3d8b, 0xffd23d, -2);
     if (Math.random() < .5) say('sis', line('sisWeapon')); else say('dan', line('danWeapon'));
   }
@@ -439,11 +439,24 @@ function afterDeath() {
 }
 
 /* ---------- level play ---------- */
+function addCheckpoints() {
+  W.checkpoints = [];
+  for (let i = 5; i < W.T - 1; i += 5) {
+    const l = W.ladders.find(l => l.i === i - 1 && !l.broken) || W.ladders.find(l => l.i === i - 1);
+    const s = W.stairs.find(s => s.i === i - 1);
+    const x = l ? l.x : s ? (s.x0 + s.x1) / 2 : 0, tr = W.tiers[i], z = tr.z0 - .9;
+    const g = new THREE.Group(); g.position.set(x + .9, tr.y, z);
+    g.add(lines([0, 0, 0, 0, 2.2, 0], 0xffffff));
+    const flag = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 2.2, 0, 0, 1.6, 0, .8, 1.9, 0], 3)), glowMat(0xff3d8b)); flag.material.side = THREE.DoubleSide;
+    g.add(flag); W.geo.add(g);
+    W.checkpoints.push({ i, x, z, y: tr.y, flag, hit: false });
+  }
+}
 function weightedType(types) { let r = Math.random(), acc = 0; for (const k in types) { acc += types[k]; if (r <= acc) return k; } return 'normal'; }
 function updateRobotLevel(dt) {
   RB.t += dt; RB.levelT += dt;
   const st = STG;
-  let interval = st.interval * (RB.levelT > 45 ? .8 : 1);
+  let interval = st.interval * (RB.levelT > 60 ? .8 : 1);
   if (RB.mode === 'idle') { ST.robot.mode = 'idle'; ST.robot.k = 0; if (RB.t > RB.next) { RB.mode = 'wind'; RB.k = 0; sfx('servo'); } }
   else if (RB.mode === 'wind') { RB.k = Math.min(1, RB.k + dt / .6); ST.robot.mode = 'wind'; ST.robot.k = RB.k; if (RB.k >= 1) { RB.mode = 'throw'; RB.k = 0; RB.released = false; } }
   else if (RB.mode === 'throw') {
@@ -453,8 +466,13 @@ function updateRobotLevel(dt) {
       const hp = W.root.worldToLocal(ROBOT.userData.rig.aR.hand.getWorldPosition(new THREE.Vector3()));
       const type = weightedType(st.types);
       const T = W.tiers[W.T];
-      if (Math.random() < st.wild) { const b = spawnBall(type, hp.x, hp.y, hp.z, (P.x - hp.x) * .25, 3, 7.5); b.drift = 3; b.wild = true; }
-      else spawnBall(type, hp.x, hp.y, hp.z, T.dir * rand(1.5, 3), 2.5, rand(1.8, 2.6));
+      const pt = tierAtZ(P.z), r = Math.random();
+      if (r < (st.lob || 0) && pt >= 0 && pt < W.T - 1 && P.state !== 'dead') { // lob onto the player's ledge (red ring warns)
+        const tz = clamp(P.z + rand(-1.5, .5), W.tiers[pt].z1 + .6, W.tiers[pt].z0 - .6), tx = clamp(P.x + rand(-2.5, 2.5), -W.hw + 1, W.hw - 1);
+        throwAt(type, hp, tx, tz, 1.2 + (W.T - pt) * .09);
+      } else if (r < (st.lob || 0) + st.wild) { const b = spawnBall(type, hp.x, hp.y, hp.z, (P.x - hp.x) * .25, 3, 8.5); b.drift = 3.5; b.wild = true; }
+      else spawnBall(type, hp.x, hp.y, hp.z, T.dir * rand(1.8, 3.4), 2.5, rand(1.8, 2.6));
+      if (Math.random() < (st.dbl || 0)) spawnBall(weightedType(st.types), hp.x, hp.y, hp.z, -T.dir * rand(1.8, 3.4), 3, rand(1.8, 2.6));
       sfx('robot');
     }
     if (RB.k >= 1) { RB.mode = 'idle'; RB.t = 0; RB.next = interval * rand(.75, 1.25); }
@@ -474,7 +492,7 @@ const ballCtx = {
   },
   ignite(b, p) {
     removeBall(b); sfx('ignite'); spawnFlame(p.x, p.y, p.z); camShake(.15);
-    if (Math.random() < .5) setTimeout(() => say(Math.random() < .5 ? 'dan' : 'sis', line(Math.random() < .5 ? 'danFlame' : 'sisFlame')), 200);
+    if (Math.random() < .5) setTimeout(() => { if (Math.random() < .5) say('dan', line('danFlame')); else say('sis', line('sisFlame')); }, 200);
   },
   explode(b) { explode(b); },
   combo(a, c) {
@@ -496,7 +514,7 @@ function playerHits(dt) {
     const d = Math.sqrt(dist2(P.x, P.z, b.x, b.z));
     const vert = b.y + b.r * .75 > feet && b.y - b.r < head;
     if (P.shielding && d < 1.05 + b.r && b.y - b.r < P.y + 2 && b.y + b.r > P.y - .2) { deflect(b); continue; }
-    if (d < b.r + .3 && vert) { if (P.inv <= 0) { die('ball'); return; } continue; }
+    if (d < b.r + .36 && vert) { if (P.inv <= 0) { die('ball'); return; } continue; }
     if (!b.jumped && P.state === 'air' && d < b.r + .75 && feet > b.y + b.r * .4) { b.jumped = true; addScore(100, { x: P.x, y: P.y + 2, z: P.z }, 'NICE +100'); sfx('nice'); if (Math.random() < .25) say('dan', line('danMiss')); }
     if (!b.nm && d < b.r + 1 && d > b.r + .3 && !vert === false && P.state === 'ground') { b.nm = true; if (Math.random() < .2) say('sis', line('sisMiss')); haptic(10); }
   }
@@ -513,7 +531,7 @@ function playerHits(dt) {
 function deflect(b) {
   if (b.deflect > 0) return;
   let nx = b.x - P.x, nz = b.z - P.z; const d = Math.hypot(nx, nz) || 1; nx /= d; nz /= d;
-  sfx('deflect'); haptic(15); P.shieldE = Math.max(0, P.shieldE - .08);
+  sfx('deflect'); haptic(15); P.shieldE = Math.max(0, P.shieldE - .15);
   PT.burst(b.x, b.y, b.z, 14, 5, .4, .3, 0x58b8ff, 0xffffff, -4);
   if (b.type === 'bomb') { explode(b); return; }
   if (b.type === 'heavy') { b.vx = nx * 3; b.vz = nz * 3; b.x = P.x + nx * (1.1 + b.r); b.z = P.z + nz * (1.1 + b.r); return; }
@@ -561,6 +579,7 @@ function updatePlay(dt) {
     const ti = tierAtZ(P.z);
     if (ti === W.T - 1 && !RUN.closeSaid) { RUN.closeSaid = true; say('dan', line('danClose')); }
     if (ti === W.T && P.state === 'ground') levelComplete();
+    for (const c of W.checkpoints || []) if (!c.hit && ti >= c.i && P.state === 'ground') { c.hit = true; P.spawn = { x: c.x, z: c.z }; c.flag.material = glowMat(0x3dffb0); toast('CHECKPOINT', '', 1.2); sfx('pickup'); addScore(500, { x: c.x, y: c.y + 2, z: c.z }, 'CHECKPOINT +500'); }
   }
   W.pickups.forEach(pk => { if (!pk.taken) { pk.mesh.rotation.y += dt * 2; pk.mesh.position.y = pk.y + 1 + Math.sin(RUN.time * 3) * .15; pk.mesh.userData.ring.rotation.z += dt; } });
   ambient(dt);
@@ -583,9 +602,9 @@ function followCam(dt) {
   let tx, ty, tz, off, look;
   if (BOSS && BOSS.cam) { const c = BOSS.cam(); off = c.off; tx = c.x; ty = c.y; tz = c.z; look = c.look; }
   else {
-    tx = P.x * (portrait ? .75 : .45); ty = P.y; tz = P.z;
-    off = portrait ? [0, 10.8, 10.4] : [0, 8.6, 10.2];
-    look = [0, .9, -4.2];
+    tx = P.x * (portrait ? .55 : .3); ty = P.y; tz = P.z;
+    off = portrait ? [0, 13.5, 17.5] : [0, 10.5, 15];
+    look = [0, 3, -9];
   }
   const tp = W.root.localToWorld(_tmpV.set(tx + off[0], ty + off[1], tz + off[2]));
   const tl = W.root.localToWorld(_tmpV2.set(tx + look[0], ty + look[1], tz + look[2]));
@@ -603,7 +622,7 @@ function hud() {
   const l = Math.max(0, RUN.lives); if (hudCache.l !== l) { $('lives').innerHTML = '<i></i>'.repeat(Math.min(l, 6)); hudCache.l = l; }
   const armed = P.armed > 0 || !!(BOSS && BOSS.armed);
   $('bFire').classList.toggle('hide', !armed);
-  $('fireMeter').setAttribute('stroke-dasharray', (BOSS && BOSS.armed ? 100 : P.armed * 10) + ' 100');
+  $('fireMeter').setAttribute('stroke-dasharray', (BOSS && BOSS.armed ? 100 : P.armed / 7 * 100) + ' 100');
   $('shieldMeter').setAttribute('stroke-dasharray', (P.shieldE * 100) + ' 100');
   $('bShield').style.opacity = P.shieldE < .15 ? .45 : 1;
   if (BOSS) { $('bossFill').style.width = Math.max(0, BOSS.hp / BOSS.maxHp * 100) + '%'; }
@@ -633,13 +652,13 @@ function startStage(i, opts = {}) {
 }
 function prepStageWorld() {
   if (STG.kind === 'boss') { BOSS = BOSSES[STG.boss](); BOSS.build(); }
-  else { buildLevel(STG); placeLevelCast(); P.spawn = { x: 0, z: -1.6 }; resetPlayer(P.spawn.x, P.spawn.z); }
+  else { buildLevel(STG); placeLevelCast(); addCheckpoints(); P.spawn = { x: 0, z: -1.6 }; resetPlayer(P.spawn.x, P.spawn.z); }
   STG._prepped = true;
 }
 function startLevel() {
   if (!STG._prepped || W.mode !== 'level') prepStageWorld();
   STG._prepped = false;
-  RUN.bonus = 3000 + STG.world * 1000; RUN.bonusT = 0; RB.t = 0; RB.next = 2.2; RB.mode = 'idle'; RB.levelT = 0; RB.debT = 0;
+  RUN.bonus = 6000 + STG.world * 2000; RUN.bonusT = 0; RB.t = 0; RB.next = 2.2; RB.mode = 'idle'; RB.levelT = 0; RB.debT = 0;
   setStageHUD(); showHUD(true);
   const s = summitSpots();
   const T = W.tiers[W.T];
@@ -647,7 +666,7 @@ function startLevel() {
     { do: () => { const c = summitCam(); R.cam.position.set(...c[0]); CINE.look.set(...c[1]); } },
     { card: [stageLabel(STG), STG.name], dur: 1.6 },
     { do: () => say('dan', line('danStart')) },
-    camTo([P.x * .75, P.y + 10.8, P.z + 10.4], [P.x * .75, P.y + .9, P.z - 4.2], 2.6, true),
+    camTo([P.x * .55, P.y + 13.5, P.z + 17.5], [P.x * .55, P.y + 3, P.z - 9], 3.2, true),
     { do: () => say('sis', line('sisStart')) },
   ], () => { STATE = 'play'; CAMV.look.copy(CINE.look); showCtrl(); $('stickHint').style.opacity = 1; });
 }

@@ -28,7 +28,7 @@ const R = {};
   const key = new THREE.DirectionalLight(0xffffff, 0.75); key.position.set(4, 10, 8); scene.add(key);
   const composer = new THREE.EffectComposer(r);
   composer.addPass(new THREE.RenderPass(scene, cam));
-  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.95, 0.42, 0.28);
+  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.4, 0.45);
   composer.addPass(bloom);
   Object.assign(R, { r, scene, cam, composer, bloom, key, w: 1, h: 1, shake: 0, shakeT: 0 });
   R.resize = () => {
