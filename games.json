@@ -1,5 +1,13 @@
 [
   {
+    "id": "ugh-dan",
+    "title": "Ugh, Dan.",
+    "tagline": "A neon 3D climb up a terraced hill to rescue your brother Dan from a ball-throwing robot. Reluctantly. Jump, shield and blast rolling balls and fireballs across 13 levels, 5 boss fights and one very snarky family.",
+    "path": "ugh-dan/",
+    "added": "2026-12-16",
+    "thumb": "ugh-dan/thumb.png"
+  },
+  {
     "id": "wizard-wheels",
     "title": "Wizard Wheels",
     "tagline": "Florida permit test quest. Match road signs, battle castle monsters with answers, drive a 3D sports coupe through 8 traffic rules, parallel park, then beat the 50-question Final Boss.",
