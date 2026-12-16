@@ -6,6 +6,7 @@ function buildArena(themeKey, shape = 'circle', RAD = 7.5) {
   W.mode = 'boss'; W.theme = THEMES[themeKey]; BG.theme(W.theme); W.ice = false; W.T = 0; W.hw = RAD;
   W.tiers = [{ i: 0, y: 0, z0: RAD, z1: -RAD, dir: 0, conv: 0 }];
   const th = W.theme;
+  if (DAY) { W.groundFn = shape === 'circle' ? (x, z) => x * x + z * z < RAD * RAD ? 0 : VOID : (x, z) => Math.abs(x) < RAD && Math.abs(z) < RAD ? 0 : VOID; ILL.arena(shape, RAD); return; }
   if (shape === 'circle') {
     W.groundFn = (x, z) => x * x + z * z < RAD * RAD ? 0 : VOID;
     const disk = vec(new THREE.CylinderGeometry(RAD, RAD * .8, 1.6, 40, 1), faceMat(th.face), lineMat(th.line), 10); disk.position.y = -.8; W.geo.add(disk);

@@ -155,7 +155,7 @@ function animHuman(root, dt, st) {
 }
 
 /* ---------- the robot ---------- */
-function makeRobot(col = 0xff2a4a, face = 0x4a0f1c) {
+function makeRobot(col = DAY ? 0x2a2a2a : 0xff2a4a, face = DAY ? 0x7d848c : 0x4a0f1c) {
   const root = new THREE.Group();
   const L = col, F = face;
   const body = joint(root, 0, 0, 0);
@@ -180,7 +180,7 @@ function makeRobot(col = 0xff2a4a, face = 0x4a0f1c) {
   const headG = new THREE.BoxGeometry(.7, .5, .6); const head = vec(headG, F, L); head.position.y = .3; neck.add(head);
   const jaw = vec(new THREE.BoxGeometry(.56, .16, .5), F, L); jaw.position.set(0, .03, .06); neck.add(jaw);
   const visor = new THREE.Mesh(new THREE.BoxGeometry(.6, .1, .02), glowMat(0x330006)); visor.position.set(0, .34, .31); neck.add(visor);
-  const eye = new THREE.Mesh(new THREE.BoxGeometry(.14, .08, .03), glowMat(0xff2a4a)); eye.position.set(0, .34, .32); neck.add(eye);
+  const eye = new THREE.Mesh(new THREE.BoxGeometry(DAY ? .18 : .14, DAY ? .1 : .08, .03), glowMat(DAY ? 0xffd23d : 0xff2a4a)); eye.position.set(0, .34, .32); neck.add(eye);
   const ant = lines([.2, .55, 0, .3, 1.0, -.05], L); neck.add(ant);
   const antTip = new THREE.Mesh(new THREE.OctahedronGeometry(.05), glowMat(0xffd23d)); antTip.position.set(.3, 1.0, -.05); neck.add(antTip);
   // arms
@@ -258,6 +258,12 @@ function makeBallMesh(type, r) {
     g.add(vec(new THREE.CylinderGeometry(r * .12, r * .12, r * 1.4, 6).rotateZ(Math.PI / 2), 0x4a4a4a, col));
   } else if (type === 'debris') {
     g.add(vec(new THREE.OctahedronGeometry(r, 0).scale(1, .7, 1.2), 0x3a2050, col));
+  } else if (DAY && type !== 'deflect') {
+    const base = { normal: 0x2a2a30, heavy: 0x6a3a1a, split: 0x2a5a2a, bomb: 0x5a1010 }[type] || 0x2a2a30;
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshPhongMaterial({ color: base, specular: 0x888888, shininess: 60 })));
+    const band = new THREE.Mesh(new THREE.TorusGeometry(r * .985, r * .07, 6, 28), new THREE.MeshLambertMaterial({ color: { normal: 0x8a8a90, heavy: 0xc07a3a, split: 0x8ad06a, bomb: 0xff5a3a }[type] || 0x8a8a90 }));
+    g.add(band); const b2 = band.clone(); b2.rotation.y = Math.PI / 2; g.add(b2);
+    if (type === 'bomb') { const fuse = new THREE.Mesh(new THREE.OctahedronGeometry(r * .28), glowMat(0xffd23d)); fuse.position.y = r; g.add(fuse); g.userData.fuse = fuse; }
   } else {
     g.add(vec(new THREE.IcosahedronGeometry(r, type === 'heavy' ? 2 : 1), ({ normal: 0x6a7480, heavy: 0x5a3010, split: 0x1f5a1f, bomb: 0x5a0e1a })[type] || 0x6a7480, col, 30, .7));
     if (type === 'bomb') {
@@ -305,5 +311,5 @@ function makeFlameCore() {
   return g;
 }
 /* character factories */
-const SIS_SPEC = { kind: 'sis', face: 0x0f4a52, line: 0x3dffd0, accent: 0xff3d8b, skin: 0x6a3c2c, skinLine: 0xffc2a8, hair: 0x5a1010, hairLine: 0xff5a4a, eyes: 0xbffcff };
-const DAN_SPEC = { kind: 'dan', face: 0x26262c, line: 0xffd23d, accent: 0xffd23d, skin: 0x7a4a26, skinLine: 0xffb070, shades: 0xffffff };
+const SIS_SPEC = DAY ? { kind: 'sis', face: 0xc23a2c, line: 0x4a1410, accent: 0x2f6db5, skin: 0xe6b08a, skinLine: 0x7a4a30, hair: 0x7a4020, hairLine: 0x3a1a0a, eyes: 0x222222 } : { kind: 'sis', face: 0x0f4a52, line: 0x3dffd0, accent: 0xff3d8b, skin: 0x6a3c2c, skinLine: 0xffc2a8, hair: 0x5a1010, hairLine: 0xff5a4a, eyes: 0xbffcff };
+const DAN_SPEC = DAY ? { kind: 'dan', face: 0x34548a, line: 0x182a48, accent: 0xd8a830, skin: 0xe0a878, skinLine: 0x6a3a20, shades: 0x222222 } : { kind: 'dan', face: 0x26262c, line: 0xffd23d, accent: 0xffd23d, skin: 0x7a4a26, skinLine: 0xffb070, shades: 0xffffff };

@@ -4,23 +4,23 @@ const N = () => (SAVE.name || 'Sis').trim() || 'Sis';
 
 /* ---------- stages ---------- */
 const STAGES = [
-  { kind: 'level', n: 1, world: 1, name: 'Greenline Hill', theme: 'green', width: 14, tiers: 8, interval: 1.9, types: { normal: 1 }, pits: 3, ladders: 2, stairs: .4, rocks: 3, gaps: 1, wild: .14, lob: .12, dbl: .1, weapons: 2, ballMax: 6, ladderP: .3, seed: 11, song: 'w1' },
-  { kind: 'level', n: 2, world: 1, name: 'Greenline Hill', theme: 'green', width: 14, tiers: 9, interval: 1.75, types: { normal: .85, split: .15 }, pits: 4, ladders: 2, stairs: .45, rocks: 4, gaps: 2, wild: .17, lob: .15, dbl: .14, weapons: 2, ballMax: 6.3, ladderP: .34, seed: 23, song: 'w1' },
-  { kind: 'level', n: 3, world: 1, name: 'Greenline Hill', theme: 'green', width: 14, tiers: 10, interval: 1.6, types: { normal: .75, split: .2, heavy: .05 }, pits: 5, ladders: 2, stairs: .45, rocks: 4, gaps: 2, broken: .3, wild: .2, lob: .18, dbl: .18, weapons: 2, ballMax: 6.6, ladderP: .38, seed: 37, song: 'w1' },
+  { kind: 'level', n: 1, world: 1, name: 'Greenline Hill', theme: 'green', width: 14, tiers: 8, interval: 1.9, types: { normal: 1 }, pits: 3, ladders: 2, stairs: .4, spikes: 2, sideStairs: 0.3, rocks: 3, gaps: 1, wild: .14, lob: .12, dbl: .1, weapons: 2, ballMax: 6, ladderP: .3, seed: 11, song: 'w1' },
+  { kind: 'level', n: 2, world: 1, name: 'Greenline Hill', theme: 'green', width: 14, tiers: 9, interval: 1.75, types: { normal: .85, split: .15 }, pits: 4, ladders: 2, stairs: .45, spikes: 3, sideStairs: 0.3, rocks: 4, gaps: 2, wild: .17, lob: .15, dbl: .14, weapons: 2, ballMax: 6.3, ladderP: .34, seed: 23, song: 'w1' },
+  { kind: 'level', n: 3, world: 1, name: 'Greenline Hill', theme: 'green', width: 14, tiers: 10, interval: 1.6, types: { normal: .75, split: .2, heavy: .05 }, pits: 5, ladders: 2, stairs: .45, spikes: 4, sideStairs: 0.35, rocks: 4, gaps: 2, broken: .3, wild: .2, lob: .18, dbl: .18, weapons: 2, ballMax: 6.6, ladderP: .38, seed: 37, song: 'w1' },
   { kind: 'boss', boss: 'robot', name: 'The Robot, Up Close', theme: 'green', song: 'boss' },
-  { kind: 'level', n: 4, world: 2, name: 'Switchback Ridge', theme: 'teal', width: 12, tiers: 10, interval: 1.6, types: { normal: .65, heavy: .15, split: .2 }, pits: 4, ladders: 2, stairs: .7, rocks: 5, gaps: 2, broken: .3, wild: .2, lob: .18, dbl: .2, weapons: 2, ballMax: 6.8, ladderP: .38, seed: 41, song: 'w2' },
-  { kind: 'level', n: 5, world: 2, name: 'Switchback Ridge', theme: 'teal', width: 12, tiers: 11, interval: 1.5, types: { normal: .6, heavy: .17, split: .23 }, pits: 5, ladders: 2, stairs: .65, rocks: 5, broken: .5, gaps: 2, wild: .22, lob: .2, dbl: .22, weapons: 2, ballMax: 7, ladderP: .4, seed: 53, song: 'w2' },
-  { kind: 'level', n: 6, world: 2, name: 'Switchback Ridge', theme: 'teal', width: 12, tiers: 12, interval: 1.45, types: { normal: .55, heavy: .2, split: .25 }, pits: 5, ladders: 2, stairs: .65, rocks: 6, broken: .5, gaps: 3, wild: .24, lob: .22, dbl: .25, weapons: 3, ballMax: 7.2, ladderP: .42, seed: 67, song: 'w2' },
+  { kind: 'level', n: 4, world: 2, name: 'Switchback Ridge', theme: 'teal', width: 12, tiers: 10, interval: 1.6, types: { normal: .65, heavy: .15, split: .2 }, pits: 4, ladders: 2, stairs: .7, spikes: 4, sideStairs: 0.35, rocks: 5, gaps: 2, broken: .3, wild: .2, lob: .18, dbl: .2, weapons: 2, ballMax: 6.8, ladderP: .38, seed: 41, song: 'w2' },
+  { kind: 'level', n: 5, world: 2, name: 'Switchback Ridge', theme: 'teal', width: 12, tiers: 11, interval: 1.5, types: { normal: .6, heavy: .17, split: .23 }, pits: 5, ladders: 2, stairs: .65, spikes: 5, sideStairs: 0.35, rocks: 5, broken: .5, gaps: 2, wild: .22, lob: .2, dbl: .22, weapons: 2, ballMax: 7, ladderP: .4, seed: 53, song: 'w2' },
+  { kind: 'level', n: 6, world: 2, name: 'Switchback Ridge', theme: 'teal', width: 12, tiers: 12, interval: 1.45, types: { normal: .55, heavy: .2, split: .25 }, pits: 5, ladders: 2, stairs: .65, spikes: 6, sideStairs: 0.4, rocks: 6, broken: .5, gaps: 3, wild: .24, lob: .22, dbl: .25, weapons: 3, ballMax: 7.2, ladderP: .42, seed: 67, song: 'w2' },
   { kind: 'boss', boss: 'factory', name: 'The Ball Factory', theme: 'teal', song: 'boss' },
-  { kind: 'level', n: 7, world: 3, name: 'The Caldera', theme: 'lava', width: 14, tiers: 11, interval: 1.45, types: { normal: .6, bomb: .17, split: .18, heavy: .05 }, pits: 10, ladders: 2, stairs: .5, rocks: 4, gaps: 2, wild: .24, lob: .22, dbl: .25, weapons: 3, ballMax: 7.2, ladderP: .42, seed: 71, song: 'w3' },
-  { kind: 'level', n: 8, world: 3, name: 'The Caldera', theme: 'lava', width: 14, tiers: 12, interval: 1.4, types: { normal: .5, bomb: .2, split: .18, heavy: .12 }, pits: 12, ladders: 2, stairs: .5, rocks: 4, broken: .4, gaps: 3, wild: .26, lob: .24, dbl: .28, weapons: 3, ballMax: 7.4, ladderP: .44, seed: 83, song: 'w3' },
-  { kind: 'level', n: 9, world: 3, name: 'The Caldera', theme: 'lava', width: 14, tiers: 13, interval: 1.35, types: { normal: .45, bomb: .22, split: .18, heavy: .15 }, pits: 13, ladders: 2, stairs: .5, rocks: 4, gaps: 3, broken: .4, wild: .28, lob: .26, dbl: .3, weapons: 3, ballMax: 7.6, ladderP: .46, seed: 97, song: 'w3' },
+  { kind: 'level', n: 7, world: 3, name: 'The Caldera', theme: 'lava', width: 14, tiers: 11, interval: 1.45, types: { normal: .6, bomb: .17, split: .18, heavy: .05 }, pits: 10, ladders: 2, stairs: .5, spikes: 4, sideStairs: 0.35, rocks: 4, gaps: 2, wild: .24, lob: .22, dbl: .25, weapons: 3, ballMax: 7.2, ladderP: .42, seed: 71, song: 'w3' },
+  { kind: 'level', n: 8, world: 3, name: 'The Caldera', theme: 'lava', width: 14, tiers: 12, interval: 1.4, types: { normal: .5, bomb: .2, split: .18, heavy: .12 }, pits: 12, ladders: 2, stairs: .5, spikes: 5, sideStairs: 0.35, rocks: 4, broken: .4, gaps: 3, wild: .26, lob: .24, dbl: .28, weapons: 3, ballMax: 7.4, ladderP: .44, seed: 83, song: 'w3' },
+  { kind: 'level', n: 9, world: 3, name: 'The Caldera', theme: 'lava', width: 14, tiers: 13, interval: 1.35, types: { normal: .45, bomb: .22, split: .18, heavy: .15 }, pits: 13, ladders: 2, stairs: .5, spikes: 6, sideStairs: 0.4, rocks: 4, gaps: 3, broken: .4, wild: .28, lob: .26, dbl: .3, weapons: 3, ballMax: 7.6, ladderP: .46, seed: 97, song: 'w3' },
   { kind: 'boss', boss: 'tilt', name: 'Tilt', theme: 'lava', song: 'boss' },
-  { kind: 'level', n: 10, world: 4, name: 'Black Ice', theme: 'ice', ice: true, width: 14, tiers: 12, interval: 1.4, types: { normal: .6, split: .2, heavy: .2 }, pits: 6, ladders: 2, stairs: .55, rocks: 6, gaps: 2, wild: .26, lob: .24, dbl: .3, weapons: 3, ballMax: 7.8, ladderP: .44, seed: 101, song: 'w4' },
-  { kind: 'level', n: 11, world: 4, name: 'Black Ice', theme: 'ice', ice: true, width: 14, tiers: 13, interval: 1.3, types: { normal: .5, split: .17, heavy: .16, bomb: .17 }, pits: 7, ladders: 2, stairs: .55, rocks: 6, gaps: 3, broken: .4, wild: .28, lob: .26, dbl: .32, weapons: 3, ballMax: 8, ladderP: .46, seed: 113, song: 'w4' },
-  { kind: 'level', n: 12, world: 4, name: 'The Factory', theme: 'factory', conveyor: true, width: 14, tiers: 14, interval: 1.25, types: { normal: .45, split: .17, heavy: .18, bomb: .2 }, pits: 8, ladders: 2, stairs: .55, rocks: 5, gaps: 3, broken: .35, wild: .3, lob: .28, dbl: .35, weapons: 3, ballMax: 8, ladderP: .48, seed: 127, song: 'w4' },
+  { kind: 'level', n: 10, world: 4, name: 'Black Ice', theme: 'ice', ice: true, width: 14, tiers: 12, interval: 1.4, types: { normal: .6, split: .2, heavy: .2 }, pits: 6, ladders: 2, stairs: .55, spikes: 5, sideStairs: 0.35, rocks: 6, gaps: 2, wild: .26, lob: .24, dbl: .3, weapons: 3, ballMax: 7.8, ladderP: .44, seed: 101, song: 'w4' },
+  { kind: 'level', n: 11, world: 4, name: 'Black Ice', theme: 'ice', ice: true, width: 14, tiers: 13, interval: 1.3, types: { normal: .5, split: .17, heavy: .16, bomb: .17 }, pits: 7, ladders: 2, stairs: .55, spikes: 6, sideStairs: 0.4, rocks: 6, gaps: 3, broken: .4, wild: .28, lob: .26, dbl: .32, weapons: 3, ballMax: 8, ladderP: .46, seed: 113, song: 'w4' },
+  { kind: 'level', n: 12, world: 4, name: 'The Factory', theme: 'factory', conveyor: true, width: 14, tiers: 14, interval: 1.25, types: { normal: .45, split: .17, heavy: .18, bomb: .2 }, pits: 8, ladders: 2, stairs: .55, spikes: 7, sideStairs: 0.4, rocks: 5, gaps: 3, broken: .35, wild: .3, lob: .28, dbl: .35, weapons: 3, ballMax: 8, ladderP: .48, seed: 127, song: 'w4' },
   { kind: 'boss', boss: 'alpha', name: 'Alpha Dan', theme: 'factory', song: 'boss' },
-  { kind: 'level', n: 13, world: 5, final: true, name: 'The Mothership', theme: 'mother', width: 14, tiers: 16, interval: 1.2, types: { normal: .5, split: .15, heavy: .15, bomb: .2 }, pits: 9, ladders: 2, stairs: .55, rocks: 5, gaps: 4, broken: .3, wild: .3, lob: .3, dbl: .35, weapons: 4, ballMax: 8.2, ladderP: .5, debris: 1.1, seed: 139, song: 'boss' },
+  { kind: 'level', n: 13, world: 5, final: true, name: 'The Mothership', theme: 'mother', width: 14, tiers: 16, interval: 1.2, types: { normal: .5, split: .15, heavy: .15, bomb: .2 }, pits: 9, ladders: 2, stairs: .55, spikes: 9, sideStairs: 0.4, rocks: 5, gaps: 4, broken: .3, wild: .3, lob: .3, dbl: .35, weapons: 4, ballMax: 8.2, ladderP: .5, debris: 1.1, seed: 139, song: 'boss' },
   { kind: 'boss', boss: 'core', name: 'The Core', theme: 'mother', song: 'boss' },
 ];
 const stageLabel = s => s.kind === 'boss' ? (s.boss === 'core' ? 'FINAL BOSS' : 'BOSS') : (s.final ? 'FINAL CLIMB' : 'LEVEL ' + s.n);
@@ -30,6 +30,7 @@ const LINES = {
   danStart: ["Took you long enough. I was literally about to bench-press this thing.", "Sis! Hurry up! I'm missing leg day!", "Don't worry, I'm basically rescuing myself. You're just... here.", "This robot doesn't even lift, bro.", "Can you climb faster? My pump is fading.", "If I die, tell everyone I went out alpha."],
   danIdle: ["Yo robot, your throwing form is garbage.", "Fun fact: I could do this hill in like half the time.", "Sis. SIS. Are you even trying?", "I'm not scared. This is my resting face.", "When I get out of here I'm posting about this. 'Kidnapped. Still shredded.'", "Robot. Hey. Robot. Bro. What's your max?", "Climb with your legs, not your ego. ...That's for me, actually.", "Mom's gonna hear about how slow you are.", "Pretty sure I could take this guy. I'm just letting him win.", "Hurry up, my protein shake's getting warm."],
   danDeath: ["Classic. Mom's gonna hear about this.", "Wow. Embarrassing. For both of us. Mainly you.", "Get UP! I've got a shake getting warm!", "Skill issue.", "That's why you don't skip cardio.", "I'd rate that a two. Out of ten. For style.", "You died to a BALL. A ball, sis."],
+  danSpike: ["Spikes. You walked into SPIKES. They're pointy, sis. That's the whole thing.", "There's a jump button. It's the big one.", "Leg day would've cleared that.", "Ooh. Pin cushion. Mom's gonna ask about the holes."],
   danMiss: ["Ooh, almost. Do it again but worse.", "Nice jump. Very... adequate.", "I'd have cleared that by like a foot.", "Okay that was kinda sick. Don't tell anyone I said that."],
   danWeapon: ["Don't point that thing at my face. It's my best feature.", "Oh great, she's armed. Robot, we should both be worried."],
   danFlame: ["Bro, the fire's chasing YOU, not me, right?", "Run! Not because I care! Just... run!"],
@@ -340,6 +341,7 @@ function updatePlayer(dt, inp) {
     }
     // pits
     if (P.state === 'ground') for (const p of W.pits) if (dist2(P.x, P.z, p.x, p.z) < (p.r - .12) ** 2 && Math.abs(P.y - p.y) < .3) { die('fire'); return; }
+    if (P.state === 'ground' && W.mode === 'level') { const sp = onSpikes(P.x, P.z, .12); if (sp && Math.abs(P.y - sp.y) < .3) { die('spike'); return; } }
     const hs = Math.hypot(P.vx, P.vz) / 4.6;
     P.walk = lerp(P.walk, P.state === 'ground' ? hs : 0, 1 - Math.exp(-dt * 10));
     animHuman(SIS, dt, { walk: P.walk, air: P.state === 'air', shield: P.shielding, shoot: P.aimT > 0, accel: hs });
@@ -422,8 +424,10 @@ function die(reason) {
   P.state = 'dead'; P.deadT = 0; P.fallDeath = reason === 'fall'; P.vy = 0; RUN.deaths++;
   sfx('hurt'); camShake(.5); flash(.35, '#ff2a4a'); haptic(60);
   PT.burst(P.x, P.y + 1, P.z, 50, 6, 1, .35, 0x3dffd0, 0xff3d8b, -6);
+  if (reason === 'spike') { P.y += .25; PT.burst(P.x, P.y + .3, P.z, 24, 4, .6, .3, 0xd8dde8, 0xff2a4a, -8); }
   if (reason === 'fire') PT.burst(P.x, P.y + .5, P.z, 40, 4, 1, .6, 0xffd23d, 0xff2200, 3);
   SHIELD.visible = false;
+  if (reason === 'spike' && Math.random() < .6) { setTimeout(() => say('dan', line('danSpike')), 350); return; }
   setTimeout(() => { if (Math.random() < .7) say('dan', line('danDeath')); else say('sis', line('sisDeath')); }, 350);
 }
 function afterDeath() {
@@ -603,8 +607,8 @@ function followCam(dt) {
   if (BOSS && BOSS.cam) { const c = BOSS.cam(); off = c.off; tx = c.x; ty = c.y; tz = c.z; look = c.look; }
   else {
     tx = P.x * (portrait ? .55 : .3); ty = P.y; tz = P.z;
-    off = portrait ? [0, 13.5, 17.5] : [0, 10.5, 15];
-    look = [0, 3, -9];
+    if (DAY) { off = portrait ? [3.2, 16.5, 20] : [3.2, 12.5, 17]; look = [0, 2.6, -8]; }
+    else { off = portrait ? [0, 13.5, 17.5] : [0, 10.5, 15]; look = [0, 3, -9]; }
   }
   const tp = W.root.localToWorld(_tmpV.set(tx + off[0], ty + off[1], tz + off[2]));
   const tl = W.root.localToWorld(_tmpV2.set(tx + look[0], ty + look[1], tz + look[2]));
@@ -693,7 +697,7 @@ function levelComplete() {
     { do: () => { phase = 1; pt = 0; sfx('servo'); } },
     { wait: 1.5 },
     { do: () => { grabDanToHand(false); say('dan', line('danGrab')); phase = 2; pt = 0; sfx('thrust'); } },
-    { wait: 2.6 },
+    (() => { const [cp, cl] = summitCam(-1, 1.2, 1.5); cl[1] += 7.5; return camTo(cp, cl, 2.6, true); })(),
     { do: () => { phase = 3; } },
     { say: ['sis', final ? "Okay. Inside the giant spaceship. Sure. Why not." : line('sisDone')] },
   ], () => {
@@ -772,11 +776,12 @@ function pauseGame() {
 function settingsPanel(inGame) {
   const on = v => v ? 'ON' : 'OFF';
   $('panelCard').innerHTML = `<h2>${inGame ? 'PAUSED' : 'SETTINGS'}</h2>
-    <div class="row" style="margin:12px 0"><button class="btn sm" id="sSnd">Sound: ${on(SAVE.sound)}</button><button class="btn sm" id="sMus">Music: ${on(SAVE.music)}</button><button class="btn sm" id="sQ">Quality: ${SAVE.quality.toUpperCase()}</button></div>
+    <div class="row" style="margin:12px 0"><button class="btn sm" id="sSnd">Sound: ${on(SAVE.sound)}</button><button class="btn sm" id="sMus">Music: ${on(SAVE.music)}</button><button class="btn sm" id="sQ">Quality: ${SAVE.quality.toUpperCase()}</button><button class="btn sm" id="sStyle">Look: ${DAY ? 'STORYBOOK' : 'NEON'}</button></div>
     ${inGame ? `<div class="row"><button class="btn" id="sRes">Resume</button></div><div class="row" style="margin-top:10px"><button class="btn sm" id="sRst">Restart stage</button><button class="btn sm pink" id="sMenu">Quit to menu</button></div>` : `<div class="row"><button class="btn" id="sBack">Back</button></div>`}`;
   $('panel').classList.remove('hide');
   bindBtn('sSnd', () => { SAVE.sound = !SAVE.sound; save(); AU.setVol(); settingsPanel(inGame); });
   bindBtn('sMus', () => { SAVE.music = !SAVE.music; save(); AU.setVol(); settingsPanel(inGame); });
+  bindBtn('sStyle', () => { SAVE.style = DAY ? 'neon' : 'day'; save(); location.reload(); });
   bindBtn('sQ', () => { SAVE.quality = SAVE.quality === 'high' ? 'low' : 'high'; save(); R.resize(); settingsPanel(inGame); });
   bindBtn('sRes', () => { hidePanel(); STATE = 'play'; showCtrl(); });
   bindBtn('sRst', () => { hidePanel(); RUN.lives = Math.max(RUN.lives, 0); startStage(STAGE, { noIntro: true }); });
@@ -818,7 +823,7 @@ bindBtn('mHow', () => {
     <p><b>Jump</b>: the big button, or tap the right side of the screen. Jump over balls for points.</p>
     <p><b>Shield</b>: hold it to bounce balls away. A bounced ball that hits another ball gives you a <b>combo</b>.</p>
     <p><b>Blaster</b>: pick one up and a FIRE button appears. It aims for you.</p>
-    <p>Balls that roll into <b>fire pits</b> turn into flames that chase you. Red rings show where a falling ball will land. Yellow bridges fall apart once you step on them.</p>
+    <p>Balls that roll into <b>fire pits</b> turn into flames that chase you. Red rings show where a falling ball will land. Bridges fall apart once you step on them. <b>Spike pits</b> cut across some tiers: jump them. Ladders and stairs switch sides as you climb, and some stairs run sideways along the wall.</p>
     <p>There's a boss every three levels.</p>
     <p class="mono" style="font-size:11px;color:var(--mut)">Keyboard: WASD/arrows · Space jump · Shift/K shield · J/F fire · Esc pause</p>
   </div><div class="row"><button class="btn sm" id="hBack">Got it</button></div>`;
@@ -844,7 +849,7 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, lowCheck = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (STATE === 'pause' || STATE === 'boot') { R.composer.render(); return; }
+  if (STATE === 'pause' || STATE === 'boot') { R.draw(); return; }
   if (STATE === 'play') updatePlay(dt);
   else if (STATE === 'menu') updateMenu(dt);
   else if (STATE === 'cine') {
@@ -865,7 +870,7 @@ function frame(now) {
   // camera shake
   if (R.shake > 0) { R.shake = Math.max(0, R.shake - dt * 1.6); const a = R.shake * R.shake * .6; R.cam.position.x += rand(-a, a); R.cam.position.y += rand(-a, a); }
   BG.update(dt, R.cam, BOSS && BOSS.sunAt ? BOSS.sunAt() : sunAt());
-  R.composer.render();
+  R.draw();
   // auto quality
   fpsAcc += dt; fpsN++;
   if (fpsAcc > 3) { const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; if (fps < 38 && SAVE.quality === 'high' && ++lowCheck >= 2) { SAVE.quality = 'low'; save(); R.resize(); } }

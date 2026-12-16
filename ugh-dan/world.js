@@ -5,6 +5,9 @@ const TH = 2.4;        // tier height
 const TD = 4.2;        // tier depth
 const SD = 2.4;        // stair depth
 const NSTEP = 6;
+const SW = 1.5;         // side-stair depth (strip along the riser)
+const SL = 4.2;         // side-stair run length
+const NSS = 7;
 
 const THEMES = {
   green: { line: 0x3dffb0, grid: 0x0f6a44, face: 0x082618, ladder: 0xffd23d, stair: 0x58e8ff, pit: 0xff7a1a, sunA: 0xffe066, sunB: 0xff2d7a, mtn: 0x3dffb0, abyss: 0xff2d7a },
@@ -15,9 +18,11 @@ const THEMES = {
   mother: { line: 0xff4df0, grid: 0x5a1460, face: 0x210a28, ladder: 0x3dffd0, stair: 0xffffff, pit: 0xff7a1a, sunA: 0xffffff, sunB: 0xff4df0, mtn: 0xff4df0, abyss: 0x3dffd0 },
 };
 
+for (const k in THEMES) THEMES[k].day = DAY_PAL[k];
+
 const W = {
   root: new THREE.Group(), geo: new THREE.Group(),
-  mode: 'level', hw: 6, T: 5, tiers: [], ladders: [], stairs: [], pits: [], rocks: [], gaps: [], pickups: [],
+  mode: 'level', hw: 6, T: 5, tiers: [], ladders: [], stairs: [], pits: [], rocks: [], gaps: [], pickups: [], spikes: [],
   balls: [], flames: [], bolts: [], rings: [], theme: THEMES.green, ice: false, anim: [],
   arenaR: 9, groundFn: null, forceFn: null,
 };
@@ -29,7 +34,7 @@ function clearWorld() {
   W.flames.forEach(f => W.root.remove(f.mesh)); W.flames = [];
   W.bolts.forEach(b => W.root.remove(b.mesh)); W.bolts = [];
   W.rings.forEach(r => W.root.remove(r.mesh)); W.rings = [];
-  W.tiers = []; W.ladders = []; W.stairs = []; W.pits = []; W.rocks = []; W.gaps = []; W.pickups = []; W.anim = [];
+  W.tiers = []; W.ladders = []; W.stairs = []; W.pits = []; W.rocks = []; W.gaps = []; W.pickups = []; W.spikes = []; W.anim = [];
   W.groundFn = null; W.forceFn = null; W.root.rotation.set(0, 0, 0); W.root.position.set(0, 0, 0);
   PT.clear();
 }
@@ -47,10 +52,13 @@ function groundAt(x, z) {
   if (W.groundFn) return W.groundFn(x, z);
   if (x < -W.hw || x > W.hw) return VOID;
   for (const s of W.stairs) {
-    if (x >= s.x0 && x <= s.x1 && z >= s.zw && z <= s.zw + SD) {
-      const t = (s.zw + SD - z) / SD; const k = Math.min(NSTEP - 1, Math.floor(t * NSTEP));
-      return W.tiers[s.i].y + (k + 1) * TH / NSTEP;
+    if (!inStair(s, x, z)) continue;
+    if (s.side) {
+      const u = s.side > 0 ? (x - s.x0) / (s.x1 - s.x0) : (s.x1 - x) / (s.x1 - s.x0);
+      return W.tiers[s.i].y + (Math.min(NSS - 1, Math.floor(u * NSS)) + 1) * TH / NSS;
     }
+    const t = (s.zw + SD - z) / SD; const k = Math.min(NSTEP - 1, Math.floor(t * NSTEP));
+    return W.tiers[s.i].y + (k + 1) * TH / NSTEP;
   }
   const i = tierAtZ(z);
   if (i < 0) return VOID;
@@ -62,7 +70,9 @@ function groundAt(x, z) {
   }
   return tr.y;
 }
-function onStairs(x, z) { for (const s of W.stairs) if (x >= s.x0 && x <= s.x1 && z >= s.zw && z <= s.zw + SD) return s; return null; }
+function inStair(s, x, z) { return x >= s.x0 && x <= s.x1 && z >= s.zw && z <= s.zw + (s.side ? SW : SD); }
+function onStairs(x, z) { for (const s of W.stairs) if (inStair(s, x, z)) return s; return null; }
+function onSpikes(x, z, pad = 0) { const i = tierAtZ(z); for (const s of W.spikes) if (s.i === i && x > s.x0 + pad && x < s.x1 - pad) return s; return null; }
 
 /* ---------- level generation ---------- */
 function buildLevel(P) {
@@ -78,16 +88,34 @@ function buildLevel(P) {
     W.tiers.push({ i, y: i * TH, z0: -i * TD, z1: -i * TD - d, dir: (i % 2 ? -1 : 1) * (W.T % 2 ? -1 : 1), conv: 0 });
   }
   if (P.conveyor) W.tiers.forEach((t, i) => { if (i > 0 && i < W.T && i % 2 === 1) t.conv = t.dir * 1.6; });
-  // risers: ladders + stairs (always at least one working route)
+  // risers: one guaranteed route on alternating sides (zig-zag climb), plus extras
   for (let i = 0; i < W.T; i++) {
     const zw = W.tiers[i].z1;
-    const used = [];
-    const freeX = (minGap) => { for (let k = 0; k < 40; k++) { const x = rand(-hw + 1.3, hw - 1.3) * 0 + (rnd() * 2 - 1) * (hw - 1.4); if (used.every(u => Math.abs(u - x) > minGap)) return x; } return null; };
-    const hasStairs = rnd() < (P.stairs || 0);
-    if (hasStairs) { const x = freeX(3); if (x !== null) { const x0 = clamp(x - 1, -hw, hw - 2), s = { i, x0, x1: x0 + 2, zw }; W.stairs.push(s); used.push(x0 + 1); } }
-    const nl = (P.ladders || 2) - (hasStairs ? 1 : 0);
-    for (let k = 0; k < Math.max(1, nl); k++) { const x = freeX(2.2); if (x !== null) { W.ladders.push({ i, x, broken: false }); used.push(x); } }
-    if (P.broken && rnd() < P.broken) { const x = freeX(2); if (x !== null) { W.ladders.push({ i, x, broken: true }); used.push(x); } }
+    const used = [];  // [x0, x1] spans taken on this riser
+    const free = (a, b, gap) => a >= -hw + .3 && b <= hw - .3 && used.every(([u0, u1]) => b + gap < u0 || a - gap > u1);
+    const side = (i % 2 ? 1 : -1) * (i > 0 && rnd() < .15 ? -1 : 1);   // which half the main route sits on
+    const half = () => side * (hw * .3 + rnd() * (hw * .7 - 1.2));
+    const r = rnd();
+    let routes = P.ladders || 2;
+    if (r < (P.stairs || 0) * .55) {                        // front stairs
+      const x0 = clamp(half() - 1, -hw + .3, hw - 2.3); W.stairs.push({ i, x0, x1: x0 + 2, zw, side: 0 }); used.push([x0, x0 + 2]); routes--;
+    } else if (r < (P.stairs || 0) * .55 + (P.sideStairs ?? .45)) {  // side stairs climbing along the riser
+      const up = rnd() < .5 ? 1 : -1, len = Math.min(SL, hw - .8);
+      const lo = side > 0 ? .3 : -hw + .3, hi = side > 0 ? hw - .3 - len : -.3 - len;
+      const x0 = lo + rnd() * Math.max(0, hi - lo);
+      const s2 = { i, x0, x1: x0 + len, zw, side: up };
+      W.stairs.push(s2); used.push([s2.x0, s2.x1]); routes--;
+    } else {
+      const x = half(); W.ladders.push({ i, x, broken: false }); used.push([x - .5, x + .5]); routes--;
+    }
+    for (let k = 0; k < Math.max(0, routes); k++) for (let t = 0; t < 30; t++) {
+      const x = rnd() < .75 ? side * (.6 + rnd() * (hw - 1.8)) : (rnd() * 2 - 1) * (hw - 1.2);   // mostly on the same side: keeps the zig-zag
+      if (free(x - .5, x + .5, 1.6)) { W.ladders.push({ i, x, broken: false }); used.push([x - .5, x + .5]); break; }
+    }
+    if (P.broken && rnd() < P.broken) for (let t = 0; t < 30; t++) {
+      const x = (rnd() * 2 - 1) * (hw - 1.2);
+      if (free(x - .5, x + .5, 1.2)) { W.ladders.push({ i, x, broken: true }); used.push([x - .5, x + .5]); break; }
+    }
     W.tiers[i].used = used;
   }
   // gaps with crumbling bridges
@@ -101,6 +129,20 @@ function buildLevel(P) {
     if (clash) continue;
     W.gaps.push({ i, x0, x1: x0 + w, zc, state: 'solid', t: 0 });
   }
+  // spike pits: strips across the full tier depth — jump them
+  const nsp = P.spikes ?? 0;
+  for (let k = 0; k < nsp; k++) {
+    for (let tries = 0; tries < 120; tries++) {
+      const i = 1 + Math.floor(rnd() * (W.T - 1)), w = 1.0 + rnd() * .45;
+      const x0 = (rnd() * 2 - 1) * (hw - 2.2) - w / 2, x1 = x0 + w;
+      const near = (x, m) => x > x0 - m && x < x1 + m;
+      if (W.spikes.some(s => s.i === i && (s.x1 + 2.5 > x0 && s.x0 - 2.5 < x1))) continue;
+      if (W.ladders.some(l => !l.broken && (l.i === i || l.i === i - 1) && near(l.x, .85))) continue;
+      if (W.stairs.some(s => (s.i === i || s.i === i - 1) && s.x1 + .7 > x0 && s.x0 - .7 < x1)) continue;
+      if (W.gaps.some(g => g.i === i && g.x1 + 1.5 > x0 && g.x0 - 1.5 < x1)) continue;
+      W.spikes.push({ i, x0, x1 }); break;
+    }
+  }
   // fire pits
   for (let k = 0; k < (P.pits || 0); k++) {
     for (let tries = 0; tries < 30; tries++) {
@@ -110,6 +152,7 @@ function buildLevel(P) {
       if (W.ladders.some(l => (l.i === i || l.i === i - 1) && Math.abs(l.x - x) < 1.8)) continue;
       if (W.stairs.some(s => (s.i === i || s.i === i - 1) && x > s.x0 - 1.2 && x < s.x1 + 1.2)) continue;
       if (W.gaps.some(g => g.i === i && x > g.x0 - 1.5 && x < g.x1 + 1.5)) continue;
+      if (W.spikes.some(sp => sp.i === i && x > sp.x0 - 1.3 && x < sp.x1 + 1.3)) continue;
       if (W.pits.some(p => dist2(p.x, p.z, x, z) < 9)) continue;
       W.pits.push({ i, x, z, r: .72 }); break;
     }
@@ -122,6 +165,7 @@ function buildLevel(P) {
       if (W.ladders.some(l => (l.i === i || l.i === i - 1) && Math.abs(l.x - x) < 1.8)) continue;
       if (W.stairs.some(s => (s.i === i || s.i === i - 1) && x > s.x0 - 1.4 && x < s.x1 + 1.4)) continue;
       if (W.pits.some(p => dist2(p.x, p.z, x, z) < 6) || W.gaps.some(g => g.i === i && x > g.x0 - 1.5 && x < g.x1 + 1.5)) continue;
+      if (W.spikes.some(sp => sp.i === i && x > sp.x0 - 1.2 && x < sp.x1 + 1.2)) continue;
       W.rocks.push({ i, x, z, r: .55 }); break;
     }
   }
@@ -129,7 +173,7 @@ function buildLevel(P) {
   for (let k = 0; k < (P.weapons || 1); k++) {
     const i = Math.min(W.T - 1, 1 + Math.floor(rnd() * (W.T - 1)) + (k ? 1 : 0)), tr = W.tiers[i];
     let x = (rnd() * 2 - 1) * (hw - 2), z = (tr.z0 + tr.z1) / 2;
-    for (let t = 0; t < 10 && W.pits.some(p => dist2(p.x, p.z, x, z) < 4); t++) x = (rnd() * 2 - 1) * (hw - 2);
+    for (let t = 0; t < 20 && (W.pits.some(p => dist2(p.x, p.z, x, z) < 4) || onSpikes(x, z, -.8)); t++) x = (rnd() * 2 - 1) * (hw - 2);
     const m = makePickup(); m.position.set(x, tr.y + 1, z); W.geo.add(m);
     W.pickups.push({ x, y: tr.y, z, mesh: m, taken: false });
   }
@@ -137,7 +181,7 @@ function buildLevel(P) {
 }
 
 function buildHillMeshes(P) {
-  const th = W.theme, hw = W.hw, BASE = 3;
+  const th = W.theme, hw = W.hw, BASE = 3, dp = th.day;
   const faceM = faceMat(th.face), edgeM = lineMat(th.line), gridM = lineMat(th.grid), dimM = lineMat(th.line, .35);
   W.tiers.forEach((tr, i) => {
     const d = tr.z0 - tr.z1, h = tr.y + BASE;
@@ -145,32 +189,33 @@ function buildHillMeshes(P) {
     const gs = W.gaps.filter(g => g.i === i).sort((a, b) => a.x0 - b.x0);
     const segs = []; let x = -hw; gs.forEach(g => { segs.push([x, g.x0]); x = g.x1; }); segs.push([x, hw]);
     segs.forEach(([a, b]) => {
-      const box = vec(new THREE.BoxGeometry(b - a, h, d), faceM, edgeM, 10);
+      const box = DAY ? vec(new THREE.BoxGeometry(b - a, h, d), ILL.box(i), lineMat(dp.edge, .55), 10) : vec(new THREE.BoxGeometry(b - a, h, d), faceM, edgeM, 10);
       box.position.set((a + b) / 2, tr.y - h / 2, (tr.z0 + tr.z1) / 2); W.geo.add(box);
       // floor grid
       const gp = [];
       for (let gx = Math.ceil(a / 2) * 2; gx <= b - .01; gx += 2) gp.push(gx, tr.y + .01, tr.z0, gx, tr.y + .01, tr.z1);
       for (let gz = tr.z0 - 2; gz > tr.z1; gz -= 2) gp.push(a, tr.y + .01, gz, b, tr.y + .01, gz);
-      W.geo.add(lines(gp, lineMat(th.line, .16)));
+      W.geo.add(lines(gp, DAY ? lineMat(dp.grid, .55) : lineMat(th.line, .16)));
       // riser scanlines (front face of this tier, above the tier below)
       if (i > 0) {
         const rp = []; const y0 = W.tiers[i - 1].y;
-        rp.push(a, (y0 + tr.y) / 2, tr.z0 + .01, b, (y0 + tr.y) / 2, tr.z0 + .01);
-        W.geo.add(lines(rp, dimM));
+        if (DAY) { let row = 0; for (let yy = y0 + .3; yy < tr.y - .05; yy += .3, row++) { rp.push(a, yy, tr.z0 + .01, b, yy, tr.z0 + .01); for (let xx = a + (row % 2) * .35; xx < b; xx += .7) rp.push(xx, yy - .3, tr.z0 + .01, xx, yy, tr.z0 + .01); } }
+        else rp.push(a, (y0 + tr.y) / 2, tr.z0 + .01, b, (y0 + tr.y) / 2, tr.z0 + .01);
+        W.geo.add(lines(rp, DAY ? lineMat(ILL.mortar(i), .5) : dimM));
       }
     });
     // side rails
     if (i < W.T) {
       const rp = [];
       [-1, 1].forEach(s => { const xx = s * (hw - .05); rp.push(xx, tr.y + .35, tr.z0, xx, tr.y + .35, tr.z1); for (let zz = tr.z0; zz >= tr.z1; zz -= 1.05) rp.push(xx, tr.y, zz, xx, tr.y + .35, zz); });
-      W.geo.add(lines(rp, edgeM));
+      W.geo.add(lines(rp, DAY ? lineMat(0x2a2a2a) : edgeM));
       // end-zone chevrons (where balls get funneled off the front)
       const cx = tr.dir > 0 ? hw - .7 : -hw + .7, cp = [];
       for (let zz = tr.z1 + 1; zz < tr.z0 - .4; zz += .9) cp.push(cx - .35, tr.y + .02, zz - .3, cx, tr.y + .02, zz, cx, tr.y + .02, zz, cx + .35, tr.y + .02, zz - .3);
-      W.geo.add(lines(cp, lineMat(th.stair, .6)));
+      if (!DAY) W.geo.add(lines(cp, lineMat(th.stair, .6)));
       // roll-direction arrows
       const ap = []; for (let k = -2; k <= 2; k++) { const ax = k * 2.2, az = (tr.z0 + tr.z1) / 2 + .4, s = tr.dir; ap.push(ax - .25 * s, tr.y + .02, az - .25, ax + .25 * s, tr.y + .02, az, ax + .25 * s, tr.y + .02, az, ax - .25 * s, tr.y + .02, az + .25); }
-      W.geo.add(lines(ap, lineMat(th.line, .22)));
+      if (!DAY) W.geo.add(lines(ap, lineMat(th.line, .22)));
     }
     if (tr.conv) {
       const cg = new THREE.Group(); const cp = [];
@@ -187,22 +232,38 @@ function buildHillMeshes(P) {
     if (l.broken) p.push(l.x + .38, y0, z, l.x + .38, y0 + 1, z, l.x + .38, y0 + 1.45, z, l.x + .5, y1 + .2, z);
     else p.push(l.x + .38, y0, z, l.x + .38, y1 + .5, z);
     for (let yy = y0 + .3; yy < y1; yy += .34) { if (l.broken && yy > y0 + .9 && yy < y1 - .5) continue; p.push(l.x - .38, yy, z, l.x + .38, yy, z); }
+    if (DAY) { W.geo.add(ILL.ladder(l, y0, y1, z)); return; }
     const m = lines(p, col); W.geo.add(m);
     if (l.broken) W.anim.push((dt, t) => { m.visible = Math.sin(t * 13 + l.x) > -.6; });
   });
   // stairs
   W.stairs.forEach(s => {
     const y0 = W.tiers[s.i].y;
+    if (s.side) {   // side stairs: run along the riser
+      const sw = (s.x1 - s.x0) / NSS;
+      for (let k = 0; k < NSS; k++) {
+        const hgt = (k + 1) * TH / NSS, xa = s.side > 0 ? s.x0 + k * sw : s.x1 - (k + 1) * sw;
+        const b = vec(new THREE.BoxGeometry(sw, hgt, SW), DAY ? ILL.stairMats() : faceMat(th.face), DAY ? lineMat(dp.edge, .6) : lineMat(th.stair, .8), 10);
+        b.position.set(xa + sw / 2, y0 + hgt / 2, s.zw + SW / 2); W.geo.add(b);
+      }
+      // low-end hand rail post + rail along the open edge
+      const rp = [], zr = s.zw + SW - .06;
+      for (let k = 0; k <= NSS; k++) { const xx = s.side > 0 ? s.x0 + k * sw : s.x1 - k * sw, yy = y0 + Math.min(k + 1, NSS) * TH / NSS; rp.push(xx, yy, zr, xx, yy + .55, zr); }
+      const xs = s.side > 0 ? s.x0 : s.x1, xe = s.side > 0 ? s.x1 : s.x0;
+      rp.push(xs, y0 + TH / NSS + .55, zr, xe, y0 + TH + .55, zr);
+      W.geo.add(lines(rp, DAY ? lineMat(0x2a2a2a, .9) : lineMat(th.stair, .9)));
+      return;
+    }
     for (let k = 0; k < NSTEP; k++) {
       const hgt = (k + 1) * TH / NSTEP, z1 = s.zw + SD - (k + 1) * SD / NSTEP, z0 = z1 + SD / NSTEP;
-      const b = vec(new THREE.BoxGeometry(s.x1 - s.x0, hgt, z0 - s.zw), faceMat(th.face), lineMat(th.stair, .8), 10);
+      const b = vec(new THREE.BoxGeometry(s.x1 - s.x0, hgt, z0 - s.zw), DAY ? ILL.stairMats() : faceMat(th.face), DAY ? lineMat(dp.edge, .6) : lineMat(th.stair, .8), 10);
       b.position.set((s.x0 + s.x1) / 2, y0 + hgt / 2, (s.zw + z0) / 2); W.geo.add(b);
     }
   });
   // gaps + bridges
   W.gaps.forEach(g => {
     const y = W.tiers[g.i].y;
-    const br = vec(new THREE.BoxGeometry(g.x1 - g.x0 + .3, .14, 1.5), faceMat(0x5a4208), lineMat(0xffd23d), 10);
+    const br = vec(new THREE.BoxGeometry(g.x1 - g.x0 + .3, .14, 1.5), faceMat(DAY ? 0x8a5a2a : 0x5a4208), lineMat(DAY ? 0x3a2410 : 0xffd23d), 10);
     br.position.set((g.x0 + g.x1) / 2, y - .07, g.zc); W.geo.add(br);
     const cracks = lines([g.x0 + .4, y + .01, g.zc - .6, g.x0 + .7, y + .01, g.zc, g.x0 + .7, y + .01, g.zc, g.x0 + .5, y + .01, g.zc + .6, g.x1 - .4, y + .01, g.zc - .5, g.x1 - .6, y + .01, g.zc + .4], 0xffd23d, .6);
     br.add(cracks); cracks.position.set(-(g.x0 + g.x1) / 2, -y + .07, -g.zc);
@@ -217,23 +278,58 @@ function buildHillMeshes(P) {
     W.geo.add(lines(grill, 0xff4a1a, .7));
     p.y = y;
   });
+  // spike pits
+  buildSpikes(th);
   // rocks
-  W.rocks.forEach(r => { const m = vec(new THREE.DodecahedronGeometry(r.r, 0).scale(1, .8, 1), faceMat(th.face), lineMat(th.line), 10); m.position.set(r.x, W.tiers[r.i].y + r.r * .6, r.z); m.rotation.y = r.x; W.geo.add(m); });
+  W.rocks.forEach(r => { const m = vec(new THREE.DodecahedronGeometry(r.r, 0).scale(1, .8, 1), DAY ? faceMat(0x8a8a86) : faceMat(th.face), DAY ? lineMat(0x3a3a3a, .6) : lineMat(th.line), 10); m.position.set(r.x, W.tiers[r.i].y + r.r * .6, r.z); m.rotation.y = r.x; W.geo.add(m); });
   // summit dressing: gantry arch behind the robot
   const st = W.tiers[W.T], ap = [], zb = st.z1 + .3, yb = st.y;
   [-1, 1].forEach(s => { const x = s * (hw - .6); ap.push(x, yb, zb, x, yb + 7, zb, x, yb + 7, zb, x * .55, yb + 8.4, zb, x, yb, zb, x * .8, yb + 3, zb, x * .8, yb + 3, zb, x, yb + 5, zb); });
   ap.push(-hw * .55, yb + 8.4, zb, hw * .55, yb + 8.4, zb);
-  W.geo.add(lines(ap, lineMat(th.line, .8)));
+  if (DAY) ILL.castle(W, hw, st, zb, yb); else W.geo.add(lines(ap, lineMat(th.line, .8)));
   // UGH sign
   const signC = document.createElement('canvas'); signC.width = 512; signC.height = 96; const sc = signC.getContext('2d');
   sc.font = '900 italic 74px Futura, Avenir Next, sans-serif'; sc.textAlign = 'center'; sc.textBaseline = 'middle'; sc.lineWidth = 3;
   sc.strokeStyle = '#ff3d5a'; sc.shadowColor = '#ff3d5a'; sc.shadowBlur = 10; sc.strokeText('ROBO·HOLD', 256, 50);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(signC), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  sign.position.set(0, yb + 7.4, zb + .05); W.geo.add(sign);
+  sign.position.set(0, yb + 7.4, zb + .05); if (!DAY) W.geo.add(sign);
   // ball pile next to robot
   const pile = new THREE.Group(); let n = 0;
   for (let row = 0; row < 3; row++) for (let k = 0; k < 3 - row; k++) { const b = makeBallMesh('normal', .45); b.position.set((k - (2 - row) / 2) * .92, .45 + row * .78, 0); pile.add(b); n++; }
   pile.position.set(-hw + 2.2, yb, st.z1 + 1.6); W.geo.add(pile); W.pile = pile;
+  if (DAY) ILL.decorate(W);
+}
+
+const _sm = new THREE.Matrix4(), _sq = new THREE.Quaternion(), _sv = new THREE.Vector3(), _ss = new THREE.Vector3();
+function buildSpikes(th) {
+  if (!W.spikes.length) return;
+  const pos = [];
+  W.spikes.forEach(sp => {
+    const tr = W.tiers[sp.i], y = tr.y, w = sp.x1 - sp.x0, d = tr.z0 - tr.z1, zc = (tr.z0 + tr.z1) / 2;
+    sp.y = y;
+    // dark pit floor + raised lip
+    const pit = new THREE.Mesh(new THREE.PlaneGeometry(w, d - .04), new THREE.MeshBasicMaterial({ color: DAY ? 0x1c1410 : 0x0a0206, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    pit.rotation.x = -Math.PI / 2; pit.position.set((sp.x0 + sp.x1) / 2, y + .012, zc); W.geo.add(pit);
+    const lip = DAY ? lineMat(0x2a2a2a, .9) : lineMat(0xff3d5a);
+    W.geo.add(lines([sp.x0, y + .03, tr.z0, sp.x0, y + .03, tr.z1, sp.x1, y + .03, tr.z0, sp.x1, y + .03, tr.z1], lip));
+    // warning stripes on the riser below (so you can see it coming from the front)
+    if (!DAY) W.geo.add(lines([sp.x0, y + .05, tr.z0 - .02, sp.x1, y + .05, tr.z0 - .02], 0xff3d5a));
+    const cols = Math.max(2, Math.round(w / .36)), rows = Math.round(d / .38);
+    for (let a = 0; a < cols; a++) for (let b = 0; b < rows; b++) {
+      const x = sp.x0 + (a + .5) * w / cols + (b % 2 ? .08 : -.08), z = tr.z0 - (b + .5) * d / rows;
+      pos.push(x, y, z, .7 + ((a * 7 + b * 3) % 5) * .08);
+    }
+  });
+  const n = pos.length / 4;
+  const geo = new THREE.ConeGeometry(.12, .5, 5); geo.translate(0, .25, 0);
+  const mat = DAY ? new THREE.MeshLambertMaterial({ color: 0xb8bec8 }) : new THREE.MeshLambertMaterial({ color: 0x6a6a7a, emissive: 0x501018 });
+  const im = new THREE.InstancedMesh(geo, mat, n);
+  for (let k = 0; k < n; k++) { _sv.set(pos[k * 4], pos[k * 4 + 1], pos[k * 4 + 2]); _ss.set(1, pos[k * 4 + 3], 1); _sm.compose(_sv, _sq, _ss); im.setMatrixAt(k, _sm); }
+  im.instanceMatrix.needsUpdate = true; W.geo.add(im);
+  if (!DAY) { // glinting tips
+    const tp = []; for (let k = 0; k < n; k++) tp.push(pos[k * 4], pos[k * 4 + 1] + .5 * pos[k * 4 + 3], pos[k * 4 + 2]);
+    W.geo.add(new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)), new THREE.PointsMaterial({ color: 0xff8aa0, size: 3, sizeAttenuation: false })));
+  }
 }
 
 /* ---------- balls ---------- */
@@ -254,7 +350,7 @@ function ballForce(b) {
   if (W.forceFn) return W.forceFn(b);
   let ax = 0, az = 0;
   const s = onStairs(b.x, b.z);
-  if (s) { az += 10; return [ax - b.vx * 1.2, az]; }
+  if (s) { if (s.side) return [-s.side * 9 - b.vx * .3, 1.2 - b.vz * 1.2]; az += 10; return [ax - b.vx * 1.2, az]; }
   const i = tierAtZ(b.z); if (i < 0 || i > W.T) return [0, 0];
   const tr = W.tiers[i];
   const acc = W.ice ? 6.5 : 5.2;

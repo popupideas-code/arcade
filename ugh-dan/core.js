@@ -10,27 +10,34 @@ const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 function seeded(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 /* ---------- save ---------- */
-const SAVE = Object.assign({ name: '', maxStage: 0, best: 0, sound: true, music: true, quality: 'high' },
+const SAVE = Object.assign({ name: '', maxStage: 0, best: 0, sound: true, music: true, quality: 'high', style: 'day' },
   (() => { try { return JSON.parse(localStorage.getItem('ughdan') || '{}'); } catch (e) { return {}; } })());
 function save() { try { localStorage.setItem('ughdan', JSON.stringify(SAVE)); } catch (e) {} }
+const DAY = SAVE.style !== 'neon';   // illustrated daylight look (default) vs neon vector look
+document.documentElement.classList.toggle('day', DAY);
 
 /* ---------- renderer ---------- */
 const R = {};
 (function initRenderer() {
   const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  r.setClearColor(0x000000, 1);
-  r.outputEncoding = THREE.sRGBEncoding;
+  r.setClearColor(DAY ? 0x8c97a0 : 0x000000, 1);
+  r.outputEncoding = DAY ? THREE.LinearEncoding : THREE.sRGBEncoding;
   $('app').prepend(r.domElement);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x000000, 0.012);
-  const cam = new THREE.PerspectiveCamera(48, 1, 0.1, 600);
-  scene.add(new THREE.HemisphereLight(0x8fb8ff, 0x100810, 0.55));
-  const key = new THREE.DirectionalLight(0xffffff, 0.75); key.position.set(4, 10, 8); scene.add(key);
+  scene.fog = new THREE.FogExp2(DAY ? 0x8c97a0 : 0x000000, DAY ? 0.0075 : 0.012);
+  const cam = new THREE.PerspectiveCamera(DAY ? 40 : 48, 1, 0.1, 600);
+  if (DAY) {
+    scene.add(new THREE.HemisphereLight(0xfff4e0, 0x6a5a4a, 0.62));
+    var key = new THREE.DirectionalLight(0xfff0d8, 0.62); key.position.set(-7, 12, 6); scene.add(key);
+  } else {
+    scene.add(new THREE.HemisphereLight(0x8fb8ff, 0x100810, 0.55));
+    var key = new THREE.DirectionalLight(0xffffff, 0.75); key.position.set(4, 10, 8); scene.add(key);
+  }
   const composer = new THREE.EffectComposer(r);
   composer.addPass(new THREE.RenderPass(scene, cam));
   const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.4, 0.45);
   composer.addPass(bloom);
-  Object.assign(R, { r, scene, cam, composer, bloom, key, w: 1, h: 1, shake: 0, shakeT: 0 });
+  Object.assign(R, { draw: () => DAY ? r.render(scene, cam) : composer.render(), r, scene, cam, composer, bloom, key, w: 1, h: 1, shake: 0, shakeT: 0 });
   R.resize = () => {
     const w = innerWidth, h = innerHeight;
     const hi = SAVE.quality === 'high';
@@ -38,7 +45,7 @@ const R = {};
     r.setPixelRatio(pr); r.setSize(w, h);
     composer.setPixelRatio(pr); composer.setSize(w, h);
     bloom.setSize(Math.round(w * pr * (hi ? .5 : .35)), Math.round(h * pr * (hi ? .5 : .35)));
-    bloom.enabled = true;
+    bloom.enabled = !DAY;
     cam.aspect = w / h; cam.updateProjectionMatrix();
     R.w = w; R.h = h;
   };
@@ -98,8 +105,8 @@ const PT = (function () {
   const mat = new THREE.ShaderMaterial({
     uniforms: { scale: { value: 400 } },
     vertexShader: 'attribute float size;attribute vec3 color;varying vec3 vC;uniform float scale;void main(){vC=color;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=size*scale/-mv.z;gl_Position=projectionMatrix*mv;}',
-    fragmentShader: 'varying vec3 vC;void main(){vec2 p=gl_PointCoord-.5;float d=length(p);float a=smoothstep(.5,0.,d);a=a*a;gl_FragColor=vec4(vC*a*1.6,1.);}',
-    blending: THREE.AdditiveBlending, depthWrite: false, transparent: true
+    fragmentShader: DAY ? 'varying vec3 vC;void main(){vec2 p=gl_PointCoord-.5;float d=length(p);float a=smoothstep(.5,.2,d);if(a<.02)discard;gl_FragColor=vec4(vC*1.1,a);}' : 'varying vec3 vC;void main(){vec2 p=gl_PointCoord-.5;float d=length(p);float a=smoothstep(.5,0.,d);a=a*a;gl_FragColor=vec4(vC*a*1.6,1.);}',
+    blending: DAY ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false, transparent: true
   });
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false;
   let head = 0;
@@ -309,6 +316,7 @@ const BG = (function () {
     halo.material.uniforms.c.value.set(th.sunB);
     mtnMat.color.set(th.mtn); mtnMat2.color.set(th.mtn); gridMat.color.set(th.abyss);
     R.scene.fog.color.set(th.fog || 0x000000);
+    if (DAY) { const d = th.day || DAY_PAL.green; R.scene.fog.color.set(d.sky); R.r.setClearColor(d.sky, 1); }
   }
   function update(dt, cam, sunAt) {
     t += dt; sunMat.uniforms.t.value = t;
@@ -321,6 +329,6 @@ const BG = (function () {
     grid.position.x = -cam.position.x % 8; grid.position.z = -cam.position.z % 8 + (t * 4) % 8;
     mtn.position.y = sunAt.mtnY || 0; mtn2.position.y = (sunAt.mtnY || 0) - 4;
   }
-  R.scene.add(grp);
+  R.scene.add(grp); if (DAY) grp.visible = false;
   return { grp, theme, update };
 })();
