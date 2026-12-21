@@ -9,3 +9,7 @@
   Cache-Control: no-cache
 /wizard-wheels/index.html
   Cache-Control: no-cache
+/whittle/index.html
+  Cache-Control: no-cache
+/whittle/words.js
+  Cache-Control: no-cache

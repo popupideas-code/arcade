@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Whittle</title>
+<meta name="claude:search" content="Whittle is a six-stage five-letter word guessing game in the style of Wordle. Each win moves you to a new word with one less chance but more clue letters, until the last stage gives one chance. Wins score points and a hint halves the score. Green squares mark correct letters, yellow circles close ones, with a daily run shared by everyone, free play, a second life, stats and a red pencil that gets shorter with each guess and an on-screen keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#17191d);--ink:light-dark(#1b1d22,#f4f3ef);--soft:light-dark(#e4e3de,#3a3e46);--line:light-dark(#8d9099,#7b808b);--faint:light-dark(#d2d1cb,#363a42);
+--ok:#15803d;--close:#ffc526;--no:light-dark(#6c7079,#2b2e35);--dark:#1b1d22;--red:#d3321f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.35 "Barlow Condensed","Arial Narrow",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#app{min-height:100%;height:100%;max-width:560px;margin:auto;padding:8px 16px 12px;display:flex;flex-direction:column;gap:7px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main id="app">
+
+<style>
+header{gap:8px;display:flex;align-items:center;justify-content:space-between}
+h1{font-size:32px;line-height:1.05;font-weight:700;margin:0}
+header div{display:flex;gap:8px}
+header button{min-height:44px;min-width:44px;padding:0;border-radius:22px;background:var(--soft);font-weight:600;display:grid;place-items:center}
+header .seg{gap:0;background:var(--soft);border-radius:22px}
+header .seg button{padding:0 13px}header .seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#hint{min-height:40px;min-width:78px;padding:0 12px;border-radius:20px;background:var(--soft);font-weight:600;font-size:18px}
+#hint.arm{background:var(--red);color:#fff}#hint:disabled{opacity:.45;cursor:default}
+#pencil{height:30px;flex:none}#pencil svg{display:block;width:100%;height:30px;overflow:visible}
+#stat{display:flex;align-items:center;gap:8px;font-weight:600;font-size:20px}#stat span{flex:1 1 auto;white-space:nowrap}
+</style>
+<header><h1>Whittle</h1><div class="seg" role="group" aria-label="Game mode"><button id="mdaily">Daily</button><button id="mfree">Free</button></div>
+<div><button id="stats" aria-label="Stats"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2 11h4v8H2zM8 2h4v17H8zM14 7h4v12h-4z"/></svg></button><button id="rules" aria-label="Rules and sound">?</button></div></header>
+<div id="stat"><span id="stage"></span><span id="score"></span><span id="left"></span><button id="hint">Hint</button></div>
+<div id="pencil" aria-hidden="true"></div>
+
+<style>
+#wrap{flex:1 1 0;min-height:236px;container-type:size;display:grid;place-items:center}
+#board{--g:6px;--t:min(76px,(100cqw - 4*var(--g))/5,(100cqh - var(--n)*var(--g))/var(--n));display:grid;gap:var(--g)}
+.row{display:grid;grid-template-columns:repeat(5,var(--t));gap:var(--g)}
+.row.clue{padding-bottom:6px}
+.row span{height:var(--t);display:grid;place-items:center;border:2px solid var(--line);border-radius:6px;font-size:calc(var(--t)*.62);line-height:1;font-weight:700;text-transform:uppercase}
+.row.wait span{border-color:var(--faint)}
+.row .f{border-color:var(--ink)}
+.row .g{background:var(--ok);border-color:var(--ok);color:#fff}
+.row .y{background:var(--close);border-color:var(--close);color:var(--dark);border-radius:50%}
+.row .x{background:var(--no);border-color:var(--no);color:#fff}
+.clue span:not(.g,.y){border-style:dashed}
+.rev span{animation:rev .35s backwards;animation-delay:calc(var(--i)*.12s)}
+@keyframes rev{from{transform:rotateX(90deg);background:var(--bg);color:var(--ink)}}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#msg{flex:none;min-height:46px;line-height:1.25;display:grid;place-items:center;text-align:center;margin:0;text-wrap:balance}
+</style>
+<div id="wrap"><div id="board"></div></div>
+<p id="msg" role="status"></p>
+
+<style>
+#foot{flex:none;height:162px;display:grid;align-content:end}
+#keys{display:grid;gap:6px}
+#keys div{display:flex;gap:5px;justify-content:center}
+#keys button{flex:1 1 0;max-width:50px;height:50px;padding:0;border-radius:6px;background:var(--soft);font-size:22px;font-weight:600;text-transform:uppercase}
+#keys button.w{flex:1.6 1 0;max-width:80px;font-size:18px;text-transform:none}
+#keys button:active{transform:scale(.94)}
+#keys .g{background:var(--ok);color:#fff}
+#keys .y{background:var(--close);color:var(--dark);border-radius:27px}
+#keys .x{background:var(--no);color:light-dark(#fff,#9da2ac)}
+#done{align-self:center;text-align:center;display:grid;gap:10px;justify-items:center}
+#flour{width:210px;height:26px;fill:none;stroke:var(--red);stroke-width:4;stroke-linecap:round}
+#flour path{stroke-dasharray:1;animation:dr 1.1s ease-in-out backwards}@keyframes dr{from{stroke-dashoffset:1}}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}#fx i{position:absolute;border:4px solid;border-color:var(--c) var(--c) transparent transparent;border-radius:50%}
+#done p{margin:0;font-size:19px;line-height:1.25;text-wrap:balance}
+#done div{display:flex;gap:10px;justify-content:center}
+.go{min-height:50px;padding:0 22px;border-radius:26px;background:var(--ink);color:var(--bg);font-weight:700;font-size:21px}
+.alt{background:var(--soft);color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+<div id="foot"><div id="keys"></div>
+<div id="done" hidden><svg id="flour" viewBox="0 0 210 26" aria-hidden="true" hidden><path pathLength="1" d="M6 16C40 2 62 4 78 13S100 25 92 12 118 2 132 12 176 22 204 8"/></svg><p id="sum"></p><div><button class="go" id="next"></button><button class="go alt" id="copy">Copy result</button></div></div></div>
+</main><div id="fx" aria-hidden="true"></div>
+
+<style>
+dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(440px,calc(100vw - 32px));padding:22px}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 6px;font-size:30px;line-height:1.1}dialog p{margin:0 0 12px}
+dialog ol{list-style:none;margin:0 0 14px;padding:0}
+dialog li{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:1px solid var(--faint)}
+dialog li b{flex:1}
+dialog li i{width:22px;height:22px;border-radius:4px;border:2px dashed var(--line)}
+dialog .g{background:var(--ok);border:0}dialog .y{background:var(--close);border:0;border-radius:50%}
+dialog .go{width:100%}
+#snd{margin-bottom:10px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;margin:10px 0 18px}
+.nums b{display:block;font-size:32px;line-height:1.05}
+dialog h3{margin:0 0 8px;font-size:20px}
+.bar{display:grid;grid-template-columns:72px 1fr;white-space:nowrap;align-items:center;margin-bottom:5px}
+.bar i{display:block;background:var(--soft);border-radius:4px;padding:1px 8px;min-width:26px;font-style:normal;font-weight:600;text-align:right}
+.bar.on i{background:var(--ok);color:#fff}#board2{margin-bottom:16px}
+</style>
+<dialog id="how" aria-labelledby="ht"><h2 id="ht">How it works</h2>
+<p>Guess the five-letter word. A green square is the right letter in the right spot. A yellow circle is in the word but the wrong spot.</p>
+<p>Win and you get a new word with one less chance and a better clue.</p>
+<p>You start with 100 points. Each win adds 100 times the stage number, plus 50 for every chance left over. One hint per stage reveals a letter in its right spot and cuts your score in half.</p>
+<p>Miss a stage and you can buy one second life per run: a new word at the same stage for 75 points times the stage number.</p>
+<p>Daily gives everyone the same words, once a day. In Free, each run you clear in a row adds 0.25 to your points multiplier, up to double.</p>
+<ol id="plan"></ol><button class="go alt" id="snd"></button><button class="go" id="close">Play</button></dialog>
+<dialog id="sd" aria-labelledby="st"><h2 id="st">Your stats</h2><div class="nums" id="nums"></div><h3>Where your runs end</h3><div id="board2"></div><button class="go" id="close2">Back to game</button></dialog>
+
+<script src="words.js"></script>
+<script>
+{
+// The game's ladder: chances, letters shown in the wrong spot, letters shown in the right spot,
+// and the most common words allowed to fit the clue (keeps short stages fair).
+const STAGES=[
+  {tries:6,wrong:0,right:0,fit:Infinity},
+  {tries:5,wrong:2,right:0,fit:Infinity},
+  {tries:4,wrong:2,right:1,fit:Infinity},
+  {tries:3,wrong:2,right:1,fit:12},
+  {tries:2,wrong:1,right:2,fit:4},
+  {tries:1,wrong:1,right:2,fit:1},
+];
+const START=100,HINTS=1;          // starting points, hints allowed per stage
+const winPoints=(stage,left)=>100*(stage+1)+50*left;
+const lifeCost=stage=>75*(stage+1); // price of the one second life
+const multFor=streak=>1+Math.min(streak,4)*.25; // Free play only, so daily scores stay comparable
+const KEY='whittle-v2',$=i=>document.getElementById(i);
+const everyday=[...ANSWERS,...COMMON],usual=new Set(everyday),valid=new Set([...everyday,...RARE]);
+
+// All shuffling goes through rnd, so a daily run can swap in a generator seeded by the date.
+let rnd=Math.random;
+function seeded(text,fn){
+  let h=2166136261;for(const c of text)h=Math.imul(h^c.charCodeAt(0),16777619);
+  rnd=()=>{h=h+0x6D2B79F5|0;let x=Math.imul(h^h>>>15,1|h);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
+  try{return fn()}finally{rnd=Math.random}
+}
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`,num=n=>n.toLocaleString();
+const dayKey=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+const dayBefore=k=>{const[y,m,d]=k.split('-').map(Number);return dayKey(new Date(y,m-1,d-1))};
+const dayName=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+
+function score(guess,word){
+  const r=Array(5).fill('x'),pool=[...word];
+  for(let i=0;i<5;i++)if(guess[i]===word[i]){r[i]='g';pool[i]=''}
+  for(let i=0;i<5;i++)if(r[i]==='x'){const j=pool.indexOf(guess[i]);if(j>=0){r[i]='y';pool[j]=''}}
+  return r;
+}
+// A clue is five slots, each null or {c:letter,k:'g'|'y'}
+const fits=(w,clue)=>clue.every((t,i)=>!t||(t.k==='g'?w[i]===t.c:w[i]!==t.c&&w.includes(t.c)));
+function makeClue(word,st){
+  const at=shuffle([0,1,2,3,4]).filter((p,i,a)=>a.findIndex(q=>word[q]===word[p])===i);
+  if(at.length<st.wrong+st.right)return null;
+  const clue=Array(5).fill(null);
+  at.slice(0,st.right).forEach(p=>clue[p]={c:word[p],k:'g'});
+  for(const p of at.slice(st.right,st.right+st.wrong)){
+    const slot=shuffle([0,1,2,3,4]).find(q=>!clue[q]&&word[q]!==word[p]);
+    if(slot===undefined)return null;
+    clue[slot]={c:word[p],k:'y'};
+  }
+  return clue;
+}
+function deal(n,seen){
+  const st=STAGES[n],skip=new Set(seen);
+  for(let i=0;i<20000;i++){
+    const word=ANSWERS[rnd()*ANSWERS.length|0];
+    if(skip.has(word))continue;
+    const clue=makeClue(word,st);
+    if(clue&&(st.fit===Infinity||everyday.filter(w=>fits(w,clue)).length<=st.fit))return{word,clue};
+  }
+}
+// Everyone's words for one day. Slots 0-5 are the stages, 6-11 the second-life words.
+// Changing words.js or STAGES changes every daily run, so do that between days.
+const dailyCache={};
+function dailyDeal(date,slot){
+  const c=dailyCache[date]||=[];
+  while(c.length<=slot){const k=c.length;c.push(seeded(`whittle ${date} ${k}`,()=>deal(k%6,c.map(d=>d.word))))}
+  return structuredClone(c[slot]);
+}
+
+// D is everything saved: both runs, stats and settings. s is the run on screen.
+const blank=()=>({v:2,mode:'daily',sound:true,seen:[],runs:{},
+  stats:{ends:[0,0,0,0,0,0,0],n:0,sum:0,top:0,topDaily:0,hints:0,streak:0,bestStreak:0,days:0,bestDays:0,lastDay:''}});
+let D=blank(),s,note='',reveal=false,armed=false,timer;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
+function setStage(n,retry){
+  let d;
+  if(s.mode==='daily')d=dailyDeal(s.date,n+(retry?6:0));
+  else{d=deal(n,D.seen);D.seen=[...D.seen,d.word].slice(-300)}
+  Object.assign(s,{stage:n,word:d.word,clue:d.clue,guesses:[],cur:'',over:'',gain:0,hints:0,old:null});
+  note='';armed=false;save();draw();
+}
+function newRun(mode){
+  D.mode=mode;
+  s=D.runs[mode]={mode,date:dayKey(),score:START,mult:mode==='free'?multFor(D.stats.streak):1,used:0,life:false,ended:false,log:[]};
+  setStage(0);
+}
+function finish(){
+  const S=D.stats,clear=s.over==='win';
+  s.ended=true;S.ends[clear?6:s.stage]++;S.n++;S.sum+=s.score;S.hints+=s.used;
+  if(s.mode==='daily'){
+    s.record=s.score>S.topDaily;S.topDaily=Math.max(S.topDaily,s.score);
+    if(S.lastDay!==s.date){S.days=S.lastDay===dayBefore(s.date)?S.days+1:1;S.lastDay=s.date;S.bestDays=Math.max(S.bestDays,S.days)}
+  }else{
+    s.record=s.score>S.top;S.top=Math.max(S.top,s.score);
+    S.streak=clear?S.streak+1:0;S.bestStreak=Math.max(S.bestStreak,S.streak);
+  }
+}
+function show(mode){
+  D.mode=mode;s=D.runs[mode];note='';armed=false;
+  // A daily run left unfinished on an earlier day counts where it stopped.
+  if(mode==='daily'&&s&&s.date!==dayKey()){if(!s.ended&&(s.stage||s.guesses.length))finish();s=null}
+  s?(save(),draw()):newRun(mode);
+}
+
+/* ---------- sound: made in the browser, no files ---------- */
+let ac,noise;
+function audio(){
+  if(!D.sound)return null;
+  try{ac||=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch{return null}
+  if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(.45+.55*Math.sin(i/ac.sampleRate*230))}
+  return ac;
+}
+function scratch(at,len,freq,vol){
+  const a=audio();if(!a)return;
+  const n=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime+at;
+  n.buffer=noise;f.type='bandpass';f.frequency.setValueAtTime(freq,t);f.frequency.linearRampToValueAtTime(freq*1.35,t+len);f.Q.value=1.1;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.linearRampToValueAtTime(0,t+len);
+  n.connect(f).connect(g).connect(a.destination);n.start(t,Math.random()*.15,len);
+}
+function tone(at,freq,len,vol=.13){
+  const a=audio();if(!a)return;
+  const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+at;
+  o.type='triangle';o.frequency.value=freq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+len);
+}
+const play={
+  guess:()=>[0,1,2,3,4].forEach(i=>scratch(i*.12,.1,2600+i*180,.32)),
+  hint:()=>[0,1,2].forEach(i=>scratch(i*.1,.09,900,.45)),
+  win:()=>[523,659,784].forEach((f,i)=>tone(.7+i*.09,f,.35)),
+  lose:()=>[330,262].forEach((f,i)=>tone(.7+i*.18,f,.45)),
+  clear:()=>{[523,659,784,1047,1319,1568].forEach((f,i)=>tone(.7+i*.1,f,.7));scratch(1.1,.4,2400,.25);[523,784,1047].forEach(f=>tone(1.45,f,1.3,.09))},
+};
+// Pencil shavings fly off the tip.
+function shavings(count){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const b=$('pencil').getBoundingClientRect(),left=STAGES[s.stage].tries-s.guesses.length,x=b.left+90+(b.width-100)*left/6,y=b.top+15;
+  for(let i=0;i<count;i++){
+    const e=document.createElement('i'),z=9+Math.random()*13,dx=(Math.random()-.4)*Math.min(innerWidth,560),up=40+Math.random()*130;
+    e.style.cssText=`left:${x}px;top:${y}px;width:${z}px;height:${z}px;--c:${['#d3321f','#f0cd9a','#d3a368'][i%3]}`;
+    $('fx').append(e);
+    e.animate([{transform:'none',opacity:1},{transform:`translate(${dx*.5}px,${-up}px) rotate(${dx}deg)`,opacity:1,offset:.3,easing:'ease-in'},{transform:`translate(${dx}px,${innerHeight*.8}px) rotate(${dx*4}deg)`,opacity:0}],
+      {duration:1300+Math.random()*900,easing:'ease-out'}).onfinish=()=>e.remove();
+  }
+}
+
+function clueText(){
+  const pick=k=>s.clue.filter(t=>t?.k===k).map(t=>t.c.toUpperCase()).join(', ').replace(/, ([^,]*)$/,' and $1');
+  const is=x=>x.includes(' and ')?'are':'is',y=pick('y'),g=pick('g');
+  if(!y&&!g)return'Guess any five-letter word.';
+  return(g?`${g} ${is(g)} right. `:'')+(y?`${y} ${is(y)} in the wrong spot.`:'')+(s.stage===5?' Only one common word fits.':'');
+}
+// Drawn as one shape: eraser, metal band, six-sided painted body, scalloped wood, lead.
+function pencil(left){
+  const W=($('pencil').clientWidth||340)*34/30,b=36,e=b+10+(W-b-58)*left/6,p=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+  $('pencil').innerHTML=`<svg viewBox="0 0 ${W} 34" preserveAspectRatio="xMinYMid meet">`
+    +p('M18 3H8Q1 3 1 10V24Q1 31 8 31H18z','#f2a2a4')+p('M18 23H1V24Q1 31 8 31H18z','#d67c82')
+    +p('M17 2H37V32H17z','#c3c7ce')+p('M17 2H37V9H17z','#eceef1')+p('M17 24H37V32H17z','#8b909a')
+    +p('M21 2h2V32h-2zM26 2h2V32h-2zM31 2h2V32h-2z','#7a7f8955')
+    +p(`M${e-4} 3L${e+46} 17L${e-4} 31z`,'#f0cd9a')+p(`M${e-4} 22L${e+46} 17L${e-4} 31z`,'#d3a368')
+    +p(`M${e+31} 12.8L${e+46} 17L${e+31} 21.2Q${e+34} 17 ${e+31} 12.8z`,'#2b2d33')
+    +p(`M${b} 3H${e}Q${e+9} 7.5 ${e} 12H${b}z`,'#f0604c')+p(`M${b} 12H${e}Q${e+9} 17 ${e} 22H${b}z`,'#d3321f')+p(`M${b} 22H${e}Q${e+9} 26.5 ${e} 31H${b}z`,'#9c2011')
+    +'</svg>';
+}
+function draw(){
+  const st=STAGES[s.stage],left=st.tries-s.guesses.length,hasClue=s.clue.some(Boolean),names={g:'right spot',y:'wrong spot',x:'not in word'};
+  $('mdaily').setAttribute('aria-pressed',s.mode==='daily');$('mfree').setAttribute('aria-pressed',s.mode==='free');
+  $('stage').textContent=`Stage ${s.stage+1}/${STAGES.length}`;
+  $('score').textContent=num(s.score)+' pts'+(s.mult>1?` ×${s.mult}`:'');
+  $('left').textContent=left+' left';$('left').setAttribute('aria-label',plural(left,'chance')+' left');
+  $('hint').disabled=!!s.over||s.hints>=HINTS;$('hint').className=armed?'arm':'';$('hint').textContent=armed?'Use it?':s.hints>=HINTS?'Hint used':'Hint';
+  pencil(left);
+  const cell=(c,k,i)=>`<span class="${k}" style="--i:${i}">${c||''}</span>`;
+  const row=(cells,cls,label)=>`<div class="row ${cls}" role="img" aria-label="${label}">${cells.join('')}</div>`;
+  let h=hasClue?row(s.clue.map((t,i)=>cell(t?.c,t?.k||'',i)),'clue','Clue: '+clueText()):'';
+  for(let r=0;r<st.tries;r++){
+    const g=s.guesses[r];
+    if(g){const k=score(g,s.word);h+=row([...g].map((c,i)=>cell(c,k[i],i)),reveal&&r===s.guesses.length-1?'rev':'',[...g].map((c,i)=>c+' '+names[k[i]]).join(', '))}
+    else if(r===s.guesses.length&&!s.over)h+=row([0,1,2,3,4].map(i=>cell(s.cur[i],s.cur[i]?'f':'',i)),'now','Your guess: '+(s.cur||'empty'));
+    else h+=row([0,1,2,3,4].map(i=>cell('','',i)),'wait','Empty row');
+  }
+  $('board').style.setProperty('--n',st.tries+(hasClue?1:0)+.15);
+  $('board').innerHTML=h;
+  const rank={x:1,y:2,g:3},best={},mark=(c,k)=>{if(!best[c]||rank[k]>rank[best[c]])best[c]=k};
+  [...s.clue,s.old].forEach(t=>t&&mark(t.c,t.k));
+  s.guesses.forEach(g=>score(g,s.word).forEach((k,i)=>mark(g[i],k)));
+  document.querySelectorAll('#keys [data-k]').forEach(b=>{const k=best[b.dataset.k];if(b.dataset.k.length===1){b.className=k||'';b.setAttribute('aria-label',b.dataset.k+(k?', '+names[k]:''))}});
+  const W=s.word.toUpperCase();
+  $('msg').textContent=note||(s.over==='win'?`${W} is right.`:s.over==='lose'?`The word was ${W}.`:clueText());
+  clearTimeout(timer);
+  if(reveal&&s.over)timer=setTimeout(panel,950);else panel();
+  reveal=false;
+}
+// The panel that replaces the keyboard once a stage is over.
+function panel(){
+  $('keys').hidden=!!s.over;$('done').hidden=!s.over;
+  if(!s.over)return;
+  const nx=STAGES[s.stage+1],cost=Math.min(lifeCost(s.stage),s.score),clear=s.ended&&s.over==='win';
+  $('flour').toggleAttribute('hidden',!clear);
+  let text,go='',alt='Copy result';
+  if(!s.ended&&s.over==='win'){text=`+${num(s.gain)} points. Next: ${plural(nx.tries,'chance')}, ${nx.wrong+nx.right} clue letters.`;go=`Stage ${s.stage+2}`;alt=''}
+  else if(!s.ended){text=`Try stage ${s.stage+1} again with a new word? You only get one second life per run.`;go=`Second life: −${cost} pts`;alt='End run'}
+  else{
+    const top=s.mode==='daily'?D.stats.topDaily:D.stats.top;
+    text=`${clear?'All six cleared':`Out on stage ${s.stage+1}`} with ${num(s.score)} points.`+(s.record?' New best!':` Best: ${num(top)}.`);
+    if(s.mode==='daily'){const n=new Date(),m=Math.ceil((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/6e4);text+=` New words in ${m>=60?plural(Math.floor(m/60),'hour'):plural(m,'minute')}.`;go='Play free'}
+    else{if(clear)text+=` Next run pays ×${multFor(D.stats.streak)}.`;go='New run'}
+  }
+  $('sum').textContent=text;$('next').textContent=go;$('copy').hidden=!alt;$('copy').textContent=alt;
+}
+function nope(t){note=t;draw();document.querySelector('.now')?.classList.add('shake')}
+function hint(){
+  if(s.over||s.hints>=HINTS)return;
+  const found=i=>s.clue[i]?.k==='g'||s.guesses.some(g=>g[i]===s.word[i]),mix=()=>shuffle([0,1,2,3,4]);
+  const open=(s.mode==='daily'?seeded(`hint ${s.date} ${s.word}`,mix):mix()).filter(i=>!found(i));
+  if(!open.length)return nope('You already have every letter.');
+  const half=Math.floor(s.score/2);
+  if(!armed){armed=true;note=`Reveal one letter and drop from ${num(s.score)} to ${num(half)} points? Tap again to use it.`;return draw()}
+  // Prefer a letter the player hasn't seen, in a slot the clue isn't already using.
+  const seen=new Set(s.clue.filter(Boolean).map(t=>t.c));
+  const i=open.find(i=>!s.clue[i]&&!seen.has(s.word[i]))??open.find(i=>!s.clue[i])??open[0];
+  s.old=s.clue[i];
+  // Once a letter is placed, drop its yellow so it doesn't look like a second copy.
+  s.clue=s.clue.map(t=>t?.k==='y'&&t.c===s.word[i]?null:t);
+  s.clue[i]={c:s.word[i],k:'g'};s.hints++;s.used++;s.score=half;armed=false;note='';
+  play.hint();save();draw();
+}
+function press(k){
+  if(s.over)return;
+  note='';armed=false;
+  if(k==='del')s.cur=s.cur.slice(0,-1);
+  else if(k==='enter'){
+    if(s.cur.length<5)return nope('Five letters needed.');
+    if(!valid.has(s.cur))return nope('Not in the word list.');
+    if(s.guesses.includes(s.cur))return nope('You already tried that one.');
+    if(s.stage===5&&s.cur!==s.word&&!usual.has(s.cur)&&fits(s.cur,s.clue))return nope('That fits, but the answer is a more common word. No chance used.');
+    s.guesses.push(s.cur);reveal=true;play.guess();
+    const left=STAGES[s.stage].tries-s.guesses.length;
+    if(s.cur===s.word){s.over='win';s.gain=Math.round(winPoints(s.stage,left)*s.mult);s.score+=s.gain}
+    else if(!left)s.over='lose';
+    s.cur='';
+    if(s.over){
+      s.log.push(s.guesses.map(g=>score(g,s.word).join('')));
+      const clear=s.over==='win'&&s.stage===5;
+      if(clear||(s.over==='lose'&&s.life))finish();
+      play[clear?'clear':s.over]();
+      if(s.over==='win')setTimeout(shavings,700,clear?70:10);
+    }
+  }else if(s.cur.length<5)s.cur+=k;
+  save();draw();
+}
+$('keys').innerHTML=['qwertyuiop','asdfghjkl','>zxcvbnm<'].map(r=>'<div>'+[...r].map(c=>c==='>'?'<button class="w" data-k="enter">Enter</button>':c==='<'?'<button class="w" data-k="del" aria-label="Delete">Del</button>':`<button data-k="${c}">${c}</button>`).join('')+'</div>').join('');
+const tap=(id,fn)=>$(id).addEventListener('click',e=>{fn(e);if(e.detail)$(id).blur()});
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b){press(b.dataset.k);if(e.detail)b.blur()}});
+tap('hint',hint);
+tap('mdaily',()=>show('daily'));tap('mfree',()=>show('free'));
+tap('next',()=>{
+  if(s.ended)return s.mode==='daily'?show('free'):newRun('free');
+  if(s.over==='win')return setStage(s.stage+1);
+  s.score-=Math.min(lifeCost(s.stage),s.score);s.life=true;setStage(s.stage,true);
+});
+tap('copy',async()=>{
+  if(!s.ended){finish();save();return draw()}
+  const sq={g:'🟩',y:'🟡',x:'⬛'};
+  const t=`Whittle${s.mode==='daily'?` daily, ${dayName(s.date)}`:''}: ${s.over==='win'?'all 6 stages cleared':`out on stage ${s.stage+1} of 6`}, ${num(s.score)} points\n\n`+s.log.map(r=>r.map(g=>[...g].map(k=>sq[k]).join('')).join('\n')).join('\n\n');
+  try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent="Couldn't copy"}
+});
+addEventListener('keydown',e=>{
+  if($('how').open||$('sd').open||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Enter'){if(e.target.closest('button'))return;e.preventDefault();s.over?($('done').hidden||(s.over==='lose'&&!s.ended)||$('next').click()):press('enter')}
+  else if(e.key==='Backspace')press('del');
+  else if(/^[a-z]$/i.test(e.key))press(e.key.toLowerCase());
+});
+$('plan').innerHTML=STAGES.map(t=>`<li><b>${plural(t.tries,'chance')}</b>${'<i class="g"></i>'.repeat(t.right)+'<i class="y"></i>'.repeat(t.wrong)+'<i></i>'.repeat(5-t.right-t.wrong)}</li>`).join('');
+const sndLabel=()=>$('snd').textContent=D.sound?'Sound is on':'Sound is off';
+tap('rules',()=>{sndLabel();$('how').showModal();$('how').scrollTop=0});
+tap('snd',()=>{D.sound=!D.sound;save();sndLabel();if(D.sound)scratch(0,.15,2800,.32)});
+tap('close',()=>$('how').close());
+tap('stats',()=>{
+  const S=D.stats,runs=S.ends.reduce((a,b)=>a+b),days=[dayKey(),dayBefore(dayKey())].includes(S.lastDay)?S.days:0,most=Math.max(1,...S.ends);
+  $('nums').innerHTML=[[num(S.topDaily),'best daily'],[num(S.top),'best free run'],[S.n?num(Math.round(S.sum/S.n)):'0','average score'],
+    [days,'days in a row'],[S.streak,'clears in a row'],[S.hints,'hints used']].map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join('');
+  $('board2').innerHTML=runs?S.ends.map((n,i)=>`<div class="bar${i===6?' on':''}"><span>${i===6?'Cleared':'Stage '+(i+1)}</span><i style="width:${n/most*100}%">${n}</i></div>`).join(''):'<p>Finish a run and it shows up here.</p>';
+  $('sd').showModal();$('sd').scrollTop=0;
+});
+tap('close2',()=>$('sd').close());
+const ro=new ResizeObserver(()=>s&&pencil(STAGES[s.stage].tries-s.guesses.length));ro.observe($('pencil'));
+// Bring in the new day's words when someone comes back to a finished daily.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&s?.mode==='daily'&&s.ended&&s.date!==dayKey())show('daily')});
+
+function start(d){
+  const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{}};
+  const got=d?.v===2?d:read(KEY);
+  if(got?.v===2)D={...blank(),...got,stats:{...blank().stats,...got.stats}};
+  else{
+    const o=read('whittle-v1'); // saves from before daily runs and stats
+    if(o?.word&&STAGES[o.stage]){
+      D.seen=o.seen||[];D.stats.top=o.top||0;D.stats.ends[6]=o.clears||0;
+      D.runs.free={score:START,gain:0,hints:0,old:null,...o,mode:'free',date:dayKey(),mult:1,used:o.hints||0,life:false,ended:o.over==='lose'||(o.over==='win'&&o.stage===5)};
+    }
+  }
+  show(D.mode);
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>D);
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
