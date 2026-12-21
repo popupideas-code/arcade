@@ -1,5 +1,13 @@
 [
   {
+    "id": "whittle",
+    "title": "Whittle",
+    "tagline": "Six-stage word game. Every win gives you a better clue and one less chance, down to a single guess. New daily words, streaks and one second life.",
+    "path": "whittle/",
+    "added": "2026-12-21",
+    "thumb": "whittle/thumb.png"
+  },
+  {
     "id": "wizard-wheels",
     "title": "Wizard Wheels",
     "tagline": "Florida permit test quest. Match road signs, battle castle monsters with answers, drive a 3D sports coupe through 8 traffic rules, parallel park, then beat the 50-question Final Boss.",
