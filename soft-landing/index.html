@@ -186,14 +186,14 @@ const DIFF = {
 const WORLDS = [
  {id:'moon',   name:'Moon',   kind:'land',g:1.62,  atmo:'None',        drag:0,    wind:0,   thrust:6,  fuel:40,alt:280,vx:10,vy:-5, amp:26,jag:.35,craters:7,color:'#35e0c9',glow:'53,224,201',  diff:'Easy',   pay:10,crash:6, cost:.8},
  {id:'europa', name:'Europa', kind:'land',g:1.31,  atmo:'Trace',       drag:0,    wind:0,   thrust:5.5,fuel:40,alt:260,vx:9, vy:-5, amp:14,jag:.12,craters:2,color:'#8fd3ff',glow:'143,211,255', diff:'Easy',   pay:12,crash:7, cost:1},
- {id:'titan',  name:'Titan',  kind:'land',g:1.35,  atmo:'Thick haze',  drag:.011, wind:.25, thrust:5.5,fuel:34,alt:320,vx:8, vy:-4, amp:22,jag:.02,craters:0,color:'#ff9a3c',glow:'255,154,60',  diff:'Medium', pay:16,crash:9, cost:1.2},
+ {id:'titan',  name:'Titan',  kind:'land',g:1.35,  atmo:'Thick haze',  drag:.011, wind:.25, thrust:5.5,fuel:44,alt:320,vx:8, vy:-4, amp:22,jag:.02,craters:0,color:'#ff9a3c',glow:'255,154,60',  diff:'Medium', pay:16,crash:9, cost:1.2},
  {id:'mars',   name:'Mars',   kind:'land',g:3.71,  atmo:'Thin, windy', drag:.0006,wind:.35, thrust:9,  fuel:36,alt:360,vx:12,vy:-8, amp:40,jag:.5, craters:4,color:'#ff4f6d',glow:'255,79,109',  diff:'Medium', pay:16,crash:9, cost:1.2},
  {id:'mercury',name:'Mercury',kind:'land',g:3.70,  atmo:'None',        drag:0,    wind:0,   thrust:9,  fuel:40,alt:360,vx:12,vy:-8, amp:55,jag:.8, craters:9,color:'#d8c3a5',glow:'216,195,165', diff:'Hard',   pay:24,crash:13,cost:1.6},
  {id:'venus',  name:'Venus',  kind:'land',g:8.87,  atmo:'Crushing',    drag:.03,  wind:.5,  thrust:20, fuel:40,alt:340,vx:8, vy:-6, amp:60,jag:.9, craters:0,heat:80,color:'#ffd23d',glow:'255,210,61',diff:'Extreme',pay:38,crash:20,cost:2.2},
  {id:'earth',  name:'Earth',  kind:'land',g:9.81,  atmo:'1 atm',       drag:.006, wind:.7,  thrust:20, fuel:40,alt:360,vx:10,vy:-8, amp:70,jag:.5, craters:0,color:'#5dff8a',glow:'93,255,138',  diff:'Hard',   pay:22,crash:12,cost:1.5},
- {id:'phobos', name:'Phobos', kind:'mine',g:.0057, atmo:'None',        drag:0,    wind:0,   thrust:1,  fuel:40,alt:90, vx:3, vy:-2.5,amp:25,jag:1,  craters:6,ore:1,  color:'#cfc4b4',glow:'207,196,180', diff:'Easy',   crash:4,  cost:.7},
- {id:'vesta',  name:'Vesta',  kind:'mine',g:.25,   atmo:'None',        drag:0,    wind:0,   thrust:1.4,fuel:40,alt:90, vx:3, vy:-2.5,amp:30,jag:1,  craters:6,ore:1.2,color:'#ffb86b',glow:'255,184,107', diff:'Easy',   crash:5,  cost:.9},
- {id:'ceres',  name:'Ceres',  kind:'mine',g:.28,   atmo:'None',        drag:0,    wind:0,   thrust:1.4,fuel:40,alt:90, vx:3, vy:-2.5,amp:28,jag:1,  craters:6,ore:1.4,color:'#a9a1ff',glow:'169,161,255', diff:'Medium', crash:5.5,cost:1},
+ {id:'phobos', name:'Phobos', kind:'mine',g:.0057, atmo:'None',        drag:0,    wind:0,   thrust:1.8,fuel:40,alt:90, vx:3, vy:-2.5,amp:25,jag:1,  craters:6,ore:1,  color:'#cfc4b4',glow:'207,196,180', diff:'Easy',   crash:4,  cost:.7},
+ {id:'vesta',  name:'Vesta',  kind:'mine',g:.25,   atmo:'None',        drag:0,    wind:0,   thrust:2.2,fuel:40,alt:90, vx:3, vy:-2.5,amp:30,jag:1,  craters:6,ore:1.2,color:'#ffb86b',glow:'255,184,107', diff:'Easy',   crash:5,  cost:.9},
+ {id:'ceres',  name:'Ceres',  kind:'mine',g:.28,   atmo:'None',        drag:0,    wind:0,   thrust:2.2,fuel:40,alt:90, vx:3, vy:-2.5,amp:28,jag:1,  craters:6,ore:1.4,color:'#a9a1ff',glow:'169,161,255', diff:'Medium', crash:5.5,cost:1},
  {id:'station',name:'Space Station',kind:'dock',g:0,atmo:'Vacuum',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#8fd3ff',glow:'143,211,255',diff:'Medium',pay:14,crash:8,cost:1.1}
 ];
 const WBY = Object.fromEntries(WORLDS.map(w=>[w.id,w]));
@@ -263,6 +263,7 @@ function save(){ try{ localStorage.setItem('softlanding.v1', JSON.stringify({cfg
 
 /* ---------- canvas ---------- */
 const cv = $('#cv'), ctx = cv.getContext('2d'), ui = $('#ui');
+const gaugeX=()=>W-SA.r-(H<480?160:18);
 let W=800,H=600,DPR=1,SA={t:0,b:0,l:0,r:0};
 function resize(){
   DPR = Math.min(window.devicePixelRatio||1, 2.5);
@@ -295,7 +296,7 @@ let AC=null, thrGain=null, noiseBuf=null;
 function ensureAudio(){
   unlockVoice();
   if(cfg.sound!=='on'&&cfg.music!=='on') return;
-  if(AC){ if(AC.state==='suspended') AC.resume(); return; }
+  if(AC){ if(AC.state!=='running'&&!(G.paused&&G.mode==='mine')){ try{ const q=AC.resume(); if(q&&q.catch) q.catch(()=>{}); }catch(e){} } return; }
   try{
     AC = new (window.AudioContext||window.webkitAudioContext)();
     const buf = AC.createBuffer(1, AC.sampleRate*2, AC.sampleRate), d = buf.getChannelData(0);
@@ -370,9 +371,11 @@ function playClip(key,text,lvl){
   const busy=Voice.cur&&!Voice.cur.paused&&!Voice.cur.ended;
   if(lvl==='crit'||lvl==='warn'){ stopClip(); try{ if(Voice.ok) speechSynthesis.cancel(); }catch(e){} } else if(busy) return;
   Voice.want=key; c.volume=clamp(cfg.voiceVol,0,1); try{ c.currentTime=0; }catch(e){}
-  try{ const pr=c.play(); if(pr&&pr.then) pr.then(()=>{ if(Voice.want===key) Voice.want=null; }).catch(()=>{}); }catch(e){}
+  try{ const pr=c.play(); if(pr&&pr.then) pr.then(()=>{ if(Voice.want===key) Voice.want=null; }).catch(e=>{ if(e&&e.name==='NotAllowedError'&&Voice.want===key){ Voice.want=null; speakText(text,lvl); } }); }catch(e){}
   Voice.cur=c;
 }
+const WARM={fly:['td','crash','sf','dr','at','ld','f10','f0'],mine:['tdm','dr0','mc','rh','rig','od','ore'],dock:['cap','dc','sl','csh','sap','gx60','gx30','gx12','rsv'],rescue:['tdr','bd0','ox','lost','burn','exh','as0','orb','devHi','devLo']};
+function warmClips(set){ if(cfg.voice==='off'||!VOICE_AUTO||typeof fetch!=='function'||location.protocol==='file:') return; for(const k of WARM[set]||[]){ if(Voice.warm&&Voice.warm[k]) continue; (Voice.warm=Voice.warm||{})[k]=1; try{ fetch(VOICE_BASE+(VOICE_FILES[k]||(k+'.mp3'))).catch(()=>{}); }catch(e){} } }
 function say(text,key,gap,lvl){
   if(cfg.voice==='off'||(!Voice.ok&&!AUD)) return;
   lvl=lvl||'info';
@@ -381,7 +384,7 @@ function say(text,key,gap,lvl){
   if(lvl==='info'&&cfg.voice==='normal'){ if(key&&NORMAL_BLOCK.has(key)) return; if(now-(Voice.lastInfo||-99)<5) return; }
   if(key){ const l=Voice.last[key]; if(l!==undefined&&now-l<(gap||0)) return; Voice.last[key]=now; }
   if(lvl==='info') Voice.lastInfo=now;
-  if(key&&VOICE_AUTO&&AUD&&Voice.clips[key]!==false){ playClip(key,text,lvl); return; }
+  if(key&&VOICE_AUTO&&AUD&&Voice.clips[key]!==false&&!(imp()&&/^(alt|rg|gx?)\d+$|^lo$/.test(key))){ playClip(key,text,lvl); return; }
   speakText(text,lvl);
 }
 function voiceFlight(r){
@@ -446,7 +449,7 @@ function ambInit(){
   }catch(e){ Amb.nodes=null; }
 }
 function ambTick(dt){
-  if(!AC||cfg.music!=='on'){ if(Amb.nodes) Amb.nodes.m.gain.setTargetAtTime(0,AC.currentTime,.3); return; }
+  if(!AC||cfg.music!=='on'){ if(AC&&Amb.nodes&&Amb.mode!=='mute'){ Amb.mode='mute'; Amb.nodes.m.gain.setTargetAtTime(0,AC.currentTime,.3); } return; }
   ambInit(); if(!Amb.nodes) return;
   const md=G.mode, mode=(md==='mine')?'off':(md==='fly'||md==='board'||md==='ascent')?'tension':(md==='dock')?'eerie':'calm';
   if(mode!==Amb.mode){ Amb.mode=mode; const t=AC.currentTime, v={calm:[.1,260],tension:[.13,380],eerie:[.1,560],off:[0,200]}[mode]; Amb.nodes.m.gain.setTargetAtTime(v[0],t,.6); Amb.nodes.f.frequency.setTargetAtTime(v[1],t,.8); }
@@ -507,10 +510,11 @@ window.addEventListener('keyup',e=>{ const k=KEYS[e.key]; if(k) inp[k]=false; co
 window.addEventListener('blur',()=>{ inp.left=inp.right=inp.thrust=inp.down=inp.fwd=inp.brk=inp.rl=inp.rr=false; for(const k in kd) kd[k]=false; });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && (G.mode==='fly'||G.mode==='mine'||G.mode==='dock'||G.mode==='ascent'||G.mode==='board') && !G.paused) togglePause(); });
 function onOrient(e){
+  if(e.beta==null&&e.gamma==null) return;
   const a = (screen.orientation && typeof screen.orientation.angle==='number') ? screen.orientation.angle : (window.orientation||0);
   let v;
   if(a===90) v = -(e.beta||0); else if(a===270||a===-90) v = (e.beta||0); else v = (e.gamma||0);
-  tilt.deg = clamp(v,-60,60); tilt.ok = true;
+  tilt.deg = clamp(v,-60,60); if(!tilt.ok){ tilt.ok = true; if($('#controls').classList.contains('on')) setControls(true); }
 }
 function enableTilt(){
   try{
@@ -582,7 +586,7 @@ function newRun(world,seed,sel,opts){
   const rng=mulberry(hashStr(seed+'|'+world.id));
   const Wt=mn?2400:3200, step=8, x0=Wt/2, pw=d.pad;
   const defs = mn
-    ? [{k:'rock',w:pw*1.4,m:1,off:[60,130]},{k:'metal',w:pw,m:2,off:[180,300]},{k:'rare',w:pw*.75,m:3,off:[340,480]}]
+    ? [{k:'rock',w:pw*1.4,m:1,off:[60,130]},{k:'metal',w:pw,m:2,off:[150,220]},{k:'rare',w:pw*.75,m:3,off:[240,330]}]
     : [{w:pw*1.5,m:1,off:[100,200]},{w:pw,m:2,off:[260,420]},{w:pw*.7,m:3,off:[480,700]}];
   const pads=defs.map(df=>{ const sg=rng()<.5?-1:1, off=df.off[0]+rng()*(df.off[1]-df.off[0]); return {x:wrapX(x0+sg*off,Wt),w:df.w,m:df.m,k:df.k}; });
   const T=makeTerrain(world,rng,pads,Wt,step);
@@ -668,7 +672,7 @@ function contact(r,hullHit,fp){
 function doCrash(r,reason){
   if(r.state==='crashed') return;
   if(r.mode==='ascent') reason+=' All survivors were lost.';
-  const L=r.L; r.state='crashed'; L.thr=0;
+  const L=r.L; r.state='crashed'; L.thr=0; setControls(false); $('#pausebtn').hidden=true;
   for(let i=0;i<16;i++){ const a=Math.random()*TAU, sp=2+Math.random()*9; r.particles.push({x:L.x,y:L.y,vx:Math.cos(a)*sp,vy:Math.abs(Math.sin(a))*sp+2,a:Math.random()*TAU,va:(Math.random()-.5)*8,l:1.2+Math.random()*2.4,life:2.2}); }
   r.flash=.5; crashAudio(Math.min(1.6,.7+Math.abs(L.vy)/12)); buzz(220); say('Impact detected.','crash',0,'crit'); setTimeout(()=>say('Structural failure.','sf',0,'crit'),1700); r.slow=1.6; r.sz=Math.min(2.2,.6+Math.abs(L.vy)/8);
   const cost=round1(r.world.crash*r.d.crash);
@@ -780,7 +784,7 @@ function showMineReady(){
   const m=mine;
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel"><h2>${m.o.name} vein</h2>
     ${oreKeyHTML(m.o.col)}
-    <p class="sub">${m.practice?'First time here: a short practice run with one of each. You cannot fail it.':'Hit each piece as it crosses the glowing line. Build a combo to fill Overdrive.'}</p>
+    <p class="sub">${m.practice?'First time here: a short practice run with one of each. You cannot fail it.':(m.fromPractice?'Practice done. This one is real: too many misses and the rig overheats.':'Hit each piece as it crosses the glowing line. Build a combo to fill Overdrive.')}</p>
     <button class="btn primary big" data-act="minestart">Start drilling</button></div></div>`);
 }
 function practiceChart(m){
@@ -901,7 +905,7 @@ function updateMine(dt){
   }
   if(m.heat>70&&!m.hotSaid){ m.hotSaid=true; say('Rig heat high','rh',0,'warn'); } if(m.heat<40) m.hotSaid=false;
   if(m.heat>=100){ m.heat=100; musicStop(); Music.od=false; rigFail(); return; }
-  if(pending===0&&m.t>m.notes[m.notes.length-1].t+.8){ if(m.practice){ G.seenMine=true; save(); } m.phase='choice'; musicStop(); Music.od=false; m.odOn=false; showMineChoice(); }
+  if(pending===0&&m.t>m.notes[m.notes.length-1].t+.8){ if(m.practice){ G.seenMine=true; save(); musicStop(); Music.od=false; startMine(); mine.fromPractice=true; showMineReady(); return; } m.phase='choice'; musicStop(); Music.od=false; m.odOn=false; showMineChoice(); }
 }
 function rigFail(){
   const r=run; mine.phase='fail'; r.state='crashed'; boom(); buzz(250); say('Drill rig overheated.','rig',0,'crit'); mine.shake=1.2;
@@ -926,7 +930,7 @@ function startDeeper(){
   m.heat=Math.max(0,m.heat-25); m.combo=0; m.od=0; m.odOn=false; m.holds={}; m.ptr={}; showUiScreen(''); mineBegin(true);
 }
 function startLiftoff(){
-  const r=run, L=r.L; r.mode='liftoff'; r.state='fly'; r.cargo=mine.yield; L.th=0;L.vx=0;L.vy=0;L.om=0;L.thr=0; r.strand=0;
+  const r=run, L=r.L; r.mode='liftoff'; r.state='fly'; r.cargo=mine.yield; mine=null; L.th=0;L.vx=0;L.vy=0;L.om=0;L.thr=0; r.strand=0;
   G.mode='fly'; showUiScreen(''); setControls(true); $('#pausebtn').hidden=false;
   say('Lift off when ready. Climb to one hundred meters.','lo',0,'info');
 }
@@ -1114,7 +1118,7 @@ function drawDockFxOverlay(k){
 function drawDockHUD(k){
   const sp=portPos(k), range=Math.max(0,k.z), cl=-k.vz, cx=W/2, cy=H/2;
   corners();
-  if(k.state!=='fly'){ if(k.fx) drawDockFxOverlay(k); if(k.state==='docked') txt('Docked',W/2,H*.22,48,'#5dff8a','center'); if(k.state==='crashed'&&run&&run.result&&(!k.fx||k.fx.t<1.5)){ txt('Docking failed',W/2,H*.22,44,'#ff4f6d','center'); txtWrap(run.result.reason,W/2,H*.22+30,19,'#fbe9d0',W-SA.l-SA.r-40,'center',.95,500); } return; }
+  if(k.state!=='fly'){ if(G.mode==='results') return; if(k.fx) drawDockFxOverlay(k); if(k.state==='docked') txt('Docked',W/2,H*.22,48,'#5dff8a','center'); if(k.state==='crashed'&&run&&run.result&&(!k.fx||k.fx.t<1.5)){ txt('Docking failed',W/2,H*.22,44,'#ff4f6d','center'); txtWrap(run.result.reason,W/2,H*.22+30,19,'#fbe9d0',W-SA.l-SA.r-40,'center',.95,500); } return; }
 
   ctx.strokeStyle='rgba(251,233,208,.75)'; ctx.lineWidth=1.8; ctx.beginPath(); ctx.arc(cx,cy,9,0,TAU); ctx.moveTo(cx-20,cy); ctx.lineTo(cx-12,cy); ctx.moveTo(cx+12,cy); ctx.lineTo(cx+20,cy); ctx.moveTo(cx,cy-20); ctx.lineTo(cx,cy-12); ctx.moveTo(cx,cy+12); ctx.lineTo(cx,cy+20); ctx.stroke();
   const rollOk=Math.abs(k.rr)<=k.rtol, aligned=k.err<=k.lim.tol&&k.lat<=k.lim.vl&&rollOk, pcol=aligned?'#5dff8a':'#ffd23d', pp=pin(k,sp.x,sp.y,0);
@@ -1128,7 +1132,7 @@ function drawDockHUD(k){
     if(pp.x<-30||pp.x>W+30||pp.y<-30||pp.y>H+30){ const a=Math.atan2(pp.y-cy,pp.x-cx), ex=clamp(cx+Math.cos(a)*(W*.42),SA.l+30,W-SA.r-30), ey=clamp(cy+Math.sin(a)*(H*.42),SA.t+80,H-SA.b-30); ctx.fillStyle=pcol; ctx.beginPath(); ctx.arc(ex,ey,7,0,TAU); ctx.fill(); }
   }
   // roll gauge
-  const gx=W-SA.r-78, gy=SA.t+92, gr=20; ctx.strokeStyle='rgba(251,233,208,.45)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(gx,gy,gr,0,TAU); ctx.stroke();
+  const gx=gaugeX()-60, gy=SA.t+92, gr=20; ctx.strokeStyle='rgba(251,233,208,.45)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(gx,gy,gr,0,TAU); ctx.stroke();
   ctx.strokeStyle=rollOk?'#5dff8a':'#ffd23d'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(gx-Math.cos(k.rr)*(gr+8),gy+Math.sin(k.rr)*(gr+8)); ctx.lineTo(gx+Math.cos(k.rr)*(gr+8),gy-Math.sin(k.rr)*(gr+8)); ctx.stroke();
   ctx.strokeStyle='rgba(251,233,208,.5)'; ctx.lineWidth=1.5; for(const sg of [-1,1]){ const a=sg*k.rtol; ctx.beginPath(); ctx.moveTo(gx+Math.sin(a)*(gr-4),gy-Math.cos(a)*(gr-4)); ctx.lineTo(gx+Math.sin(a)*(gr+1),gy-Math.cos(a)*(gr+1)); ctx.stroke(); }
   txt(k.rollAuto?'roll locked':'roll '+(k.rr>=0?'+':'')+Math.round(k.rr*57.3)+'°',gx,gy+gr+24,16,rollOk?'#5dff8a':'#ffd23d','center',.9,500);
@@ -1142,7 +1146,7 @@ function drawDockHUD(k){
   const dx=sp.x-k.x, dy=sp.y-k.y, c=Math.cos(k.phi), sn=Math.sin(k.phi), rx=dx*c+dy*sn, ry=-dx*sn+dy*c;
   txt((Math.abs(rx)<.05?'centered':(rx>0?'right ':'left ')+Math.abs(rx).toFixed(1))+'   '+(Math.abs(ry)<.05?'centered':(ry>0?'up ':'down ')+Math.abs(ry).toFixed(1))+' m',lx,ty+116,21,aligned?'#5dff8a':'#ffd23d','left');
   txt('sideways '+U.spd(k.lat),lx,ty+138,17,k.lat<=k.lim.vl?'#fbe9d0':'#ff9a3c','left',.85,500);
-  const fx=W-SA.r-18, fy=SA.t+66, fh=110, fr=k.fuel/k.fuelMax, low=fr<.2;
+  const fx=gaugeX(), fy=SA.t+66, fh=110, fr=k.fuel/k.fuelMax, low=fr<.2;
   ctx.strokeStyle='rgba(251,233,208,.5)'; ctx.lineWidth=1.5; ctx.strokeRect(fx-4,fy,8,fh); ctx.fillStyle=low?'#ff4f6d':'#35e0c9'; ctx.fillRect(fx-4,fy+fh*(1-fr),8,fh*fr);
   txt(Math.round(k.fuel/.6)+' s thrust'+(k.reserveUsed?' (reserve)':''),fx+4,fy+fh+20,15,low?'#ff4f6d':'#fbe9d0','right',.85,500);
   for(let i=0;i<k.gates.length;i++){ const g=k.gates[i]; ctx.fillStyle=g.st==='ok'?'#5dff8a':(g.st==='bad'?'#ff4f6d':'rgba(251,233,208,.3)'); ctx.beginPath(); ctx.arc(fx-4-(k.gates.length-1-i)*0,fy+fh+44+i*14,4,0,TAU); ctx.fill(); }
@@ -1220,6 +1224,10 @@ function ascPlan(r,extra){
   A.limit=0; for(let n=0;n<=w.crew;n++) if(A.T[n]<=A.Fs/1.25*1.001) A.limit=n;
   return A;
 }
+function seatsFor(w){
+  const up={}; for(const k in G.sel) if(G.sel[k]) up[k]=true;
+  try{ const r=newRun(w,G.seed,up); r.pads=r.pads.slice(0,1); r.patch=r.pads[0]; r.L.x=r.patch.x; r.thrustBase=r.thrust; return ascPlan(r).limit; }catch(e){ return w.cap; }
+}
 function startBoard(){
   const r=run, w=r.world; if(!r.crew) r.crew=makeCrew(r); r.thrustBase=r.thrust;
   const plan=ascPlan(r);
@@ -1261,6 +1269,7 @@ function updateBoard(dt){
       if(d2<2.8){ q.st='aboard'; b.aboard++; say('Crew aboard. '+b.aboard+(b.aboard===1?' survivor.':' survivors.'),'ab',0,'info'); tone(660,.12,'triangle',.1); buzz(20); }
     }
   });
+  if(!b.surv.some(q=>q.st==='idle'||q.st==='running'||q.st==='aboard')){ b.goneT=(b.goneT||0)+dt; if(b.goneT>1.6){ b.done=true; r.result={ok:false,kind:'crash',reason:'No survivors left to rescue.',cost:round1(r.world.crash*r.d.crash*.5),noDmg:true}; r.endT=.1; r.after='results'; return; } }
   if(w.haz==='storm') b.storm=clamp(b.surfT/(w.oxy*1.1),0,1);
   if(w.surf){ const f=b.surfT/w.surf; if(f>.75&&!b.warned){ b.warned=true; say('Surface time running out.','sw',0,'warn'); } if(f>=1){ b.done=true; boardFail(w.haz==='heat'?'The hull overheated on the surface.':'Radiation knocked out the flight systems.'); return; } }
   updateBoardUI();
@@ -1397,7 +1406,7 @@ function drawAscentHUD(r,lsx,lsy){
   const bx=SA.l+16, bw=W-SA.l-SA.r-32, bar=(yy,label,frac,c)=>{ txt(label,bx,yy,16,'#fbe9d0','left',.85,500); ctx.fillStyle='rgba(251,233,208,.18)'; ctx.fillRect(bx,yy+6,bw,7); ctx.fillStyle=c; ctx.fillRect(bx,yy+6,bw*clamp(frac,0,1),7); ctx.fillStyle='rgba(255,255,255,.7)'; ctx.fillRect(bx+bw/1.0-2,yy+2,2,15); };
   bar(SA.t+108,'Height '+Math.max(0,Math.round(y/A.Hend*ht/1000))+' of '+Math.round(ht/1000)+' km',y/A.Hend,'#35e0c9');
   bar(SA.t+140,'Speed '+(Math.max(0,L.vx)/A.Vend*vT/1000).toFixed(2)+' of '+(vT/1000).toFixed(2)+' km/s',L.vx/A.Vend,L.vx>A.Vend*1.35?'#ff4f6d':'#ffd23d');
-  const fx=W-SA.r-18, fy=SA.t+176, fh=96, fr=r.fuel/r.fuelMax;
+  const fx=gaugeX(), fy=SA.t+176, fh=96, fr=r.fuel/r.fuelMax;
   ctx.strokeStyle='rgba(251,233,208,.5)'; ctx.lineWidth=1.5; ctx.strokeRect(fx-4,fy,8,fh); ctx.fillStyle=fr<.2?'#ff4f6d':'#ff9a3c'; ctx.fillRect(fx-4,fy+fh*(1-fr),8,fh*fr);
   txt('fuel',fx+4,fy+fh+16,14,'#fbe9d0','right',.75,500); txt(A.n+' aboard',fx+4,fy+fh+32,14,A.n>resc.limit?'#ff4f6d':'#fbe9d0','right',.85,500);
   const ok=A.rings.filter(g=>g.st==='ok').length; txt('Rings '+ok+' of '+A.rings.length+(A.streak>1?'   streak x'+A.streak:''),bx,SA.t+178,17,'#fbe9d0','left',.9,500);
@@ -1409,17 +1418,18 @@ function drawAscentHUD(r,lsx,lsy){
   }
 }
 
-/* ---------- flow ---------- *//* ---------- flow ---------- *//* ---------- flow ---------- */
+/* ---------- flow ---------- */
 const DOWN_HTML=$('#bD').innerHTML, STAGE_HTML='<span class="stagelbl">Drop<br>stage</span>';
 function setControls(on){
   const c=$('#controls'); c.classList.toggle('on',!!on); const asc_=(G.mode==='fly'&&!!run&&run.mode==='ascent'); if($('#bD').dataset.m!==(asc_?'s':'d')){ $('#bD').dataset.m=asc_?'s':'d'; $('#bD').innerHTML=asc_?STAGE_HTML:DOWN_HTML; }
   $('#rotpair').style.visibility=(cfg.controls==='tilt'&&tilt.ok)?'hidden':'visible';
 }
 function startFlightUi(){
+  if(Music.on||Music.timer) stopMineAudio();
   G.mode='fly'; G.paused=false; dock=null; setDockCtl(false); showUiScreen(''); setControls(true); $('#pausebtn').hidden=false; $('#banner').hidden=!G.tutorial; $('#banner').dataset.m='';
   mine=null; inp.left=inp.right=inp.thrust=false; acc=0;
 }
-function stopMineAudio(){ musicStop(); Music.od=false; if(AC&&AC.state==='suspended'){ try{AC.resume();}catch(e){} } }
+function stopMineAudio(){ musicStop(); Music.od=false; if(AC&&AC.state!=='running'){ try{AC.resume();}catch(e){} } }
 function goSelect(){
   stopMineAudio(); G.mode='select'; G.paused=false; run=null; mine=null; dock=null; resc=null; asc=null; setDockCtl(false); setControls(false); $('#pausebtn').hidden=true; $('#banner').hidden=true; renderSelect();
 }
@@ -1437,6 +1447,7 @@ function launch(){
   const w=G.world, cost=selectedCost();
   if(cfg.budget==='on' && cost>career.budget+1e-9){ toast('Not enough budget'); return; }
   if(cfg.budget==='on'){ career.budget=round1(career.budget-cost); save(); }
+  warmClips(w.kind==='dock'?'dock':'fly'); if(w.kind==='mine'||w.kind==='rescue') warmClips(w.kind); if(w.kind==='rescue') warmClips('dock');
   if(w.kind==='dock'){ startDock(); return; }
   if(cfg.controls==='tilt' && !tilt.ok) enableTilt();
   const up={}; for(const k of Object.keys(G.sel)) if(G.sel[k]) up[k]=true;
@@ -1455,17 +1466,17 @@ function togglePause(){
       ${G.tutorial?'':'<button class="btn" data-act="newseed">Restart with a new seed</button>'}
       <button class="btn" data-act="settings" data-back="pause">Settings</button>
       <button class="btn warn" data-act="quit">${G.tutorial?'Skip tutorial':'Back to worlds'}</button></div></div>`);
-  } else { showUiScreen(''); if(G.mode==='fly'||G.mode==='ascent') setControls(true); if(G.mode==='dock') setDockCtl(true); if(G.mode==='board') boardPanel(); }
+  } else { showUiScreen(''); if(G.mode==='fly'||G.mode==='ascent') setControls(true); if(G.mode==='dock') setDockCtl(true); if(G.mode==='board') boardPanel(); if(G.mode==='mine'&&mine&&mine.phase==='ready') showMineReady(); }
 }
 function finish(){
   const r=run; if(!r||!r.result) return;
   const res=r.result, key=r.world.id+'|'+G.seed;
   if(r.tutorial){
-    if(res.ok){ G.seen=true; save(); toast('Tutorial complete'); setTimeout(endTutorial,700); }
-    else { setTimeout(startTutorial,900); }
+    if(res.ok){ G.seen=true; save(); toast('Tutorial complete'); setTimeout(()=>{ if(G.tutorial&&run===r) endTutorial(); },700); }
+    else { setTimeout(()=>{ if(G.tutorial&&run===r) startTutorial(); },900); }
     return;
   }
-  if(!res.ok) career.damage=Math.min(100,(career.damage||0)+Math.round(8+Math.random()*14));
+  if(!res.ok&&!res.noDmg) career.damage=Math.min(100,(career.damage||0)+Math.round(8+Math.random()*14));
   if(res.ok){
     if(cfg.budget==='on') career.budget=round1(career.budget+res.payout);
     res.score=Math.round(res.payout*100); career.score+=res.score; best[r.world.id]=Math.max(best[r.world.id]||0,res.score); G.crashes[key]=0;
@@ -1520,7 +1531,7 @@ function renderLoadout(){
     <div class="row"><button class="btn small" data-act="back">Worlds</button><div class="grow"></div><span class="chip">${free?'Free play':fmtM(career.budget)}</span></div>
     <h2 style="color:${w.color}">${w.name}</h2>
     <div class="facts">${w.kind==='rescue'
-      ? `<div><small>Survivors</small><b>${w.crew}</b></div><div><small>Crew seats (est.)</small><b>${w.cap+hl('bay')+(G.sel.bay?1:0)}</b></div><div><small>Orbit speed</small><b>${(w.vorb/1000).toFixed(2)} km/s</b></div><div><small>Hazard</small><b>${hazName(w)}</b></div>`
+      ? `<div><small>Survivors</small><b>${w.crew}</b></div><div><small>Fuel lifts</small><b>${seatsFor(w)} of ${w.crew}</b></div><div><small>Orbit speed</small><b>${(w.vorb/1000).toFixed(2)} km/s</b></div><div><small>Hazard</small><b>${hazName(w)}</b></div>`
       : w.kind==='dock'
       ? `<div><small>Gravity</small><b>Weightless</b></div><div><small>Start range</small><b>${U.len(140)}</b></div><div><small>Safe contact</small><b>${U.spd(DOCKLIM[cfg.difficulty].vc)}</b></div><div><small>Payout</small><b>Docking + cargo</b></div>`
       : `<div><small>Gravity</small><b>${U.g(w.g)}</b></div><div><small>Atmosphere</small><b>${w.atmo}</b></div><div><small>Safe touchdown</small><b>${U.spd(lim.vy)} down</b></div><div><small>Payout</small><b>${payTxt}</b></div>`}
@@ -1564,7 +1575,7 @@ function showResults(){
     body=`<p>${res.reason}</p><div class="stats"><div><small>Repair cost</small><b class="bad">${free?'Free play':'-'+fmtM(res.cost)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>
       <p class="sub">Retry keeps this terrain, so you can learn it.</p>`;
   }
-  const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:`<button class="btn primary big" data-act="retry">Retry the same seed</button>`;
+  const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`; })();
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
     <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">Seed ${G.seed}</span></div>
     ${head}${body}${retry}
@@ -1591,7 +1602,7 @@ function renderSettings(){
     ${segHTML('Mining','mining',[['standard','Standard'],['simple','Simple tap']])}
     ${segHTML('Mining beat click','tick',[['on','On'],['off','Off']])}
     ${segHTML('Sound effects','sound',[['on','On'],['off','Off']])}
-    ${segHTML('Mining music','music',[['on','On'],['off','Off']])}
+    ${segHTML('Music','music',[['on','On'],['off','Off']])}
     ${segHTML('Haptics','haptics',[['on','On'],['off','Off']])}
     <button class="btn" data-act="replaytut">Replay tutorial</button>
     <button class="btn warn" data-act="resetcareer">Reset career budget and scores</button>
@@ -1618,7 +1629,7 @@ function act(a,d){
       if(G.back==='pause'){ G.paused=false; togglePause(); }
       else if(G.back==='select') goSelect(); else renderTitle();
       break;
-    case 'set': { cfg[d.k]=d.v; save(); renderSettings(); if((d.k==='sound'||d.k==='music')&&d.v==='on') ensureAudio(); if(d.k==='gfx') applyGfx(); if(d.k==='voice'&&d.v!=='off'){ Voice.unlocked=false; unlockVoice(); say('Mission control online.','test',0,'crit'); } break; }
+    case 'set': { cfg[d.k]=d.v; save(); renderSettings(); if((d.k==='sound'||d.k==='music')&&d.v==='on') ensureAudio(); if(d.k==='gfx') applyGfx(); if(d.k==='controls'&&d.v==='tilt'&&!tilt.ok) enableTilt(); if(d.k==='voice'&&d.v!=='off'){ Voice.unlocked=false; unlockVoice(); say('Mission control online.','test',0,'crit'); } break; }
     case 'tab': G.tab=d.v; renderSelect(); break;
     case 'pick': G.world=WBY[d.id]; newWorldSeed(); G.sel={}; G.mode='loadout'; renderLoadout(); break;
     case 'minestart': mineBegin(false); break;
@@ -1648,12 +1659,13 @@ function act(a,d){
     case 'quit': if(G.tutorial) endTutorial(); else { G.paused=false; goSelect(); } break;
     case 'skiptut': endTutorial(); break;
     case 'again': newWorldSeed(); G.sel={}; G.mode='loadout'; renderLoadout(); break;
+    case 'retrynow': launch(); break;
     case 'retry': G.mode='loadout'; renderLoadout(); break;
     case 'liftoff': startLiftoff(); break;
     case 'deeper': startDeeper(); break;
     case 'bailout': case 'bailout2': career.budget=round1(Math.max(career.budget,0)+12); career.score-=500; save(); toast('Bailout approved'); if(a==='bailout') renderSelect(); else showResults(); break;
     case 'replaytut': startTutorial(); break;
-    case 'resetcareer': career={budget:DIFF[cfg.difficulty].budget,score:0,hangar:{},look:{paint:'teal',trail:'amber'},damage:0,medals:{}}; best={}; save(); toast('Career reset'); break;
+    case 'resetcareer': if(!(G.rst>performance.now())){ G.rst=performance.now()+4000; toast('Tap again to erase your career'); break; } G.rst=0; career={budget:DIFF[cfg.difficulty].budget,score:0,hangar:{},look:{paint:'teal',trail:'amber'},damage:0,medals:{}}; best={}; save(); toast('Career reset'); break;
   }
 }
 $('#pausebtn').addEventListener('click',()=>{ ensureAudio(); togglePause(); });
@@ -1763,8 +1775,9 @@ function drawFlight(r){
   drawHUD(r,lsx,lsy);
 }
 function drawHUD(r,lsx,lsy){
+  if(G.mode==='results') return;
   const L=r.L, w=r.world, lim=r.lim;
-  if((r.state==='landed'||r.state==='done')&&G.mode!=='board'){ if(r.mode==='ascent'){ const st=resc&&resc.asc?resc.asc.stars:0; txt('Orbit achieved',W/2,H*.2,44,'#5dff8a','center'); txt('★'.repeat(st)+'☆'.repeat(3-st),W/2,H*.2+40,34,'#ffd23d','center'); } else txt(r.world.kind==='mine'&&r.state==='landed'?'On the ore patch':'Touchdown',W/2,H*.2,44,'#5dff8a','center'); }
+  if((r.state==='landed'||r.state==='done')&&G.mode!=='board'){ if(r.mode==='ascent'){ const st=resc&&resc.asc?resc.asc.stars:0; txt('Orbit achieved',W/2,H*.2,44,'#5dff8a','center'); txt('★'.repeat(st)+'☆'.repeat(3-st),W/2,H*.2+40,34,'#ffd23d','center'); } else txt(r.mode==='liftoff'?'Ore secured':(r.world.kind==='mine'?'On the ore patch':'Touchdown'),W/2,H*.2,44,'#5dff8a','center'); }
   if(r.state==='crashed'&&r.result){ txt(r.mode==='liftoff'||r.result.reason&&r.result.reason.indexOf('rig')>=0?'Mission lost':'Crashed',W/2,H*.2,44,'#ff4f6d','center'); txtWrap(r.result.reason,W/2,H*.2+30,19,'#fbe9d0',W-SA.l-SA.r-40,'center',.95,500); }
   if(r.mode==='ascent'&&r.state==='fly'){ drawAscentHUD(r,lsx,lsy); return; }
   if(cfg.hud==='off'||r.state!=='fly') return;
@@ -1778,7 +1791,7 @@ function drawHUD(r,lsx,lsy){
   txt(U.len(alt),lx,by,30,'#fbe9d0','left',a1); txt('altitude',lx,by+16,14,'#fbe9d0','left',a1*.7,500);
   txt((sv>=0?'down ':'up ')+U.spd(Math.abs(sv)),lx,by+48,26,vcol,'left',a1); 
   if(full){ txt('sideways '+U.spd(Math.abs(L.vx)),lx,by+74,20,Math.abs(L.vx)<=lim.vx?'#5dff8a':'#ff9a3c','left',1); txt('tilt '+Math.round(L.th*57.3)+'°',lx,by+96,20,Math.abs(L.th)<=lim.an?'#5dff8a':'#ff9a3c','left',1); }
-  const fx=W-SA.r-18, fy=SA.t+66, fh=120, frac=r.fuel/r.fuelMax, low=frac<.2, a2=full?1:(low||r.thrTime>0?.85:.65);
+  const fx=gaugeX(), fy=SA.t+66, fh=120, frac=r.fuel/r.fuelMax, low=frac<.2, a2=full?1:(low||r.thrTime>0?.85:.65);
   ctx.globalAlpha=a2; ctx.strokeStyle='rgba(251,233,208,.5)'; ctx.lineWidth=1.5; ctx.strokeRect(fx-4,fy,8,fh);
   ctx.fillStyle=low?'#ff4f6d':'#ff9a3c'; ctx.fillRect(fx-4,fy+fh*(1-frac),8,fh*frac); ctx.globalAlpha=1;
   txt(U.kg(r.fuel),fx+4,fy+fh+22,20,low?'#ff4f6d':'#fbe9d0','right',a2); txt('fuel',fx+4,fy+fh+38,14,'#fbe9d0','right',a2*.7,500);
@@ -1923,7 +1936,7 @@ function disposeGroup(g){
 function clearScene(){
   if(GL.grp){ GL.scene.remove(GL.grp); disposeGroup(GL.grp); GL.grp=null; }
   if(GL.camGrp){ GL.camera.remove(GL.camGrp); disposeGroup(GL.camGrp); GL.camGrp=null; }
-  GL.P=null; GL.sky=null; GL.planet=null; GL.pads=[]; GL.lander=null; GL.dockObj=null;
+  GL.P=null; GL.debris=null; GL.shock=null; GL.sky=null; GL.planet=null; GL.pads=[]; GL.lander=null; GL.dockObj=null;
 }
 function ensureScene(key,build){ if(GL.key===key) return; GL.key=key; build(); }
 function makeSky(cg,c0,c1,c2){
@@ -1971,7 +1984,8 @@ function buildTerrain3D(r,g){
   const layers=[[18,.5],[9,.75],[0,1],[-12,.55],[-28,.4],[-48,.27],[-72,.17]];
   for(const L of layers){ for(let i=0;i<N;i++){ seg([i*st,T.h[i]+.06,L[0]],[(i+1)*st,T.h[(i+1)%N]+.06,L[0]],L[1],L[1]); } }
   for(let i=0;i<N;i+=4){ const y=T.h[i]+.06; seg([i*st,y,zF],[i*st,y,zB],.5,.04); }
-  for(const dd of [10,26,48,80]) for(let i=0;i<N;i++){ const f=.3*(1-dd/100); seg([i*st,T.h[i]-dd*(1+.25*Math.sin(i*.07+dd)),zF+.1],[(i+1)*st,T.h[(i+1)%N]-dd*(1+.25*Math.sin((i+1)*.07+dd)),zF+.1],f,f); }
+  const sw=TAU*Math.round(N*.07/TAU)/N;
+  for(const dd of [10,26,48,80]) for(let i=0;i<N;i++){ const f=.3*(1-dd/100); seg([i*st,T.h[i]-dd*(1+.25*Math.sin(i*sw+dd)),zF+.1],[(i+1)*st,T.h[(i+1)%N]-dd*(1+.25*Math.sin((i+1)*sw+dd)),zF+.1],f,f); }
   const far=[[-130,1.5,.22,40],[-260,2,.16,90],[-420,2.6,.11,160],[-640,3.2,.08,260]];
   far.forEach((f,k)=>{ const fk=(k%2)+1, s2=st*2; for(let i=0;i<N/2;i++){ const x0=i*s2, x1=x0+s2; seg([x0,groundAt(T,x0*fk+k*517)*f[1]+f[3],f[0]],[x1,groundAt(T,x1*fk+k*517)*f[1]+f[3],f[0]],f[2],f[2]); } });
   const tg=new THREE.Group(); tg.add(mkLines(pos,col,1));
@@ -2085,11 +2099,11 @@ function buildFlightScene(r){
   const stars=makeStars(n,()=>[sr()*Wt,-150+sr()*1300,-1800-sr()*1400],2,w.drag>.005?.45:1);
   for(const k of [-1,0,1]){ const c=stars.clone(); c.position.x=k*Wt; g.add(c); }
   if(!low||true){
-    const pd=PLANETS[w.id]||PLANETS.moon, pg=new THREE.Group(), sph=new THREE.SphereGeometry(pd.r,18,12);
-    const fill=new THREE.Mesh(sph,new THREE.MeshBasicMaterial({color:0x0b0618})); fill.scale.setScalar(.985); pd.fx=.62; pd.fy=.6;
+    const pd=PLANETS[w.base||w.id]||PLANETS.moon, pg=new THREE.Group(), sph=new THREE.SphereGeometry(pd.r,pd.r>450?64:18,pd.r>450?40:12);
+    const fill=new THREE.Mesh(sph,new THREE.MeshBasicMaterial({color:0x0b0618})); fill.scale.setScalar(.985);
     pg.add(mkGlow(pd.c,.32,pd.r*3.4),fill,new THREE.LineSegments(new THREE.EdgesGeometry(sph,5),new THREE.LineBasicMaterial({color:pd.c,transparent:true,opacity:.32,blending:THREE.AdditiveBlending,depthWrite:false})));
     if(pd.ring){ const rg=new THREE.Group(); for(const m of [1.5,1.75,2.05]){ const pts=[]; for(let i=0;i<64;i++){ const a=i/64*TAU, b=(i+1)/64*TAU; pts.push(Math.cos(a)*pd.r*m,0,Math.sin(a)*pd.r*m,Math.cos(b)*pd.r*m,0,Math.sin(b)*pd.r*m); } rg.add(mkSolid(pts,pd.c,.5)); } rg.rotation.x=1.2; pg.add(rg); }
-    pg.rotation.z=.35; cg.add(pg); GL.planet={g:pg,fx:pd.fx,fy:pd.fy};
+    pg.rotation.z=.35; cg.add(pg); GL.planet={g:pg,r:pd.r};
   }
   buildTerrain3D(r,g); buildPads3D(r,g); buildLander3D(g,visFor(r)); buildParticles(g); GL.crew=null; if(w.kind==='rescue') buildCrew3D(r,g); GL.rings=null; if(r.mode==='ascent'&&r.asc) buildAscRings(r);
   r.fx3=0;
@@ -2132,7 +2146,7 @@ function updateScene3D(r){
   const lead=(r.mode==='ascent')?clamp(L.vx*1.4,0,visH*.35):0, shk=(G.mode==='board'&&resc&&resc.ev==='quake')?(Math.random()-.5)*visH*.012:0, cxx=L.x+lead+shk;
   const tyy=(G.mode==='board')?L.y+.06*visH:ty; c3.position.set(cxx+Math.sin(psi)*D,tyy+D*.17+shk,Math.cos(psi)*D); c3.lookAt(cxx,tyy,0); c3.updateMatrixWorld(true);
   updateSky();
-  if(GL.planet){ const hh=3300*Math.tan(25*Math.PI/180); GL.planet.g.position.set(GL.planet.fx*hh*c3.aspect,GL.planet.fy*hh,-3300); }
+  if(GL.planet){ const hh=3300*Math.tan(25*Math.PI/180); const hw=hh*c3.aspect, pr=GL.planet.r; GL.planet.g.position.set(pr>450?hw+pr*.55:hw*.62,hh*.6,-3300); }
   for(let i=0;i<r.pads.length&&i<GL.pads.length;i++){
     const p=r.pads[i], o=GL.pads[i], ph=(clock*.7+i*.31)%1;
     o.g.position.set(L.x+dxw(p.x,L.x,T.W),p.y,0); o.ring.scale.setScalar(.7+ph*.8); o.ring.material.opacity=(1-ph)*.65;
@@ -2207,7 +2221,7 @@ function drawOverlay3D(r){
   const L=r.L, T=r.T, a=proj(L.x,L.y,0);
   for(const p of r.pads){
     const s=proj(L.x+dxw(p.x,L.x,T.W),p.y+9,0);
-    if(s.z<1&&s.x>40&&s.x<W-40) txt(r.world.kind==='mine'?ORE[p.k].name:'x'+p.m,s.x,s.y,18,padColor(r,p),'center',.95);
+    if(s.z<1&&s.x>40&&s.x<W-40) txt(r.world.kind==='mine'?ORE[p.k].name:(r.world.kind==='rescue'?'Crew site':'x'+p.m),s.x,s.y,18,padColor(r,p),'center',.95);
   }
   HUDP=(x,y)=>proj(x,y,0); if(r.mode!=='ascent') drawPadChevrons(r,HUDP);
   if(r.up.scan&&r.state==='fly'&&r.mode!=='liftoff'){ const pr=predict(r); if(pr){ const s=proj(L.x+dxw(pr.x,L.x,T.W),pr.y,0); drawScanMark(r,s.x,s.y,pr); } }
@@ -2361,7 +2375,7 @@ function render3D(){
   if(m==='mine'||m==='ascent') return false;
   if(m==='results'&&run&&run.world.kind==='mine'&&mine) return false;
   if(m==='hangar'){ ensureScene('hangar',buildHangarScene); updateHangar3D(); stepParticles(GL.dt,1); setGLVis(true); GL.renderer.render(GL.scene,GL.camera); return true; }
-  if(dock&&(m==='dock'||(m==='results'&&run&&run.world.kind==='dock'))){
+  if(dock&&(m==='dock'||(m==='results'&&run&&run.mode==='dock'))){
     ensureScene(dock,()=>buildDockScene(dock)); updateDock3D(dock); setGLVis(true); GL.renderer.render(GL.scene,GL.camera); drawDockHUD(dock); return true;
   }
   if((m==='fly'||m==='results'||m==='board')&&run&&run.T){
@@ -2374,7 +2388,7 @@ function render2D(){
   else if(G.mode==='fly'&&run) drawFlight(run);
   else if(G.mode==='mine'&&mine) drawMine();
   else if((G.mode==='results'||G.mode==='board')&&run&&run.world){
-    if(run.world.kind==='dock'&&dock) drawDock2D(dock);
+    if(run.mode==='dock'&&dock) drawDock2D(dock);
     else if(mine&&run.world.kind==='mine') drawMine();
     else if(run.T){ cam.x=run.L.x; cam.sy=wy=>H*.36-(wy-run.L.y)*cam.s; drawFlight(run); }
     else drawPreview(clock);
