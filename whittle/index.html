@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Whittle</title>
-<meta name="claude:search" content="Whittle is a six-stage five-letter word guessing game in the style of Wordle. Each win moves you to a new word with one less chance but more clue letters, until the last stage gives one chance. Wins score points and a hint halves the score. Green squares mark correct letters, yellow circles close ones, with a daily run shared by everyone, free play, a second life, stats and a red pencil that gets shorter with each guess and an on-screen keyboard.">
+<meta name="claude:search" content="Whittle is a six-stage five-letter word guessing game in the style of Wordle. Each win moves you to a new word with one less chance but more clue letters, until the last stage gives one chance. Wins pay money, which buys hints or a second life, and a daily leaderboard ranks players. Green squares mark correct letters, yellow squares close ones, with a daily run shared by everyone, free play, a second life, stats and a red pencil that gets shorter with each guess and an on-screen keyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -24,13 +24,13 @@ header div{display:flex;gap:8px}
 header button{min-height:44px;min-width:44px;padding:0;border-radius:22px;background:var(--soft);font-weight:600;display:grid;place-items:center}
 header .seg{gap:0;background:var(--soft);border-radius:22px}
 header .seg button{padding:0 13px}header .seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#hint{min-height:40px;min-width:78px;padding:0 12px;border-radius:20px;background:var(--soft);font-weight:600;font-size:18px}
+#hint{min-height:40px;min-width:88px;padding:0 12px;border-radius:20px;background:var(--soft);font-weight:600;font-size:18px}
 #hint.arm{background:var(--red);color:#fff}#hint:disabled{opacity:.45;cursor:default}
 #pencil{height:30px;flex:none}#pencil svg{display:block;width:100%;height:30px;overflow:visible}
-#stat{display:flex;align-items:center;gap:8px;font-weight:600;font-size:20px}#stat span{flex:1 1 auto;white-space:nowrap}
+#stat{display:flex;align-items:center;gap:8px;font-weight:600;font-size:20px}#stat span{flex:1 1 auto;white-space:nowrap}#stat span svg{vertical-align:-1px;margin-left:5px}
 </style>
 <header><h1>Whittle</h1><div class="seg" role="group" aria-label="Game mode"><button id="mdaily">Daily</button><button id="mfree">Free</button></div>
-<div><button id="stats" aria-label="Stats"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2 11h4v8H2zM8 2h4v17H8zM14 7h4v12h-4z"/></svg></button><button id="rules" aria-label="Rules and sound">?</button></div></header>
+<div><button id="stats" aria-label="Leaderboard and stats"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2 11h4v8H2zM8 2h4v17H8zM14 7h4v12h-4z"/></svg></button><button id="rules" aria-label="Rules and sound">?</button></div></header>
 <div id="stat"><span id="stage"></span><span id="score"></span><span id="left"></span><button id="hint">Hint</button></div>
 <div id="pencil" aria-hidden="true"></div>
 
@@ -43,16 +43,20 @@ header .seg button{padding:0 13px}header .seg [aria-pressed=true]{background:var
 .row.wait span{border-color:var(--faint)}
 .row .f{border-color:var(--ink)}
 .row .g{background:var(--ok);border-color:var(--ok);color:#fff}
-.row .y{background:var(--close);border-color:var(--close);color:var(--dark);border-radius:50%}
+.row .y{background:var(--close);border-color:var(--close);color:var(--dark)}
+.row .lk{background:color-mix(in srgb,var(--ok) 22%,var(--bg));border-color:var(--ok)}
 .row .x{background:var(--no);border-color:var(--no);color:#fff}
 .clue span:not(.g,.y){border-style:dashed}
 .rev span{animation:rev .35s backwards;animation-delay:calc(var(--i)*.12s)}
 @keyframes rev{from{transform:rotateX(90deg);background:var(--bg);color:var(--ink)}}
 .shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 #msg{flex:none;min-height:46px;line-height:1.25;display:grid;place-items:center;text-align:center;margin:0;text-wrap:balance}
+#msg p{margin:0}
+#hardq{min-height:44px;padding:0 18px;border-radius:22px;background:var(--soft);font-weight:600}
+#hardq[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </style>
 <div id="wrap"><div id="board"></div></div>
-<p id="msg" role="status"></p>
+<div id="msg"><p id="say" role="status"></p><button id="hardq"></button></div>
 
 <style>
 #foot{flex:none;height:162px;display:grid;align-content:end}
@@ -62,31 +66,32 @@ header .seg button{padding:0 13px}header .seg [aria-pressed=true]{background:var
 #keys button.w{flex:1.6 1 0;max-width:80px;font-size:18px;text-transform:none}
 #keys button:active{transform:scale(.94)}
 #keys .g{background:var(--ok);color:#fff}
-#keys .y{background:var(--close);color:var(--dark);border-radius:27px}
+#keys .y{background:var(--close);color:var(--dark)}
 #keys .x{background:var(--no);color:light-dark(#fff,#9da2ac)}
 #done{align-self:center;text-align:center;display:grid;gap:10px;justify-items:center}
 #flour{width:210px;height:26px;fill:none;stroke:var(--red);stroke-width:4;stroke-linecap:round}
 #flour path{stroke-dasharray:1;animation:dr 1.1s ease-in-out backwards}@keyframes dr{from{stroke-dashoffset:1}}
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}#fx i{position:absolute;border:4px solid;border-color:var(--c) var(--c) transparent transparent;border-radius:50%}
 #done p{margin:0;font-size:19px;line-height:1.25;text-wrap:balance}
-#done div{display:flex;gap:10px;justify-content:center}
-.go{min-height:50px;padding:0 22px;border-radius:26px;background:var(--ink);color:var(--bg);font-weight:700;font-size:21px}
+#done div{display:flex;gap:8px;justify-content:center}
+.go{min-height:50px;padding:0 18px;border-radius:26px;background:var(--ink);color:var(--bg);font-weight:700;font-size:20px}
 .alt{background:var(--soft);color:var(--ink)}
 [hidden]{display:none!important}
 </style>
 <div id="foot"><div id="keys"></div>
-<div id="done" hidden><svg id="flour" viewBox="0 0 210 26" aria-hidden="true" hidden><path pathLength="1" d="M6 16C40 2 62 4 78 13S100 25 92 12 118 2 132 12 176 22 204 8"/></svg><p id="sum"></p><div><button class="go" id="next"></button><button class="go alt" id="copy">Copy result</button></div></div></div>
+<div id="done" hidden><svg id="flour" viewBox="0 0 210 26" aria-hidden="true" hidden><path pathLength="1" d="M6 16C40 2 62 4 78 13S100 25 92 12 118 2 132 12 176 22 204 8"/></svg><p id="sum"></p><div><button class="go" id="lead">Leaderboard</button><button class="go" id="next"></button><button class="go alt" id="copy">Copy result</button></div></div></div>
 </main><div id="fx" aria-hidden="true"></div>
 
 <style>
 dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(440px,calc(100vw - 32px));padding:22px}
-dialog::backdrop{background:#000a}
+dialog{border:1px solid var(--faint)}dialog::backdrop{background:#000a}
 dialog h2{margin:0 0 6px;font-size:30px;line-height:1.1}dialog p{margin:0 0 12px}
+dialog ul{margin:0 0 12px;padding-left:20px}dialog ul li{display:list-item;border:0;padding:2px 0}
 dialog ol{list-style:none;margin:0 0 14px;padding:0}
 dialog li{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:1px solid var(--faint)}
 dialog li b{flex:1}
 dialog li i{width:22px;height:22px;border-radius:4px;border:2px dashed var(--line)}
-dialog .g{background:var(--ok);border:0}dialog .y{background:var(--close);border:0;border-radius:50%}
+dialog .g{background:var(--ok);border:0}dialog .y{background:var(--close);border:0}
 dialog .go{width:100%}
 #snd{margin-bottom:10px}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;margin:10px 0 18px}
@@ -97,31 +102,38 @@ dialog h3{margin:0 0 8px;font-size:20px}
 .bar.on i{background:var(--ok);color:#fff}#board2{margin-bottom:16px}
 </style>
 <dialog id="how" aria-labelledby="ht"><h2 id="ht">How it works</h2>
-<p>Guess the five-letter word. A green square is the right letter in the right spot. A yellow circle is in the word but the wrong spot.</p>
+<p>Guess the five-letter word. A green square is the right letter in the right spot. A yellow square is in the word but the wrong spot.</p>
 <p>Win and you get a new word with one less chance and a better clue.</p>
-<p>You start with 100 points. Each win adds 100 times the stage number, plus 50 for every chance left over. One hint per stage reveals a letter in its right spot and cuts your score in half.</p>
-<p>Miss a stage and you can buy one second life per run: a new word at the same stage for 75 points times the stage number.</p>
-<p>Daily gives everyone the same words, once a day. In Free, each run you clear in a row adds 0.25 to your points multiplier, up to double.</p>
+<p>You start with $100. Each win pays $100 times the stage number, plus $50 for every chance left over. You finish with whatever you haven't spent.</p>
+<ul><li>Hint: $50 times the stage number places one letter. A second one on the same word costs double.</li><li>Second life: $75 times the stage number buys a new word after a miss, once per run.</li><li>Hard mode: right letters lock in and every guess has to use them. Pays 1.5 times as much. Switch it on before your first guess.</li></ul>
+<p>Daily gives everyone the same words, once a day, with a leaderboard. In Free, each run you clear in a row adds 0.25 to your pay multiplier, up to double.</p>
 <ol id="plan"></ol><button class="go alt" id="snd"></button><button class="go" id="close">Play</button></dialog>
-<dialog id="sd" aria-labelledby="st"><h2 id="st">Your stats</h2><div class="nums" id="nums"></div><h3>Where your runs end</h3><div id="board2"></div><button class="go" id="close2">Back to game</button></dialog>
+<style>
+.tabs{display:flex;background:var(--soft);border-radius:22px;margin-bottom:16px}
+.tabs button{flex:1;min-height:44px;border-radius:22px;background:none;font-weight:600}
+.tabs [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#post{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:16px}
+#post label,#post small{grid-column:1/-1}#post label{font-weight:600}#post small{font-size:16px}
+#nick{height:50px;border:2px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:20px;background:var(--bg);color:var(--ink);width:100%}
+#post .go{width:auto}
+#top div{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;gap:8px;align-items:baseline;padding:8px;border-top:1px solid var(--faint)}
+#top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#top small{font-size:15px}
+#top .me{background:color-mix(in srgb,var(--ok) 20%,var(--bg));border-radius:6px}
+#top{margin-bottom:14px}
+</style>
+<dialog id="sd" aria-labelledby="st"><div class="tabs"><button id="t1">Leaderboard</button><button id="t2">Your stats</button></div>
+<div id="v1"><h2 id="st">Today's top players</h2>
+<form id="post"><label for="nick">Nickname</label><input id="nick" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="go" id="send"></button><small id="pnote">Everyone can see it, so don't use your real name.</small></form>
+<div id="top" role="status"></div></div>
+<div id="v2"><div class="nums" id="nums"></div><h3>Where your runs end</h3><div id="board2"></div></div>
+<button class="go" id="close2">Back to game</button></dialog>
 
+<script src="rules.js"></script>
 <script src="words.js"></script>
 <script>
 {
-// The game's ladder: chances, letters shown in the wrong spot, letters shown in the right spot,
-// and the most common words allowed to fit the clue (keeps short stages fair).
-const STAGES=[
-  {tries:6,wrong:0,right:0,fit:Infinity},
-  {tries:5,wrong:2,right:0,fit:Infinity},
-  {tries:4,wrong:2,right:1,fit:Infinity},
-  {tries:3,wrong:2,right:1,fit:12},
-  {tries:2,wrong:1,right:2,fit:4},
-  {tries:1,wrong:1,right:2,fit:1},
-];
-const START=100,HINTS=1;          // starting points, hints allowed per stage
-const winPoints=(stage,left)=>100*(stage+1)+50*left;
-const lifeCost=stage=>75*(stage+1); // price of the one second life
-const multFor=streak=>1+Math.min(streak,4)*.25; // Free play only, so daily scores stay comparable
+const {STAGES,START,HINTS,HARD,winPay,hintCost,lifeCost}=WHITTLE; // rules and prices live in rules.js
+const multFor=streak=>1+Math.min(streak,4)*.25; // Free play only, so daily earnings stay comparable
 const KEY='whittle-v2',$=i=>document.getElementById(i);
 const everyday=[...ANSWERS,...COMMON],usual=new Set(everyday),valid=new Set([...everyday,...RARE]);
 
@@ -133,7 +145,7 @@ function seeded(text,fn){
   try{return fn()}finally{rnd=Math.random}
 }
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`,num=n=>n.toLocaleString();
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`,cash=n=>'$'+n.toLocaleString();
 const dayKey=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 const dayBefore=k=>{const[y,m,d]=k.split('-').map(Number);return dayKey(new Date(y,m-1,d-1))};
 const dayName=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
@@ -177,7 +189,7 @@ function dailyDeal(date,slot){
 }
 
 // D is everything saved: both runs, stats and settings. s is the run on screen.
-const blank=()=>({v:2,mode:'daily',sound:true,seen:[],runs:{},
+const blank=()=>({v:2,mode:'daily',sound:true,hard:false,name:'',player:'',seen:[],runs:{},
   stats:{ends:[0,0,0,0,0,0,0],n:0,sum:0,top:0,topDaily:0,hints:0,streak:0,bestStreak:0,days:0,bestDays:0,lastDay:''}});
 let D=blank(),s,note='',reveal=false,armed=false,timer;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
@@ -185,12 +197,12 @@ function setStage(n,retry){
   let d;
   if(s.mode==='daily')d=dailyDeal(s.date,n+(retry?6:0));
   else{d=deal(n,D.seen);D.seen=[...D.seen,d.word].slice(-300)}
-  Object.assign(s,{stage:n,word:d.word,clue:d.clue,guesses:[],cur:'',over:'',gain:0,hints:0,old:null});
+  Object.assign(s,{stage:n,word:d.word,clue:d.clue,guesses:[],cur:'',over:'',gain:0,hints:0,old:[]});
   note='';armed=false;save();draw();
 }
 function newRun(mode){
   D.mode=mode;
-  s=D.runs[mode]={mode,date:dayKey(),score:START,mult:mode==='free'?multFor(D.stats.streak):1,used:0,life:false,ended:false,log:[]};
+  s=D.runs[mode]={mode,date:dayKey(),score:START,mult:mode==='free'?multFor(D.stats.streak):1,used:0,life:false,ended:false,log:[],hist:[],hard:D.hard};
   setStage(0);
 }
 function finish(){
@@ -252,10 +264,21 @@ function shavings(count){
   }
 }
 
+// Hard mode: every letter known to be in its right spot, by position.
+function locks(){
+  const l=Array(5).fill('');
+  if(s.hard){s.clue.forEach((t,i)=>{if(t?.k==='g')l[i]=t.c});s.guesses.forEach(g=>[...g].forEach((c,i)=>{if(c===s.word[i])l[i]=c}))}
+  return l;
+}
+// The row being typed: locked letters stay put and typing fills the gaps.
+function typed(){let k=0;return locks().map(c=>c||s.cur[k++]||'')}
+const room=()=>locks().filter(c=>!c).length;
+const fresh=()=>!s.stage&&!s.guesses.length&&!s.over&&!s.life&&!s.used;
+
 function clueText(){
   const pick=k=>s.clue.filter(t=>t?.k===k).map(t=>t.c.toUpperCase()).join(', ').replace(/, ([^,]*)$/,' and $1');
   const is=x=>x.includes(' and ')?'are':'is',y=pick('y'),g=pick('g');
-  if(!y&&!g)return'Guess any five-letter word.';
+  if(!y&&!g)return s.mult>1&&!s.guesses.length?`Your streak pays ×${s.mult} this run.`:'Guess any five-letter word.';
   return(g?`${g} ${is(g)} right. `:'')+(y?`${y} ${is(y)} in the wrong spot.`:'')+(s.stage===5?' Only one common word fits.':'');
 }
 // Drawn as one shape: eraser, metal band, six-sided painted body, scalloped wood, lead.
@@ -273,10 +296,12 @@ function pencil(left){
 function draw(){
   const st=STAGES[s.stage],left=st.tries-s.guesses.length,hasClue=s.clue.some(Boolean),names={g:'right spot',y:'wrong spot',x:'not in word'};
   $('mdaily').setAttribute('aria-pressed',s.mode==='daily');$('mfree').setAttribute('aria-pressed',s.mode==='free');
-  $('stage').textContent=`Stage ${s.stage+1}/${STAGES.length}`;
-  $('score').textContent=num(s.score)+' pts'+(s.mult>1?` ×${s.mult}`:'');
+  $('stage').innerHTML=`Stage ${s.stage+1}/${STAGES.length}`+(s.hard?'<svg width="13" height="16" fill="none" stroke="currentColor" stroke-width="2.4" role="img" aria-label="Hard mode"><path d="M3.5 7V5a3 3 0 0 1 6 0v2"/><path d="M1.5 8h10v6.5h-10z" fill="currentColor"/></svg>':'');
+  $('score').textContent=cash(s.score);
   $('left').textContent=left+' left';$('left').setAttribute('aria-label',plural(left,'chance')+' left');
-  $('hint').disabled=!!s.over||s.hints>=HINTS;$('hint').className=armed?'arm':'';$('hint').textContent=armed?'Use it?':s.hints>=HINTS?'Hint used':'Hint';
+  $('hint').disabled=!!s.over||s.hints>=HINTS;$('hint').className=armed?'arm':'';
+  $('hint').textContent=armed?'Buy it?':s.hints>=HINTS?'No hints':`Hint ${cash(hintCost(s.stage,s.hints))}`;
+  $('hardq').hidden=!fresh();$('hardq').setAttribute('aria-pressed',!!s.hard);$('hardq').textContent=s.hard?'Hard mode on, pays ×1.5':'Hard mode off';
   pencil(left);
   const cell=(c,k,i)=>`<span class="${k}" style="--i:${i}">${c||''}</span>`;
   const row=(cells,cls,label)=>`<div class="row ${cls}" role="img" aria-label="${label}">${cells.join('')}</div>`;
@@ -284,17 +309,17 @@ function draw(){
   for(let r=0;r<st.tries;r++){
     const g=s.guesses[r];
     if(g){const k=score(g,s.word);h+=row([...g].map((c,i)=>cell(c,k[i],i)),reveal&&r===s.guesses.length-1?'rev':'',[...g].map((c,i)=>c+' '+names[k[i]]).join(', '))}
-    else if(r===s.guesses.length&&!s.over)h+=row([0,1,2,3,4].map(i=>cell(s.cur[i],s.cur[i]?'f':'',i)),'now','Your guess: '+(s.cur||'empty'));
+    else if(r===s.guesses.length&&!s.over){const l=locks(),w=typed();h+=row(w.map((c,i)=>cell(c,l[i]?'lk':c?'f':'',i)),'now','Your guess: '+(w.join('')||'empty'))}
     else h+=row([0,1,2,3,4].map(i=>cell('','',i)),'wait','Empty row');
   }
   $('board').style.setProperty('--n',st.tries+(hasClue?1:0)+.15);
   $('board').innerHTML=h;
   const rank={x:1,y:2,g:3},best={},mark=(c,k)=>{if(!best[c]||rank[k]>rank[best[c]])best[c]=k};
-  [...s.clue,s.old].forEach(t=>t&&mark(t.c,t.k));
+  [...s.clue].concat(s.old||[]).forEach(t=>t&&mark(t.c,t.k));
   s.guesses.forEach(g=>score(g,s.word).forEach((k,i)=>mark(g[i],k)));
   document.querySelectorAll('#keys [data-k]').forEach(b=>{const k=best[b.dataset.k];if(b.dataset.k.length===1){b.className=k||'';b.setAttribute('aria-label',b.dataset.k+(k?', '+names[k]:''))}});
   const W=s.word.toUpperCase();
-  $('msg').textContent=note||(s.over==='win'?`${W} is right.`:s.over==='lose'?`The word was ${W}.`:clueText());
+  $('say').textContent=note||(s.over==='win'?`${W} is right.`:s.over==='lose'?`The word was ${W}.`:clueText());
   clearTimeout(timer);
   if(reveal&&s.over)timer=setTimeout(panel,950);else panel();
   reveal=false;
@@ -303,17 +328,19 @@ function draw(){
 function panel(){
   $('keys').hidden=!!s.over;$('done').hidden=!s.over;
   if(!s.over)return;
-  const nx=STAGES[s.stage+1],cost=Math.min(lifeCost(s.stage),s.score),clear=s.ended&&s.over==='win';
+  const nx=STAGES[s.stage+1],cost=lifeCost(s.stage),clear=s.ended&&s.over==='win';
   $('flour').toggleAttribute('hidden',!clear);
   let text,go='',alt='Copy result';
-  if(!s.ended&&s.over==='win'){text=`+${num(s.gain)} points. Next: ${plural(nx.tries,'chance')}, ${nx.wrong+nx.right} clue letters.`;go=`Stage ${s.stage+2}`;alt=''}
-  else if(!s.ended){text=`Try stage ${s.stage+1} again with a new word? You only get one second life per run.`;go=`Second life: −${cost} pts`;alt='End run'}
+  if(!s.ended&&s.over==='win'){text=`You won ${cash(s.gain)}. Next: ${plural(nx.tries,'chance')}, ${nx.wrong+nx.right} clue letters.`;go=`Stage ${s.stage+2}`;alt=''}
+  else if(!s.ended){text=`Try stage ${s.stage+1} again with a new word? You have ${cash(s.score)} and one second life per run.`;go=`Second life ${cash(cost)}`;alt='End run'}
   else{
     const top=s.mode==='daily'?D.stats.topDaily:D.stats.top;
-    text=`${clear?'All six cleared':`Out on stage ${s.stage+1}`} with ${num(s.score)} points.`+(s.record?' New best!':` Best: ${num(top)}.`);
+    text=`${clear?'All six cleared':`Out on stage ${s.stage+1}`} with ${cash(s.score)}.`+(s.record?' New best!':` Best: ${cash(top)}.`);
     if(s.mode==='daily'){const n=new Date(),m=Math.ceil((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/6e4);text+=` New words in ${m>=60?plural(Math.floor(m/60),'hour'):plural(m,'minute')}.`;go='Play free'}
     else{if(clear)text+=` Next run pays ×${multFor(D.stats.streak)}.`;go='New run'}
   }
+  $('lead').hidden=!(s.ended&&s.mode==='daily');$('next').classList.toggle('alt',!$('lead').hidden);
+  if(!$('lead').hidden)alt='Copy';
   $('sum').textContent=text;$('next').textContent=go;$('copy').hidden=!alt;$('copy').textContent=alt;
 }
 function nope(t){note=t;draw();document.querySelector('.now')?.classList.add('shake')}
@@ -322,15 +349,16 @@ function hint(){
   const found=i=>s.clue[i]?.k==='g'||s.guesses.some(g=>g[i]===s.word[i]),mix=()=>shuffle([0,1,2,3,4]);
   const open=(s.mode==='daily'?seeded(`hint ${s.date} ${s.word}`,mix):mix()).filter(i=>!found(i));
   if(!open.length)return nope('You already have every letter.');
-  const half=Math.floor(s.score/2);
-  if(!armed){armed=true;note=`Reveal one letter and drop from ${num(s.score)} to ${num(half)} points? Tap again to use it.`;return draw()}
+  const cost=hintCost(s.stage,s.hints);
+  if(s.score<cost)return nope(`A hint costs ${cash(cost)} and you have ${cash(s.score)}.`);
+  if(!armed){armed=true;note=`Spend ${cash(cost)} of your ${cash(s.score)} to place one letter? Tap again to buy.`;return draw()}
   // Prefer a letter the player hasn't seen, in a slot the clue isn't already using.
   const seen=new Set(s.clue.filter(Boolean).map(t=>t.c));
   const i=open.find(i=>!s.clue[i]&&!seen.has(s.word[i]))??open.find(i=>!s.clue[i])??open[0];
-  s.old=s.clue[i];
+  s.old=[].concat(s.old||[],s.clue[i]||[]);
   // Once a letter is placed, drop its yellow so it doesn't look like a second copy.
   s.clue=s.clue.map(t=>t?.k==='y'&&t.c===s.word[i]?null:t);
-  s.clue[i]={c:s.word[i],k:'g'};s.hints++;s.used++;s.score=half;armed=false;note='';
+  s.clue[i]={c:s.word[i],k:'g'};s.hints++;s.used++;s.score-=cost;if(s.hard)s.cur='';armed=false;note='';
   play.hint();save();draw();
 }
 function press(k){
@@ -338,39 +366,42 @@ function press(k){
   note='';armed=false;
   if(k==='del')s.cur=s.cur.slice(0,-1);
   else if(k==='enter'){
-    if(s.cur.length<5)return nope('Five letters needed.');
-    if(!valid.has(s.cur))return nope('Not in the word list.');
-    if(s.guesses.includes(s.cur))return nope('You already tried that one.');
-    if(s.stage===5&&s.cur!==s.word&&!usual.has(s.cur)&&fits(s.cur,s.clue))return nope('That fits, but the answer is a more common word. No chance used.');
-    s.guesses.push(s.cur);reveal=true;play.guess();
+    const w=typed().join('');
+    if(w.length<5)return nope('Five letters needed.');
+    if(!valid.has(w))return nope('Not in the word list.');
+    if(s.guesses.includes(w))return nope('You already tried that one.');
+    if(s.stage===5&&w!==s.word&&!usual.has(w)&&fits(w,s.clue))return nope('That fits, but the answer is a more common word. No chance used.');
+    s.guesses.push(w);reveal=true;play.guess();
     const left=STAGES[s.stage].tries-s.guesses.length;
-    if(s.cur===s.word){s.over='win';s.gain=Math.round(winPoints(s.stage,left)*s.mult);s.score+=s.gain}
+    if(w===s.word){s.over='win';s.gain=winPay(s.stage,left,s.mult*(s.hard?HARD:1));s.score+=s.gain}
     else if(!left)s.over='lose';
     s.cur='';
     if(s.over){
       s.log.push(s.guesses.map(g=>score(g,s.word).join('')));
+      s.hist?.push({st:s.stage,g:s.guesses.length,w:+(s.over==='win'),h:s.hints});
       const clear=s.over==='win'&&s.stage===5;
-      if(clear||(s.over==='lose'&&s.life))finish();
+      if(clear||(s.over==='lose'&&(s.life||s.score<lifeCost(s.stage))))finish();
       play[clear?'clear':s.over]();
       if(s.over==='win')setTimeout(shavings,700,clear?70:10);
     }
-  }else if(s.cur.length<5)s.cur+=k;
+  }else if(s.cur.length<room())s.cur+=k;
   save();draw();
 }
 $('keys').innerHTML=['qwertyuiop','asdfghjkl','>zxcvbnm<'].map(r=>'<div>'+[...r].map(c=>c==='>'?'<button class="w" data-k="enter">Enter</button>':c==='<'?'<button class="w" data-k="del" aria-label="Delete">Del</button>':`<button data-k="${c}">${c}</button>`).join('')+'</div>').join('');
 const tap=(id,fn)=>$(id).addEventListener('click',e=>{fn(e);if(e.detail)$(id).blur()});
 $('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b){press(b.dataset.k);if(e.detail)b.blur()}});
 tap('hint',hint);
+tap('hardq',()=>{if(!fresh())return;D.hard=s.hard=!s.hard;s.cur='';note='';save();draw()});
 tap('mdaily',()=>show('daily'));tap('mfree',()=>show('free'));
 tap('next',()=>{
   if(s.ended)return s.mode==='daily'?show('free'):newRun('free');
   if(s.over==='win')return setStage(s.stage+1);
-  s.score-=Math.min(lifeCost(s.stage),s.score);s.life=true;setStage(s.stage,true);
+  s.score-=lifeCost(s.stage);s.life=true;setStage(s.stage,true);
 });
 tap('copy',async()=>{
   if(!s.ended){finish();save();return draw()}
-  const sq={g:'🟩',y:'🟡',x:'⬛'};
-  const t=`Whittle${s.mode==='daily'?` daily, ${dayName(s.date)}`:''}: ${s.over==='win'?'all 6 stages cleared':`out on stage ${s.stage+1} of 6`}, ${num(s.score)} points\n\n`+s.log.map(r=>r.map(g=>[...g].map(k=>sq[k]).join('')).join('\n')).join('\n\n');
+  const sq={g:'🟩',y:'🟨',x:'⬛'};
+  const t=`Whittle${s.mode==='daily'?` daily, ${dayName(s.date)}`:''}: ${s.over==='win'?'all 6 stages cleared':`out on stage ${s.stage+1} of 6`}, ${cash(s.score)}${s.hard?', hard mode':''}\n\n`+s.log.map(r=>r.map(g=>[...g].map(k=>sq[k]).join('')).join('\n')).join('\n\n');
   try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent="Couldn't copy"}
 });
 addEventListener('keydown',e=>{
@@ -384,13 +415,64 @@ const sndLabel=()=>$('snd').textContent=D.sound?'Sound is on':'Sound is off';
 tap('rules',()=>{sndLabel();$('how').showModal();$('how').scrollTop=0});
 tap('snd',()=>{D.sound=!D.sound;save();sndLabel();if(D.sound)scratch(0,.15,2800,.32)});
 tap('close',()=>$('how').close());
-tap('stats',()=>{
+function statsView(){
   const S=D.stats,runs=S.ends.reduce((a,b)=>a+b),days=[dayKey(),dayBefore(dayKey())].includes(S.lastDay)?S.days:0,most=Math.max(1,...S.ends);
-  $('nums').innerHTML=[[num(S.topDaily),'best daily'],[num(S.top),'best free run'],[S.n?num(Math.round(S.sum/S.n)):'0','average score'],
-    [days,'days in a row'],[S.streak,'clears in a row'],[S.hints,'hints used']].map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join('');
+  $('nums').innerHTML=[[cash(S.topDaily),'best daily'],[cash(S.top),'best free run'],[cash(S.n?Math.round(S.sum/S.n):0),'average finish'],
+    [days,'days in a row'],[S.streak,'clears in a row'],[S.hints,'hints bought']].map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join('');
   $('board2').innerHTML=runs?S.ends.map((n,i)=>`<div class="bar${i===6?' on':''}"><span>${i===6?'Cleared':'Stage '+(i+1)}</span><i style="width:${n/most*100}%">${n}</i></div>`).join(''):'<p>Finish a run and it shows up here.</p>';
-  $('sd').showModal();$('sd').scrollTop=0;
+}
+
+/* ---------- daily leaderboard: served by the arcade, see server/worker.js ---------- */
+const API=/claude/i.test(location.hostname)||location.protocol==='file:'?'':'/api/scores/whittle';
+const playerId=()=>{if(!D.player){D.player=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');save()}return D.player};
+const today=()=>D.runs.daily?.date===dayKey()?D.runs.daily:null;
+function postForm(){
+  const r=today(),ok=API&&r?.ended&&r.hist?.length&&!r.posted;
+  $('post').hidden=!ok;
+  if(ok){$('send').textContent=`Post ${cash(r.score)}`;$('send').disabled=false;$('nick').value||=D.name}
+}
+function showBoard(b){
+  const box=$('top');box.replaceChildren();
+  if(!b.rows.length){box.textContent='No scores yet today. Yours could be the first.';return}
+  const line=x=>{
+    const d=document.createElement('div');if(x.me)d.className='me';
+    [['span',x.rank],['b',x.name],['small',(x.cleared?'Cleared':`Stage ${x.stage+1}`)+(x.hard?', hard':'')],['span',cash(x.score)]].forEach(([tag,v])=>{const e=document.createElement(tag);e.textContent=v;d.append(e)});
+    box.append(d);
+  };
+  b.rows.forEach(line);
+  if(b.me&&!b.rows.some(x=>x.me))line({...b.me,me:true});
+}
+async function ask(body){
+  const res=await fetch(body?API:`${API}?day=${dayKey()}`,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{headers:{'x-player':playerId()}});
+  const j=await res.json().catch(()=>null);
+  if(!res.ok||!j?.rows)throw Object.assign(new Error,{say:j?.error});
+  return j;
+}
+async function boardView(){
+  $('pnote').textContent="Everyone can see it, so don't use your real name.";
+  postForm();
+  if(!API){$('top').textContent='The leaderboard runs in the PopUpIdeas arcade. Play Whittle there to post a score.';return}
+  $('top').textContent='Loading scores';
+  try{showBoard(await ask())}catch{$('top').textContent="Couldn't load the scores. Check your connection and open this again."}
+}
+$('post').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const r=today(),name=$('nick').value.trim().replace(/\s+/g,' ');
+  if(!r)return boardView();
+  if(name.length<2){$('pnote').textContent='Use at least 2 letters or numbers.';return}
+  $('send').disabled=true;$('send').textContent='Posting';
+  try{
+    const b=await ask({day:r.date,player:playerId(),name,hard:!!r.hard,hist:r.hist});
+    r.posted=true;D.name=name;save();postForm();showBoard(b);
+  }catch(err){postForm();$('pnote').textContent=err.say||"That didn't post. Check your connection and try again."}
 });
+function tab(n){
+  $('t1').setAttribute('aria-pressed',n===1);$('t2').setAttribute('aria-pressed',n===2);$('v1').hidden=n!==1;$('v2').hidden=n!==2;
+  n===1?boardView():statsView();
+}
+const openTabs=n=>{tab(n);$('sd').showModal();$('sd').scrollTop=0};
+tap('stats',()=>openTabs(API?1:2));tap('lead',()=>openTabs(1));
+tap('t1',()=>tab(1));tap('t2',()=>tab(2));
 tap('close2',()=>$('sd').close());
 const ro=new ResizeObserver(()=>s&&pencil(STAGES[s.stage].tries-s.guesses.length));ro.observe($('pencil'));
 // Bring in the new day's words when someone comes back to a finished daily.
