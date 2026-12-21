@@ -134,6 +134,21 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .uprow .up{flex:1}
 .btn.rm{font-size:15px;line-height:1.1;padding:6px 10px;border-color:var(--coral);color:var(--coral);min-width:78px}
 .btn.rm small{display:block;font-size:13px;opacity:.85}
+.stars i,.goals i{font-style:normal;color:rgba(251,233,208,.25)}
+.stars i.on,.goals .on i{color:var(--gold)}
+.goals{display:flex;flex-direction:column;gap:3px;font-size:17px;color:var(--dim)}
+.goals .on{color:var(--ink)}
+.goals i{margin-right:8px}
+.card.lock{opacity:.5;border-style:dashed}
+.up.daily{border-color:var(--gold);flex:none}
+.crow{display:flex;align-items:center;gap:12px;border-top:1.5px solid var(--line);padding-top:7px}
+.crow b{font-size:19px;display:block;line-height:1.1}
+.crow small{color:var(--dim);font-size:15px;font-weight:500}
+.crow .px{margin-left:auto;font-weight:700;font-size:18px;white-space:nowrap}
+.crow.off{opacity:.5}
+h3{font-size:22px;margin-top:8px}
+.calpad{flex:0 0 220px;border-radius:18px;border:3px solid var(--teal);background:rgba(53,224,201,.1);color:var(--ink);font:900 34px var(--font);touch-action:none}
+.calpad.on{background:var(--teal);color:var(--night)}
 @media (prefers-reduced-motion:reduce){.btn:active{transform:none}}
 </style>
 </head>
@@ -173,7 +188,6 @@ const dxw = (a,b,Wt) => { let d=(((a-b)%Wt)+Wt)%Wt; if(d>Wt/2) d-=Wt; return d; 
 function hashStr(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const newSeed = () => {const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s;};
-const dailySeed = () => {const d=new Date();return 'D'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');};
 const TOUCH = typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
 const FONT = '"Big Shoulders Display","Arial Narrow",Impact,sans-serif';
 
@@ -248,8 +262,13 @@ const ORE = {
 const LANE_F=[440,523.25,587.33,659.25];
 const PAD_COL = {1:'#5dff8a',2:'#ffd23d',3:'#ff4f6d'};
 
+/* stars needed to open each world */
+const NEED={moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,ceres:7,station:0,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
+const DOCKPAR={easy:80,realistic:105,hard:170};
+const DAILY_TRIES=3;
+const MEDALS={'Zero losses':'Save every survivor in one rescue','Perfect line':'Three-star climb to orbit','Clean gates':'Rescue docking with no speed gate broken','Full streak':'Fly through every ring'};
 /* ---------- state / persistence ---------- */
-const DEFAULT_CFG = {difficulty:'realistic',controls:'buttons',tiltSens:1,hud:'minimal',units:'metric',budget:'on',mining:'standard',tick:'off',sound:'on',haptics:'on',voice:'normal',voiceVol:1,gfx:'high',music:'on',padind:'on',padmap:'off',assist:'off'};
+const DEFAULT_CFG = {difficulty:'realistic',controls:'buttons',tiltSens:1,hud:'minimal',units:'metric',budget:'on',mining:'standard',tick:'off',sound:'on',haptics:'on',voice:'normal',voiceVol:1,gfx:'high',music:'on',padind:'on',padmap:'off',assist:'off',lag:0};
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('softlanding.v1')) || {}; } catch(e) { saved = {}; }
 let cfg = Object.assign({}, DEFAULT_CFG, saved.cfg||{});
@@ -257,8 +276,12 @@ if(!saved.v6&&cfg.voice==='full') cfg.voice='normal';
 let career = saved.career || {budget: DIFF[cfg.difficulty].budget, score:0};
 let best = saved.best || {};
 career.hangar = career.hangar || {}; career.damage = career.damage || 0; career.medals = career.medals || {}; career.look = career.look || {paint:'teal',trail:'amber'};
-const hl = k => (career.hangar&&career.hangar[k])||0;
-const G = {mode:'title', tab:'land', world:null, seed:'', sel:{}, crashes:{}, seen:!!saved.seen, seenMine:!!saved.seenMine, seenAscent:!!saved.seenAscent, paused:false, back:'title', tutorial:false, daily:false};
+function fixCareer(){ if(!career.stars){ career.stars={}; for(const k in best) if(best[k]>0) career.stars[k]=1; } career.flights=career.flights||0; career.wins=career.wins||0; career.daily=career.daily||{}; }
+fixCareer();
+const hl = k => G.chal?0:((career.hangar&&career.hangar[k])||0);
+const dif = () => G.chal?'realistic':cfg.difficulty;
+const dmg = () => G.chal?0:(career.damage||0);
+const G = {mode:'title', tab:'land', world:null, seed:'', sel:{}, crashes:{}, seen:!!saved.seen, seenMine:!!saved.seenMine, seenAscent:!!saved.seenAscent, paused:false, back:'title', tutorial:false, chal:null};
 function save(){ try{ localStorage.setItem('softlanding.v1', JSON.stringify({cfg,career,best,seen:G.seen,seenMine:G.seenMine,seenAscent:G.seenAscent,v6:1})); }catch(e){} }
 
 /* ---------- canvas ---------- */
@@ -569,6 +592,33 @@ function groundAt(T,x){
   return a+(b-a)*t;
 }
 
+/* ---------- stars, unlocks, daily ---------- */
+const bits=n=>((n&1)?1:0)+((n&2)?1:0)+((n&4)?1:0);
+const starsOf=id=>bits((career.stars&&career.stars[id])||0);
+const totalStars=()=>WORLDS.reduce((t,w)=>t+starsOf(w.id),0);
+const isOpen=w=>cfg.budget!=='on'||totalStars()>=(NEED[w.id]||0)||!!best[w.id];
+const starStr=(m,big)=>`<span class="stars${big?' big':''}">${[1,2,4].map(b=>`<i class="${m&b?'on':''}">★</i>`).join('')}</span>`;
+const clockStr=t=>{ t=Math.max(0,Math.round(t)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
+function starGoals(w){
+  if(w.kind==='mine') return ['Bank the ore','Drill with 3 misses or fewer','Bring back metal or rare ore'];
+  if(w.kind==='dock') return ['Dock safely','Keep every speed gate clean','Dock within '+clockStr(DOCKPAR[dif()])];
+  if(w.kind==='rescue') return ['Bring survivors home','Fill every seat your fuel can lift','Climb rated two stars or better'];
+  return ['Land safely','Land on an x2 or x3 pad','Touch down at '+U.spd(limitsFor(w,{},dif()).vy*.6)+' or slower'];
+}
+function earnedStars(r,res){
+  if(!res.ok) return 0; let m=1;
+  if(res.kind==='land'){ if(res.mult>=2) m|=2; if(res.vy<=limitsFor(r.world,{},dif()).vy*.6+.005) m|=4; }
+  else if(res.kind==='mine'){ if((r.drillMiss||0)<=3) m|=2; if(res.ore!=='rock') m|=4; }
+  else if(res.kind==='dock'){ if(res.allGates) m|=2; if(res.time<=DOCKPAR[dif()]) m|=4; }
+  else if(res.kind==='rescue'){ if(res.saved>=res.seats) m|=2; if(res.stars>=2) m|=4; }
+  return m;
+}
+const goalsHTML=(w,m)=>`<div class="goals">${starGoals(w).map((g,i)=>`<div class="${m&(1<<i)?'on':''}"><i>★</i>${g}</div>`).join('')}</div>`;
+function dayKey(off){ const d=new Date(); d.setDate(d.getDate()+(off||0)); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function dailyWorld(){ const p=dayKey().split('-').map(Number), n=Math.round(Date.UTC(p[0],p[1]-1,p[2])/864e5), pool=WORLDS.filter(w=>w.kind!=='rescue'); return pool[(n*4)%pool.length]; }
+function dailyRec(){ const k=dayKey(); let q=career.daily; if(q.d!==k){ q=career.daily={d:k,tries:0,best:0,st:0,streak:q.streak||0,last:q.last||'',top:q.top||0}; } return q; }
+const dayLabel=()=>new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'});
+
 /* ---------- run ---------- */
 let run=null, mine=null;
 const HULL=[[-3.6,-2],[3.6,-2],[3.6,3.2],[-3.6,3.2],[0,6]];
@@ -577,12 +627,12 @@ function limitsFor(w,up,dk){
   const d=DIFF[dk]; const mn=w.kind==='mine';
   let vy=(mn?2:3.5)*d.tol, vx=(mn?1.5:2.2)*d.tol, an=10*d.tol;
   if(up.legs){ vy*=1.4; vx*=1.4; an*=1.2; }
-  const lg=hl('legs'); vy*=1+.15*lg; vx*=1+.15*lg; an*=1+.1*lg; const dmg=1-(career.damage||0)*.0015; vy*=dmg; vx*=dmg;
+  const lg=hl('legs'); vy*=1+.15*lg; vx*=1+.15*lg; an*=1+.1*lg; const wear=1-dmg()*.0015; vy*=wear; vx*=wear;
   return {vy,vx,an:an*Math.PI/180};
 }
 function newRun(world,seed,sel,opts){
   opts=opts||{};
-  const dk=opts.diff||cfg.difficulty, d=DIFF[dk], mn=world.kind==='mine';
+  const dk=opts.diff||dif(), d=DIFF[dk], mn=world.kind==='mine';
   const rng=mulberry(hashStr(seed+'|'+world.id));
   const Wt=mn?2400:3200, step=8, x0=Wt/2, pw=d.pad;
   const defs = mn
@@ -597,7 +647,7 @@ function newRun(world,seed,sel,opts){
   const L={x:sx,y:groundAt(T,sx)+world.alt,vx:(rng()*2-1)*world.vx,vy:world.vy,th:0,om:0,thr:0,dthr:0};
   const fuelMax=world.fuel*2*d.fuel*(up.fuel?1.3:1);
   return {world,seed,T,pads,stars,up,lim,diff:dk,d,L,state:'fly',mode:'fly',t:0,thrTime:0,
-    fuel:fuelMax,fuelMax,thrust:world.thrust*(up.thrust?1.25:1)*(1+.1*hl('thrust'))*(1-(career.damage||0)*.0012),vent:(.4+.15*hl('vent'))*({easy:1.2,realistic:1,hard:.8}[dk]),burn:1-.08*hl('eff'),level:hl('level'),legD:0,
+    fuel:fuelMax,fuelMax,thrust:world.thrust*(up.thrust?1.25:1)*(1+.1*hl('thrust'))*(1-dmg()*.0012),vent:(.4+.15*hl('vent'))*({easy:1.2,realistic:1,hard:.8}[dk]),burn:1-.08*hl('eff'),level:hl('level'),legD:0,
     windA:world.wind*d.wind*(rng()<.5?-1:1),wp1:rng()*TAU,wp2:rng()*TAU,
     heatLeft:world.heat?world.heat*(up.heat?1.4:1):undefined,heatMax:world.heat?world.heat*(up.heat?1.4:1):0,
     endT:0,after:'',result:null,particles:[],flash:0,tutorial:!!opts.tutorial,strand:0,cargo:0,patch:null,vyIn:0,startAlt:world.alt};
@@ -666,7 +716,7 @@ function contact(r,hullHit,fp){
   if(r.world.kind==='mine'){ r.patch=pad; r.endT=.9; r.after='mine'; return; }
   const soft=1-clamp(vyd/lim.vy,0,1), fuelF=r.fuel/r.fuelMax;
   const pay=r.world.pay*pad.m*(.7+.3*soft)*(.9+.2*fuelF)*r.d.pay;
-  r.result={ok:true,payout:round1(pay),vy:vyd,vx:Math.abs(L.vx),an:Math.abs(L.th),fuelLeft:r.fuel,mult:pad.m,kind:'land'};
+  r.result={ok:true,payout:round1(pay),vy:vyd,vx:Math.abs(L.vx),an:Math.abs(L.th),fuelLeft:r.fuel,mult:pad.m,kind:'land',raw:pay};
   r.endT=1; r.after='results';
 }
 function doCrash(r,reason){
@@ -681,7 +731,7 @@ function doCrash(r,reason){
 function liftDone(r){
   r.state='done'; say('Ore secured. Good work.','ore',0,'crit'); tone(784,.2,'triangle',.1); setTimeout(()=>tone(1046,.3,'triangle',.1),150);
   const pay=round1(r.cargo*r.d.pay);
-  r.result={ok:true,payout:pay,kind:'mine',ore:r.patch.k,cargo:r.cargo,fuelLeft:r.fuel}; r.endT=.9; r.after='results';
+  r.result={ok:true,payout:pay,kind:'mine',ore:r.patch.k,cargo:r.cargo,fuelLeft:r.fuel,raw:r.cargo*r.d.pay}; r.endT=.9; r.after='results';
 }
 function predict(r){
   const L=r.L, w=r.world; let x=L.x,y=L.y,vx=L.vx,vy=L.vy; const dt=.2;
@@ -785,7 +835,29 @@ function showMineReady(){
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel"><h2>${m.o.name} vein</h2>
     ${oreKeyHTML(m.o.col)}
     <p class="sub">${m.practice?'First time here: a short practice run with one of each. You cannot fail it.':(m.fromPractice?'Practice done. This one is real: too many misses and the rig overheats.':'Hit each piece as it crosses the glowing line. Build a combo to fill Overdrive.')}</p>
-    <button class="btn primary big" data-act="minestart">Start drilling</button></div></div>`);
+    <button class="btn primary big" data-act="minestart">Start drilling</button><button class="btn small" data-act="calib" data-from="mine">Beat feels off? Sync your sound</button></div></div>`);
+}
+/* tap-along sound sync: measures how late the player hears the beat */
+let cal=null;
+function startCalib(from){
+  ensureAudio(); if(!AC){ toast('Turn on sound effects or music first'); return; }
+  const gap=.6, n=14, t0=AC.currentTime+.8; cal={from,gap,n,t0,taps:[]};
+  for(let i=0;i<n;i++){ mOsc(t0+i*gap,'square',i%4?1100:1500,null,.06,.16); mOsc(t0+i*gap,'sine',160,50,.14,.5); }
+  showUiScreen(`<div class="screen"><div class="grow"></div><h2>Tap on the beat</h2><p class="sub">Listen, then tap the pad each time you hear the click. It stops by itself.</p>
+    <button id="calpad" class="calpad" aria-label="Tap here on the beat">Tap here</button><p class="sub" id="calmsg">Use the headphones or speaker you play with.</p><div class="grow"></div>
+    <button class="btn" data-act="calend">Cancel</button></div>`);
+  const me=cal; $('#calpad').addEventListener('pointerdown',e=>{ e.preventDefault(); if(cal!==me) return; me.taps.push(AC.currentTime); const p=$('#calpad'); p.classList.add('on'); setTimeout(()=>p.classList.remove('on'),90); });
+  setTimeout(()=>{ if(cal===me) endCalib(false); },(n*gap+1.4)*1000);
+}
+function calcLag(c){
+  const o=[]; for(const t of c.taps){ const i=Math.round((t-c.t0-.12)/c.gap); if(i<2||i>=c.n) continue; o.push(t-c.t0-i*c.gap); }
+  if(o.length<6) return null; o.sort((a,b)=>a-b); const md=o[o.length>>1]; if(o[Math.floor(o.length*.8)]-o[Math.floor(o.length*.2)]>.11) return null;
+  return clamp(Math.round(md*100)*10,-50,400);
+}
+function endCalib(cancel){
+  const c=cal; cal=null; if(!c) return;
+  if(!cancel){ const v=calcLag(c); if(v==null) toast('Not enough steady taps. Try again.'); else { cfg.lag=v; save(); toast('Sound delay set to '+v+' ms'); } }
+  if(c.from==='mine'&&G.mode==='mine'&&mine&&mine.phase==='ready') showMineReady(); else if(c.from==='settings') renderSettings();
 }
 function practiceChart(m){
   m.practice=true; m.bpm=70; m.beat=60/70; const b=m.beat;
@@ -793,8 +865,8 @@ function practiceChart(m){
 }
 /* ---------- mining rhythm (ore conveyor) ---------- */
 function genNotes(kind,seed,world,greed){
-  const o=ORE[kind], rng=mulberry(hashStr(seed+'|mine|'+world.id+'|'+kind+(greed?'|g':''))), simple=cfg.mining==='simple';
-  const dm=DIFF[cfg.difficulty].mbpm*(simple?.8:1)*(greed?1.2:1), bpm=o.bpm*dm, beat=60/bpm, minGap=simple?.5:.24, total=greed?20:o.beats;
+  const o=ORE[kind], rng=mulberry(hashStr(seed+'|mine|'+world.id+'|'+kind+(greed?'|g':''))), simple=(cfg.mining==='simple'&&!G.chal);
+  const dm=DIFF[dif()].mbpm*(simple?.8:1)*(greed?1.2:1), bpm=o.bpm*dm, beat=60/bpm, minGap=simple?.5:.24, total=greed?20:o.beats;
   const notes=[], block=new Array(o.lanes).fill(-1), T=o.types, steps=o.lanes===4?[1,.5,.5,1,1.5]:(o.lanes===3?[1,1,.5,1,2]:[1,1,2]);
   let b=4,last=-1,rep=0;
   while(b<total){
@@ -814,7 +886,7 @@ function genNotes(kind,seed,world,greed){
   return {notes,bpm,beat};
 }
 function startMine(){
-  const r=run, kind=r.patch.k, o=ORE[kind], d=DIFF[cfg.difficulty], sm=cfg.mining==='simple'?1.8:1, tw=1+.08*hl('timing'), ch=genNotes(kind,G.seed,r.world,false), cl=1-.1*hl('cool');
+  const r=run, kind=r.patch.k, o=ORE[kind], d=DIFF[dif()], sm=(cfg.mining==='simple'&&!G.chal)?1.8:1, tw=1+.08*hl('timing'), ch=genNotes(kind,G.seed,r.world,false), cl=1-.1*hl('cool');
   mine={kind,o,notes:ch.notes,bpm:ch.bpm,beat:ch.beat,t:-1,t0:0,useAC:false,phase:'ready',heat:0,combo:0,maxCombo:0,yield:0,greed:false,
     win:{p:d.win.p*sm*tw,g:d.win.g*sm*tw},heatCfg:{miss:d.heat.miss*(sm>1?.6:1)*cl,stray:d.heat.stray*(sm>1?.5:1)*cl},
     lead:1.7,hits:{perfect:0,good:0,miss:0,dud:0},deeper:0,od:0,odOn:false,odEnd:0,odUses:0,holds:{},ptr:{},fx:[],sparks:[],lanesFlash:[0,0,0,0],cracks:[],slam:0,lastBeat:-1,kt:[0,0,0,0],shake:0};
@@ -891,7 +963,7 @@ function updateMine(dt){
   if(m.chunks){ for(const c of m.chunks){ c.x+=c.vx*dt; c.y+=c.vy*dt; c.vy+=1100*dt; c.rot+=c.vr*dt; c.l-=dt; } m.chunks=m.chunks.filter(c=>c.l>0); }
   if(m.phase!=='run'||G.paused) return;
   if(m.practice) m.heat=Math.min(m.heat,60);
-  if(m.useAC&&AC) m.t=AC.currentTime-m.t0; else m.t+=dt;
+  if(m.useAC&&AC) m.t=AC.currentTime-m.t0-(cfg.lag||0)/1000; else m.t+=dt;
   m.heat=Math.max(0,m.heat-dt*.8); Music.cut=lerp(2200,260,clamp(m.heat/100,0,1));
   const bi=Math.floor(m.t/m.beat);
   if(m.t>=0&&bi!==m.lastBeat){ m.lastBeat=bi; m.slam=1; mineSparks(W/2,H*.9,m.odOn?9:4,'#ffd23d',m.odOn?340:220); if(!Music.on&&cfg.tick==='on') tone(900,.04,'square',.03); }
@@ -930,7 +1002,7 @@ function startDeeper(){
   m.heat=Math.max(0,m.heat-25); m.combo=0; m.od=0; m.odOn=false; m.holds={}; m.ptr={}; showUiScreen(''); mineBegin(true);
 }
 function startLiftoff(){
-  const r=run, L=r.L; r.mode='liftoff'; r.state='fly'; r.cargo=mine.yield; mine=null; L.th=0;L.vx=0;L.vy=0;L.om=0;L.thr=0; r.strand=0;
+  const r=run, L=r.L; r.mode='liftoff'; r.state='fly'; r.cargo=mine.yield; r.drillMiss=mine.hits.miss+mine.hits.dud; mine=null; L.th=0;L.vx=0;L.vy=0;L.om=0;L.thr=0; r.strand=0;
   G.mode='fly'; showUiScreen(''); setControls(true); $('#pausebtn').hidden=false;
   say('Lift off when ready. Climb to one hundred meters.','lo',0,'info');
 }
@@ -938,6 +1010,7 @@ function startLiftoff(){
 /* ---------- tutorial ---------- */
 let tutStep=0, tutSeen=0;
 function startTutorial(){
+  G.chal=null;
   G.tutorial=true; G.world=WBY.moon; G.seed='TUTOR';
   run=newRun(G.world,'TUTOR',{guide:true},{diff:'easy',tutorial:true});
   tutStep=0; tutSeen=0; startFlightUi();
@@ -967,17 +1040,17 @@ function portPos(k){
   return {x:sw*Math.sin(k.t*.17+k.ph), y:sw*.6*Math.cos(k.t*.13+k.ph2), dx:sw*.17*Math.cos(k.t*.17+k.ph), dy:-sw*.6*.13*Math.sin(k.t*.13+k.ph2)};
 }
 function startDock(opts){
-  const rs=opts&&opts.rescue, w=rs?WBY.station:G.world, dk=cfg.difficulty, d=DIFF[dk], rng=mulberry(hashStr(G.seed+'|dock2'));
+  const rs=opts&&opts.rescue, w=rs?WBY.station:G.world, dk=dif(), d=DIFF[dk], rng=mulberry(hashStr(G.seed+'|dock2'));
   const up={}; for(const k of Object.keys(G.sel)) if(G.sel[k]) up[k]=true;
   const fuelMax=96*d.fuel*(up.fuel?1.3:1)*(1+.15*hl('rcs'))*(rs?1.25:1);
   const tp=Math.floor(rng()*4), others=[0,1,2,3].filter(i=>i!==tp);
   for(let i=others.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); const t=others[i]; others[i]=others[j]; others[j]=t; }
   const gf={easy:1.4,realistic:1,hard:.8}[dk];
   dock={w,rescue:rs||null,seed:G.seed,d,dk,up,lim:DOCKLIM[dk],assist:dk==='easy'||!!up.assist,t:0,state:'fly',tp,ships:[others[0],others[1]],
-    x:(rng()*2-1)*14,y:(rng()*2-1)*8,z:105+rng()*25,vx:(rng()*2-1)*.3,vy:(rng()*2-1)*.2,vz:-(1.1+rng()*.5),
+    x:(rng()*2-1)*10,y:(rng()*2-1)*6,z:70+rng()*15,vx:(rng()*2-1)*.3,vy:(rng()*2-1)*.2,vz:-(1.0+rng()*.3),par:DOCKPAR[dk],
     rho0:(rng()*2-1)*.5,om:({easy:0,realistic:.04,hard:.075}[dk])*(rng()<.5?-1:1),phi:0,phirate:0,rollAuto:dk==='easy'||hl('roll')>0,
-    rtol:({easy:10,realistic:6,hard:4}[dk])*Math.PI/180,rr:0,
-    gates:[{z:60,v:1.0*gf,st:null},{z:30,v:.6*gf,st:null},{z:12,v:.4*gf,st:null}],gv:0,
+    rtol:({easy:10,realistic:6,hard:5}[dk])*Math.PI/180,rr:0,
+    gates:[{z:60,v:1.6*gf,st:null},{z:30,v:1.0*gf,st:null},{z:12,v:.5*gf,st:null}],gv:0,
     fuelMax,fuel:fuelMax,ph:rng()*TAU,ph2:rng()*TAU,use:0,stuck:0,flash:0,ex:0,ey:0,err:0,lat:0};
   dock.phi=dock.rollAuto?dock.rho0:0;
   run={world:rs?rs.w:w,state:'fly',result:null,particles:[],L:{x:0,y:0,th:0,thr:0,vx:0,vy:0},mode:'dock',tutorial:false,T:null,d,endT:0,after:''};
@@ -1028,22 +1101,22 @@ function stepDock(dt){
 }
 function dockEnd(ok,reason,info,costMul){
   const k=dock; if(!k||k.state!=='fly') return;
-  if(!ok&&k.rescue) reason+=' The survivors were lost.';
+  const redock=!ok&&k.rescue&&(k.rescue.tries||0)<2; if(!ok&&k.rescue&&!redock) reason+=' The survivors were lost.';
   const r=run, d=k.d; k.state=ok?'docked':'crashed'; k.use=0;
   if(ok){
     const soft=1-clamp(info.cl/k.lim.vc,0,1), fuelF=k.fuel/k.fuelMax, gp=Math.max(.5,1-.12*k.gv), clean=k.gates.filter(g=>g.st==='ok').length;
-    let pay=k.w.pay*d.pay*(.75+.25*soft)*(.8+.4*fuelF)*gp*(k.reserveUsed?.9:1); if(k.up.cargo) pay+=12*d.pay;
-    r.result={ok:true,kind:'dock',payout:round1(pay),vc:info.cl,err:info.err,fuelPct:fuelF*100,cargo:!!k.up.cargo,gates:clean+' of '+k.gates.length+' clean',rollErr:Math.abs(k.rr)*57.3};
+    let pay=k.w.pay*d.pay*(.75+.25*soft)*(.8+.4*fuelF)*gp*(k.reserveUsed?.9:1), fast=clamp((1.5*k.par-k.t)/(.5*k.par),0,1); pay*=1+.3*fast; if(k.up.cargo) pay+=12*d.pay;
+    r.result={ok:true,kind:'dock',payout:round1(pay),vc:info.cl,err:info.err,fuelPct:fuelF*100,cargo:!!k.up.cargo,gates:clean+' of '+k.gates.length+' clean',rollErr:Math.abs(k.rr)*57.3,time:k.t,fast,allGates:clean===k.gates.length,raw:pay};
     if(k.rescue){
       const rs=k.rescue, sv=rs.n, all=sv===rs.total, as=rs.asc, mult=1+.15*Math.max(0,as.stars-1)+.05*Math.min(as.maxStreak,6), medals=[];
       if(all) medals.push('Zero losses'); if(as.stars>=3) medals.push('Perfect line'); if(k.gv===0) medals.push('Clean gates'); if(as.gates&&as.gatesOk>=as.gates) medals.push('Full streak');
       medals.forEach(m=>{ career.medals[m]=(career.medals[m]||0)+1; });
-      r.result=Object.assign(r.result,{kind:'rescue',saved:sv,total:rs.total,stars:as.stars,medals,payout:Math.max(0,round1((sv*rs.w.pay*d.pay+(all?rs.w.pay*1.5*d.pay:0)+pay*.4)*mult-(rs.ballast?3:0)))});
+      r.result=Object.assign(r.result,{kind:'rescue',saved:sv,total:rs.total,stars:as.stars,medals,payout:round1(Math.max(0,(sv*rs.w.pay*d.pay+(all?rs.w.pay*1.5*d.pay:0)+pay*.4)*mult-(rs.ballast?3:0))*(1-.3*(rs.tries||0))),seats:Math.min(rs.limit||1,rs.total),tries:rs.tries||0});
       say(all?'All survivors are safe. Outstanding.':sv+' of '+rs.total+' survivors are safe.',all?'rscAll':'rscPart',0,'info');
     }
     say('Contact. Capture confirmed. Welcome aboard.','cap',0,'crit'); tone(660,.15,'triangle',.1); setTimeout(()=>tone(880,.25,'triangle',.1),130); buzz(40);
   } else {
-    r.result={ok:false,kind:'crash',reason,cost:round1(k.w.crash*d.crash*(costMul||1)*(k.rescue?1.6:1))};
+    r.result={ok:false,kind:'crash',reason,cost:round1(k.w.crash*d.crash*(costMul||1)*(k.rescue?1.6:1)),redock};
     say(reason.indexOf('away')>=0?'We have lost the station.':'Collision. Docking aborted.',reason.indexOf('away')>=0?'dcl':'dc',0,'crit'); crashAudio(1.4); buzz(200); k.flash=.5;
     if(reason.indexOf('away')<0){ k.fx={t:0,init:false,cracks:[]}; for(let i=0;i<9;i++){ const pts=[[0,0]]; let a=Math.random()*TAU, x=0, y=0; for(let j=0;j<6;j++){ a+=(Math.random()-.5)*.9; const l=.05+Math.random()*.12; x+=Math.cos(a)*l; y+=Math.sin(a)*l; pts.push([x,y]); } k.fx.cracks.push(pts); } r.slow=1.2; setTimeout(()=>say('Signal lost.','sl',0,'crit'),2000); }
   }
@@ -1141,6 +1214,7 @@ function drawDockHUD(k){
   txt(U.len(range),lx,ty+14,34,'#fbe9d0','left');
   txt('range to port',lx,ty+32,15,'#fbe9d0','left',.7,500);
   txt((cl>=0?'closing ':'opening ')+U.spd(Math.abs(cl)),lx,ty+64,24,ccol,'left');
+  { const late=k.t>k.par; const tx0=(SA.l+166+W-SA.r-120)/2; txt(clockStr(k.t),tx0,H-SA.b-44,24,late?'#ff9a3c':'#5dff8a','center',.95); txt(late?'bonus fading':'bonus to '+clockStr(k.par),tx0,H-SA.b-26,14,'#fbe9d0','center',.75,500); }
   const ng=k.gates.find(g=>!g.st);
   txt(ng?('gate '+U.len(ng.z)+': max '+U.spd(ng.v)):('contact limit '+U.spd(k.lim.vc)),lx,ty+84,15,ng&&cl>ng.v?'#ff9a3c':'#fbe9d0','left',.8,500);
   const dx=sp.x-k.x, dy=sp.y-k.y, c=Math.cos(k.phi), sn=Math.sin(k.phi), rx=dx*c+dy*sn, ry=-dx*sn+dy*c;
@@ -1215,11 +1289,11 @@ function aSimT(A,r,n){
 }
 function ascPlan(r,extra){
   const w=r.world, a0=r.thrustBase, Vend=clamp(a0*14,30,80);
-  const A={Vend,Hend:Vend*8.5,Xend:Vend*32,lvl:Math.max(2.5,Vend*.07),rad:({easy:30,realistic:22,hard:15}[cfg.difficulty])*(.5+.5*Vend/80),rings:[],T:[],C:0};
+  const A={Vend,Hend:Vend*8.5,Xend:Vend*32,lvl:Math.max(2.5,Vend*.07),rad:({easy:30,realistic:22,hard:15}[dif()])*(.5+.5*Vend/80),rings:[],T:[],C:0};
   const x0=r.L.x, y0=r.patch?r.patch.y:groundAt(r.T,x0); let hi=0; for(let d=0;d<=A.Xend*.6;d+=8) hi=Math.max(hi,groundAt(r.T,x0+d)-y0); A.C=hi>4?hi+20:0; A.Hend=Math.max(A.Hend,A.C+120); A.y0=y0;
   for(let i=1;i<=12;i++){ const d=A.Xend*i/12; A.rings.push({d,y:aPathY(A,d),st:null}); }
   for(let n=0;n<=w.crew;n++) A.T.push(aSimT(A,r,n));
-  const base=A.T[Math.min(w.cap,w.crew)], dm={easy:1.15,realistic:1,hard:.9}[cfg.difficulty];
+  const base=A.T[Math.min(w.cap,w.crew)], dm={easy:1.15,realistic:1,hard:.9}[dif()];
   A.Fs=(isFinite(base)?base:60)*1.25*dm*(1+.1*hl('eff'))*(1+.12*(hl('bay')+(r.up&&r.up.bay?1:0)))*(extra||1);
   A.limit=0; for(let n=0;n<=w.crew;n++) if(A.T[n]<=A.Fs/1.25*1.001) A.limit=n;
   return A;
@@ -1390,7 +1464,7 @@ function ascentDone(r){
   r.endT=1.8; r.after='rdock';
 }
 function startRescueDock(){
-  const rs={w:run.world,n:resc.aboard,total:resc.surv.length,asc:resc.asc||{stars:1,maxStreak:0,gatesOk:0,gates:1},ballast:resc.ballast};
+  const rs={w:run.world,n:resc.aboard,total:resc.surv.length,asc:resc.asc||{stars:1,maxStreak:0,gatesOk:0,gates:1},ballast:resc.ballast,limit:resc.limit,tries:0};
   startDock({rescue:rs});
 }
 function drawAscentHUD(r,lsx,lsy){
@@ -1431,9 +1505,10 @@ function startFlightUi(){
 }
 function stopMineAudio(){ musicStop(); Music.od=false; if(AC&&AC.state!=='running'){ try{AC.resume();}catch(e){} } }
 function goSelect(){
+  G.chal=null;
   stopMineAudio(); G.mode='select'; G.paused=false; run=null; mine=null; dock=null; resc=null; asc=null; setDockCtl(false); setControls(false); $('#pausebtn').hidden=true; $('#banner').hidden=true; renderSelect();
 }
-function newWorldSeed(){ G.seed=newSeed(); G.daily=false; }
+function newWorldSeed(){ G.seed=newSeed(); }
 function selectedCost(){
   const w=G.world; if(cfg.budget!=='on') return 0; let t=0;
   for(const k of Object.keys(G.sel)) if(G.sel[k]) t+=upCost(k,w);
@@ -1441,7 +1516,7 @@ function selectedCost(){
 }
 function upCost(k,w){
   const esc=1+.25*(G.crashes[w.id+'|'+G.seed]||0);
-  return round1(UPG[k].cost*w.cost*DIFF[cfg.difficulty].cost*esc);
+  return round1(UPG[k].cost*w.cost*DIFF[dif()].cost*esc);
 }
 function launch(){
   const w=G.world, cost=selectedCost();
@@ -1463,19 +1538,29 @@ function togglePause(){
   if(G.paused){ setControls(false); setDockCtl(false); inp.left=inp.right=inp.thrust=inp.down=false;
     showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel"><h2>Paused</h2>${G.mode==='mine'&&mine?oreKeyHTML(mine.o.col):''}
       <button class="btn primary big" data-act="resume">Resume</button>
-      ${G.tutorial?'':'<button class="btn" data-act="newseed">Restart with a new seed</button>'}
+      ${G.tutorial||G.chal?'':'<button class="btn" data-act="newseed">Restart with a new seed</button>'}
       <button class="btn" data-act="settings" data-back="pause">Settings</button>
       <button class="btn warn" data-act="quit">${G.tutorial?'Skip tutorial':'Back to worlds'}</button></div></div>`);
   } else { showUiScreen(''); if(G.mode==='fly'||G.mode==='ascent') setControls(true); if(G.mode==='dock') setDockCtl(true); if(G.mode==='board') boardPanel(); if(G.mode==='mine'&&mine&&mine.phase==='ready') showMineReady(); }
 }
 function finish(){
   const r=run; if(!r||!r.result) return;
+  if(r.result.redock){ showRedock(); return; }
   const res=r.result, key=r.world.id+'|'+G.seed;
   if(r.tutorial){
     if(res.ok){ G.seen=true; save(); toast('Tutorial complete'); setTimeout(()=>{ if(G.tutorial&&run===r) endTutorial(); },700); }
     else { setTimeout(()=>{ if(G.tutorial&&run===r) startTutorial(); },900); }
     return;
   }
+  const mask=earnedStars(r,res); res.mask=mask;
+  if(G.chal){
+    const q=dailyRec(), sc=res.ok?Math.round(res.raw*100):0; res.score=sc; res.newBest=sc>q.best;
+    if(sc>q.best){ q.best=sc; q.st=mask; } q.top=Math.max(q.top||0,sc);
+    if(res.ok&&q.last!==q.d){ q.streak=q.last===dayKey(-1)?q.streak+1:1; q.last=q.d; res.bonus=5; career.budget=round1(career.budget+5); }
+    save(); showDailyResult(); return;
+  }
+  const before=WORLDS.filter(isOpen); career.flights++; if(res.ok) career.wins++;
+  res.fresh=mask&~(career.stars[r.world.id]||0); career.stars[r.world.id]=(career.stars[r.world.id]||0)|mask;
   if(!res.ok&&!res.noDmg) career.damage=Math.min(100,(career.damage||0)+Math.round(8+Math.random()*14));
   if(res.ok){
     if(cfg.budget==='on') career.budget=round1(career.budget+res.payout);
@@ -1484,6 +1569,7 @@ function finish(){
     if(cfg.budget==='on') career.budget=Math.max(0,round1(career.budget-res.cost));
     G.crashes[key]=(G.crashes[key]||0)+1;
   }
+  res.opened=WORLDS.filter(w=>isOpen(w)&&before.indexOf(w)<0).map(w=>w.name);
   save(); showResults();
 }
 
@@ -1501,49 +1587,109 @@ function planetSvg(w){
   return '<svg '+a+'><circle cx="32" cy="32" r="25"/>'+ex+'</svg>';
 }
 function renderTitle(){
+  G.chal=null;
   G.mode='title';
   showUiScreen(`<div class="screen clear"><div style="height:2vh"></div>
     <div class="stack"><div class="logo">Soft<br><i>Landing</i></div><p class="sub">Real gravity. One engine. Touch down without breaking anything.</p></div>
     <div class="grow"></div>
-    <div class="stack"><button class="btn primary big" data-act="play">Play</button><button class="btn" data-act="settings" data-back="title">Settings</button></div></div>`);
+    <div class="stack"><button class="btn primary big" data-act="play">Play</button><button class="btn" data-act="daily">Daily challenge</button><button class="btn" data-act="settings" data-back="title">Settings</button></div></div>`);
+}
+function renderDaily(){
+  const w=dailyWorld(); G.chal={w}; G.world=w; G.sel={}; G.mode='loadout'; const q=dailyRec(), left=DAILY_TRIES-q.tries;
+  showUiScreen(`<div class="screen" style="--c:${w.color}">
+    <div class="row"><button class="btn small" data-act="back">Worlds</button><div class="grow"></div>${q.streak?`<span class="chip">${q.streak} day streak</span>`:''}</div>
+    <h2>Daily challenge</h2><p class="sub">${dayLabel()}. Everyone gets the same ${w.kind==='dock'?'approach':'terrain'}, a stock ship and Realistic rules. ${DAILY_TRIES} tries, best score counts.</p>
+    <div class="row">${planetSvg(w)}<div><h2 style="color:${w.color}">${w.name}</h2><span class="sub">${w.kind==='dock'?'Zero gravity docking':(w.kind==='mine'?'Land and drill, ':'Land, ')+U.g(w.g)}</span></div></div>
+    <div class="facts"><div><small>Today's best</small><b>${q.best?q.best.toLocaleString()+' pts':'None yet'}</b></div><div><small>Tries left</small><b>${left} of ${DAILY_TRIES}</b></div></div>
+    <p class="sub">Stars to aim for</p>${goalsHTML(w,q.st||0)}
+    <p class="sub">First clear each day pays $5.0M to your career budget.</p>
+    <div class="grow"></div>
+    ${q.best?'<button class="btn" data-act="share">Share score</button>':''}
+    <button class="btn primary big" data-act="dailygo" ${left>0?'':'disabled'}>${left>0?'Start try '+(q.tries+1):'Back tomorrow'}</button></div>`);
+}
+function startDaily(){
+  const q=dailyRec(); if(q.tries>=DAILY_TRIES){ renderDaily(); return; }
+  const w=dailyWorld(); q.tries++; save(); G.chal={w}; G.world=w; G.seed='DAY'+q.d.replace(/-/g,''); G.sel={}; launch();
+}
+function showDailyResult(){
+  const r=run, res=r.result, w=r.world, q=dailyRec(), left=DAILY_TRIES-q.tries; G.mode='results'; setControls(false); setDockCtl(false); $('#pausebtn').hidden=true; $('#banner').hidden=true;
+  showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
+    <div class="row"><span class="sub">Daily challenge, ${dayLabel()}</span><div class="grow"></div><span class="sub">${w.name}</span></div>
+    <h2 class="${res.ok?'good':'bad'}">${res.ok?res.score.toLocaleString()+' points':'No score'}</h2>
+    ${res.ok?goalsHTML(w,res.mask):`<p>${res.reason}</p>`}
+    <div class="stats"><div><small>Today's best</small><b class="gold">${q.best.toLocaleString()}${res.newBest?' new':''}</b></div><div><small>Tries left</small><b>${left} of ${DAILY_TRIES}</b></div></div>
+    ${res.bonus?'<p class="good">First clear today: +$5.0M to your budget.</p>':''}
+    ${left>0?`<button class="btn primary big" data-act="dailygo">Try again</button>`:''}
+    ${q.best?`<button class="btn ${left>0?'':'primary big'}" data-act="share">Share score</button>`:''}
+    <button class="btn" data-act="quit">Back to worlds</button></div></div>`);
+}
+function shareDaily(){
+  const q=dailyRec(), w=dailyWorld(), st=[1,2,4].map(b=>(q.st||0)&b?'★':'☆').join('');
+  const url=/^https?:$/.test(location.protocol)&&!/claude|localhost/i.test(location.hostname)?location.origin+location.pathname:'';
+  const text='Soft Landing daily, '+dayLabel()+'\n'+w.name+'  '+st+'  '+q.best.toLocaleString()+' points\nCan you beat it?'+(url?'\n'+url:'');
+  const copy=()=>{ try{ navigator.clipboard.writeText(text).then(()=>toast('Score copied. Paste it anywhere.'),()=>toast('Sharing is blocked here')); }catch(e){ toast('Sharing is blocked here'); } };
+  if(navigator.share){ try{ navigator.share({text}).catch(e=>{ if(!e||e.name!=='AbortError') copy(); }); return; }catch(e){} } copy();
+}
+function renderCareer(){
+  G.mode='career'; const ts=totalStars(), mx=WORLDS.length*3, next=WORLDS.filter(w=>(NEED[w.id]||0)>ts&&!best[w.id]).sort((a,b)=>NEED[a.id]-NEED[b.id])[0], q=dailyRec();
+  const grp=[['land','Explore'],['mine','Mine'],['dock','Dock'],['rescue','Rescue']];
+  showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="back">Worlds</button><div class="grow"></div></div><h2>Career</h2>
+    <div class="facts"><div><small>Stars</small><b class="gold">${ts} of ${mx}</b></div><div><small>Total score</small><b>${career.score.toLocaleString()}</b></div>
+      <div><small>Missions flown</small><b>${career.flights}</b></div><div><small>Successful</small><b>${career.flights?Math.round(100*career.wins/career.flights)+'%':'None yet'}</b></div>
+      <div><small>Daily streak</small><b>${q.last===dayKey()||q.last===dayKey(-1)?q.streak:0}</b></div><div><small>Best daily</small><b>${q.top?q.top.toLocaleString():'None yet'}</b></div></div>
+    <div class="bar" style="flex:none"><i style="width:${100*ts/mx}%;background:var(--gold)"></i></div>
+    <p class="sub">${cfg.budget!=='on'?'Free play is on, so every world is open.':next?`${NEED[next.id]-ts} more ${NEED[next.id]-ts===1?'star opens':'stars open'} ${next.name}.`:'Every world is open.'}</p>
+    <h3>Rescue medals</h3><div class="stack">${Object.keys(MEDALS).map(m=>{ const n=career.medals[m]||0; return `<div class="crow ${n?'':'off'}"><span><b>${m}</b><small>${MEDALS[m]}</small></span><span class="px">${n?'x'+n:'Not yet'}</span></div>`; }).join('')}</div>
+    ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
+  </div>`);
 }
 function bestFor(w){ return best[w.id]?best[w.id].toLocaleString()+' pts':'Not flown'; }
 function renderSelect(){
   const bud=cfg.budget==='on'?fmtM(career.budget):'Free play';
-  const list=WORLDS.filter(w=>w.kind===G.tab);
+  const list=WORLDS.filter(w=>w.kind===G.tab).sort((a,b)=>NEED[a.id]-NEED[b.id]), dw=dailyWorld(), dq=dailyRec();
   const broke=cfg.budget==='on'&&career.budget<5;
   showUiScreen(`<div class="screen">
-    <div class="row"><h2 class="grow">Choose a world</h2><span class="chip">${bud}</span><button class="btn small" data-act="settings" data-back="select" aria-label="Settings">Settings</button></div>
+    <div class="row"><h2 class="grow">Worlds</h2><span class="chip">${bud}</span><button class="btn small" data-act="settings" data-back="select" aria-label="Settings">Settings</button></div>
+    <button class="up daily" data-act="daily"><span><b>Daily challenge: ${dw.name}</b><small>${dq.best?'Your best '+dq.best.toLocaleString():'Same mission for everyone today'}</small></span><span class="px">${DAILY_TRIES-dq.tries>0?(DAILY_TRIES-dq.tries)+(DAILY_TRIES-dq.tries===1?' try':' tries'):'Done'}</span></button>
+    <div class="row"><button class="btn grow" data-act="hangar">Hangar</button><button class="btn grow" data-act="career">Career ${totalStars()} ★</button></div>
     <div class="tabs"><button class="${G.tab==='land'?'on':''}" data-act="tab" data-v="land">Explore</button><button class="${G.tab==='mine'?'on':''}" data-act="tab" data-v="mine">Mine</button><button class="${G.tab==='dock'?'on':''}" data-act="tab" data-v="dock">Dock</button><button class="${G.tab==='rescue'?'on':''}" data-act="tab" data-v="rescue">Rescue</button></div>
     ${G.tab==='mine'?'<p class="sub">Land on an ore patch, then play the drill rhythm. Mining pays steadily and funds the hard worlds.</p>':(G.tab==='rescue'?'<p class="sub">Land at a crew site, board survivors before their oxygen runs out, then fly them to orbit. More crew means more fuel.</p>':G.tab==='dock'?'<p class="sub">Fly up to the station and dock gently. Line up the ring, then close slowly.</p>':'<p class="sub">Every world uses its real surface gravity.</p>')}
-    <div class="grid">${list.map(w=>`<button class="card" style="--c:${w.color}" data-act="pick" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.kind==='dock'?'Zero gravity':U.g(w.g)}</span><span class="tag">${w.diff}</span><span>${bestFor(w)}</span></button>`).join('')}</div>
-    <button class="btn" data-act="hangar">Hangar: upgrade your ship</button>
+    <div class="grid">${list.map(w=>!isOpen(w)?`<button class="card lock" style="--c:${w.color}" data-act="locked" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.kind==='dock'?'Zero gravity':U.g(w.g)}</span><span class="tag">${NEED[w.id]} ★ to unlock</span><span>You have ${totalStars()}</span></button>`:`<button class="card" style="--c:${w.color}" data-act="pick" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.kind==='dock'?'Zero gravity':U.g(w.g)}</span><span class="tag">${w.diff} ${starStr(career.stars[w.id]||0)}</span><span>${bestFor(w)}</span></button>`).join('')}</div>
     ${broke?'<button class="btn warn" data-act="bailout">Request a bailout (+$12.0M, -500 score)</button>':''}
   </div>`);
 }
 function renderLoadout(){
-  const w=G.world, d=DIFF[cfg.difficulty], lim=limitsFor(w,{},cfg.difficulty), free=cfg.budget!=='on';
+  const w=G.world, d=DIFF[dif()], lim=limitsFor(w,{},dif()), free=cfg.budget!=='on';
   const keys=upKeys(w);
   const cost=selectedCost(), can=free||cost<=career.budget+1e-9;
   const crashes=G.crashes[w.id+'|'+G.seed]||0;
-  const payTxt=w.kind==='mine'?'Rock, metal, rare ore':'Pads pay x1 to x3';
+  const payTxt=w.kind==='mine'?'Rock, metal, rare ore':'x1 to x3 pads';
   showUiScreen(`<div class="screen" style="--c:${w.color}">
     <div class="row"><button class="btn small" data-act="back">Worlds</button><div class="grow"></div><span class="chip">${free?'Free play':fmtM(career.budget)}</span></div>
     <h2 style="color:${w.color}">${w.name}</h2>
     <div class="facts">${w.kind==='rescue'
       ? `<div><small>Survivors</small><b>${w.crew}</b></div><div><small>Fuel lifts</small><b>${seatsFor(w)} of ${w.crew}</b></div><div><small>Orbit speed</small><b>${(w.vorb/1000).toFixed(2)} km/s</b></div><div><small>Hazard</small><b>${hazName(w)}</b></div>`
       : w.kind==='dock'
-      ? `<div><small>Gravity</small><b>Weightless</b></div><div><small>Start range</small><b>${U.len(140)}</b></div><div><small>Safe contact</small><b>${U.spd(DOCKLIM[cfg.difficulty].vc)}</b></div><div><small>Payout</small><b>Docking + cargo</b></div>`
+      ? `<div><small>Gravity</small><b>Weightless</b></div><div><small>Start range</small><b>${U.len(85)}</b></div><div><small>Safe contact</small><b>${U.spd(DOCKLIM[dif()].vc)}</b></div><div><small>Payout</small><b>Docking + cargo</b></div>`
       : `<div><small>Gravity</small><b>${U.g(w.g)}</b></div><div><small>Atmosphere</small><b>${w.atmo}</b></div><div><small>Safe touchdown</small><b>${U.spd(lim.vy)} down</b></div><div><small>Payout</small><b>${payTxt}</b></div>`}
     </div>
     <div class="seedrow"><span class="sub">Seed</span><input id="seedin" value="${G.seed}" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Seed">
-      <button class="btn small" data-act="seedrand">New</button><button class="btn small" data-act="seeddaily">Daily</button></div>
+      <button class="btn small" data-act="seedrand">New</button></div>
+    ${goalsHTML(w,career.stars[w.id]||0)}
     ${career.damage>0?`<p class="sub" style="color:var(--coral)">Hull damage ${career.damage}%. Repair it in the hangar.</p>`:''}
     ${crashes?`<p class="sub">Same seed, crash ${crashes}. Upgrades cost ${Math.round(crashes*25)}% more.</p>`:''}
     <div class="stack">${keys.map(k=>`<button class="up ${G.sel[k]?'on':''}" data-act="upg" data-k="${k}"><span><b>${UPG[k].name}</b><small>${UPG[k].desc}</small></span><span class="px">${free?'Free':fmtM(upCost(k,w))}</span></button>`).join('')}</div>
     <div class="grow"></div>
     <button class="btn primary big" data-act="launch" ${can?'':'disabled'}>${can?'Launch'+(free||cost<=0?'':' · '+fmtM(cost)):'Not enough budget'}</button>
   </div>`);
+}
+function showRedock(){
+  const r=run, left=2-(dock.rescue.tries||0), cut=30*((dock.rescue.tries||0)+1); G.mode='results'; setControls(false); setDockCtl(false); $('#pausebtn').hidden=true; $('#banner').hidden=true;
+  showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${r.world.color}">
+    <h2 class="gold">Docking failed</h2><p>${r.result.reason}</p>
+    <p class="sub">Your crew of ${dock.rescue.n} is safe at the checkpoint in orbit. Dock again for ${cut}% less pay. ${left===1?'This is the last retry.':left+' retries left.'}</p>
+    <button class="btn primary big" data-act="redock">Retry docking</button>
+    <button class="btn warn" data-act="abandon">Give up the mission</button></div></div>`);
 }
 function showResults(){
   const r=run, res=r.result, w=r.world; G.mode='results'; setControls(false); setDockCtl(false); $('#pausebtn').hidden=true; $('#banner').hidden=true;
@@ -1558,13 +1704,13 @@ function showResults(){
   } else if(res.ok && res.kind==='rescue'){
     head=`<h2 class="${res.saved===res.total?'good':'gold'}">${res.saved===res.total?'Everyone is safe':'Rescue complete'}</h2>`;
     body=`<div class="stats"><div><small>Survivors saved</small><b>${res.saved} of ${res.total}</b></div><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div>
-      <div><small>Dock quality</small><b>${U.spd(res.vc)} contact</b></div><div><small>Range gates</small><b>${res.gates}</b></div>
+      <div><small>Contact speed</small><b>${U.spd(res.vc)}</b></div><div><small>Range gates</small><b>${res.gates}</b></div>
       <div><small>Ascent rating</small><b class="gold">${'★'.repeat(res.stars)+'☆'.repeat(3-res.stars)}</b></div><div><small>Score</small><b>${res.score.toLocaleString()}</b></div></div>
       ${res.medals.length?`<p class="gold">Medals: ${res.medals.join(' · ')}</p>`:''}`;
   } else if(res.ok && res.kind==='dock'){
     head='<h2 class="good">Docked</h2>';
     body=`<div class="stats"><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>${res.cargo?'Cargo contract':'Contact speed'}</small><b>${res.cargo?'Delivered':U.spd(res.vc)}</b></div>
-      <div><small>Alignment error</small><b>${res.err.toFixed(2)} m</b></div><div><small>Range gates</small><b>${res.gates}</b></div><div><small>Roll error</small><b>${res.rollErr.toFixed(1)}°</b></div><div><small>Thruster fuel left</small><b>${Math.round(res.fuelPct)}%</b></div>
+      <div><small>Alignment error</small><b>${res.err.toFixed(2)} m</b></div><div><small>Range gates</small><b>${res.gates}</b></div><div><small>Roll error</small><b>${res.rollErr.toFixed(1)}°</b></div><div><small>Time</small><b>${clockStr(res.time)}${res.fast>0?` <span class="good">+${Math.round(30*res.fast)}%</span>`:''}</b></div>
       <div><small>Score</small><b>${res.score.toLocaleString()}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>`;
   } else if(res.ok){
     head='<h2 class="good">Ore banked</h2>';
@@ -1578,7 +1724,7 @@ function showResults(){
   const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`; })();
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
     <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">Seed ${G.seed}</span></div>
-    ${head}${body}${retry}
+    ${head}${res.ok?goalsHTML(w,res.mask):''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${retry}
     ${broke?'<button class="btn warn" data-act="bailout2">Request a bailout (+$12.0M, -500 score)</button>':''}
     <button class="btn" data-act="quit">Back to worlds</button></div></div>`);
 }
@@ -1600,6 +1746,7 @@ function renderSettings(){
     ${segHTML('Pad map strip','padmap',[['off','Off'],['on','On']])}
     ${segHTML('Budget','budget',[['on','On'],['off','Free play']])}
     ${segHTML('Mining','mining',[['standard','Standard'],['simple','Simple tap']])}
+    <div class="set"><div class="lbl" id="laglbl">Drill sound delay: ${cfg.lag} ms</div><input type="range" min="-50" max="400" step="10" value="${cfg.lag}" data-k="lag" aria-label="Drill sound delay">${G.paused?'':'<button class="btn small" data-act="calib" data-from="settings">Tap to set it (use this for Bluetooth)</button>'}</div>
     ${segHTML('Mining beat click','tick',[['on','On'],['off','Off']])}
     ${segHTML('Sound effects','sound',[['on','On'],['off','Off']])}
     ${segHTML('Music','music',[['on','On'],['off','Off']])}
@@ -1617,8 +1764,9 @@ ui.addEventListener('click',e=>{
 });
 ui.addEventListener('input',e=>{
   const t=e.target;
-  if(t.id==='seedin'){ const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12); if(v!==t.value) t.value=v; if(v){ G.seed=v; G.daily=/^D\d{8}$/.test(v); } }
+  if(t.id==='seedin'){ const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12); if(v!==t.value) t.value=v; if(v){ G.seed=v; } }
   else if(t.dataset&&t.dataset.k==='tiltSens'){ cfg.tiltSens=parseFloat(t.value); save(); }
+  else if(t.dataset&&t.dataset.k==='lag'){ cfg.lag=parseInt(t.value,10)||0; const l=$('#laglbl'); if(l) l.textContent='Drill sound delay: '+cfg.lag+' ms'; save(); }
   else if(t.dataset&&t.dataset.k==='voiceVol'){ cfg.voiceVol=parseFloat(t.value); save(); }
 });
 function act(a,d){
@@ -1630,6 +1778,15 @@ function act(a,d){
       else if(G.back==='select') goSelect(); else renderTitle();
       break;
     case 'set': { cfg[d.k]=d.v; save(); renderSettings(); if((d.k==='sound'||d.k==='music')&&d.v==='on') ensureAudio(); if(d.k==='gfx') applyGfx(); if(d.k==='controls'&&d.v==='tilt'&&!tilt.ok) enableTilt(); if(d.k==='voice'&&d.v!=='off'){ Voice.unlocked=false; unlockVoice(); say('Mission control online.','test',0,'crit'); } break; }
+    case 'daily': renderDaily(); break;
+    case 'dailygo': startDaily(); break;
+    case 'share': shareDaily(); break;
+    case 'career': renderCareer(); break;
+    case 'locked': { const n=NEED[d.id]-totalStars(); toast(n+(n===1?' more star opens ':' more stars open ')+WBY[d.id].name); break; }
+    case 'redock': { const q=dock.rescue; q.tries=(q.tries||0)+1; startDock({rescue:q}); break; }
+    case 'abandon': run.result.redock=false; run.result.reason+=' The survivors were lost.'; finish(); break;
+    case 'calib': startCalib(d.from); break;
+    case 'calend': endCalib(true); break;
     case 'tab': G.tab=d.v; renderSelect(); break;
     case 'pick': G.world=WBY[d.id]; newWorldSeed(); G.sel={}; G.mode='loadout'; renderLoadout(); break;
     case 'minestart': mineBegin(false); break;
@@ -1651,7 +1808,6 @@ function act(a,d){
     case 'paint': career.look.paint=d.v; save(); renderHangar(); break;
     case 'trail': career.look.trail=d.v; save(); renderHangar(); break;
     case 'seedrand': newWorldSeed(); renderLoadout(); break;
-    case 'seeddaily': G.seed=dailySeed(); G.daily=true; renderLoadout(); break;
     case 'upg': G.sel[d.k]=!G.sel[d.k]; renderLoadout(); break;
     case 'launch': launch(); break;
     case 'resume': togglePause(); break;
@@ -1665,7 +1821,7 @@ function act(a,d){
     case 'deeper': startDeeper(); break;
     case 'bailout': case 'bailout2': career.budget=round1(Math.max(career.budget,0)+12); career.score-=500; save(); toast('Bailout approved'); if(a==='bailout') renderSelect(); else showResults(); break;
     case 'replaytut': startTutorial(); break;
-    case 'resetcareer': if(!(G.rst>performance.now())){ G.rst=performance.now()+4000; toast('Tap again to erase your career'); break; } G.rst=0; career={budget:DIFF[cfg.difficulty].budget,score:0,hangar:{},look:{paint:'teal',trail:'amber'},damage:0,medals:{}}; best={}; save(); toast('Career reset'); break;
+    case 'resetcareer': if(!(G.rst>performance.now())){ G.rst=performance.now()+4000; toast('Tap again to erase your career'); break; } G.rst=0; career={budget:DIFF[dif()].budget,score:0,hangar:{},look:{paint:'teal',trail:'amber'},damage:0,medals:{}}; best={}; fixCareer(); save(); toast('Career reset'); break;
   }
 }
 $('#pausebtn').addEventListener('click',()=>{ ensureAudio(); togglePause(); });
@@ -2257,8 +2413,8 @@ function buildStationSolid(D,k,stG,wheel,panels){
       add(new THREE.BoxGeometry(12,.15,3),new THREE.MeshPhongMaterial({color:0x1c3a78,flatShading:true,shininess:80}),px,py,2);
     }
   });
-  add(new THREE.BoxGeometry(44,32,.8),dk,-tx,-ty,-9.4);
-  add(new THREE.CylinderGeometry(8,8,25,20),hull,-tx,-ty,-21.5,Math.PI/2);
+  add(new THREE.BoxGeometry(44,32,.8),dk,-tx,-ty,-9.5);
+  add(new THREE.CylinderGeometry(8,8,24,20),hull,-tx,-ty,-22,Math.PI/2);
   add(new THREE.BoxGeometry(224,3.2,3.2),trussM,-tx,-ty,-36);
   add(new THREE.CylinderGeometry(5.5,5.5,68,18),hull,-tx,-ty,-36,0,0,Math.PI/2);
   [[-40,24],[46,-22]].forEach(d=>add(new THREE.SphereGeometry(6,16,8,0,TAU,0,Math.PI/2),new THREE.MeshPhongMaterial({color:0x8a869c,flatShading:true,side:THREE.DoubleSide,shininess:50}),d[0]-tx,d[1]-ty,-36,-Math.PI/2));
