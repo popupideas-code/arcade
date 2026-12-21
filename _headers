@@ -13,3 +13,5 @@
   Cache-Control: no-cache
 /whittle/words.js
   Cache-Control: no-cache
+/whittle/rules.js
+  Cache-Control: no-cache

@@ -1,0 +1,11 @@
+{
+  "name": "arcade",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "keep_vars": true,
+  // The repo root is the site. Files that shouldn't be public are listed in .assetsignore.
+  "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    { "binding": "SCORES", "database_name": "arcade-scores", "database_id": "62cdf74e-7406-44a2-9857-f9b772601498" }
+  ]
+}
