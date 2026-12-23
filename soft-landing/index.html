@@ -276,10 +276,10 @@ const DOCKPAR={easy:75,realistic:85,hard:150};
 const DAILY_TRIES=3;
 const MEDALS={'Zero losses':'Save every survivor in one rescue','Perfect line':'Three-star climb to orbit','Clean gates':'Rescue docking with no speed gate broken','Full streak':'Fly through every ring'};
 /* ---------- state / persistence ---------- */
-const DEFAULT_CFG = {difficulty:'realistic',controls:'buttons',tiltSens:1,hud:'minimal',units:'metric',budget:'on',mining:'standard',tick:'off',sound:'on',haptics:'on',voice:'normal',voiceVol:1,gfx:'high',look:'arcade',music:'on',padind:'on',padmap:'off',assist:'off',lag:0};
+const DEFAULT_CFG = {difficulty:'realistic',controls:'buttons',tiltSens:1,hud:'minimal',units:'metric',budget:'on',mining:'standard',tick:'off',sound:'on',haptics:'on',voice:'normal',voiceVol:1,gfx:'high',look:'real',music:'on',padind:'on',padmap:'off',assist:'off',lag:0};
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('softlanding.v1')) || {}; } catch(e) { saved = {}; }
-let cfg = Object.assign({}, DEFAULT_CFG, saved.cfg||{});
+let cfg = Object.assign({}, DEFAULT_CFG, saved.cfg||{}); if(!saved.v7) cfg.look='real';
 if(!saved.v6&&cfg.voice==='full') cfg.voice='normal';
 let career = saved.career || {budget: DIFF[cfg.difficulty].budget, score:0};
 let best = saved.best || {};
@@ -290,7 +290,7 @@ const hl = k => G.chal?0:((career.hangar&&career.hangar[k])||0);
 const dif = () => G.chal?'realistic':cfg.difficulty;
 const dmg = () => G.chal?0:(career.damage||0);
 const G = {mode:'title', tab:'land', world:null, seed:'', sel:{}, crashes:{}, seen:!!saved.seen, seenMine:!!saved.seenMine, seenAscent:!!saved.seenAscent, paused:false, back:'title', tutorial:false, chal:null};
-function save(){ try{ localStorage.setItem('softlanding.v1', JSON.stringify({cfg,career,best,seen:G.seen,seenMine:G.seenMine,seenAscent:G.seenAscent,v6:1})); }catch(e){} }
+function save(){ try{ localStorage.setItem('softlanding.v1', JSON.stringify({cfg,career,best,seen:G.seen,seenMine:G.seenMine,seenAscent:G.seenAscent,v6:1,v7:1})); }catch(e){} }
 
 /* ---------- canvas ---------- */
 const cv = $('#cv'), ctx = cv.getContext('2d'), ui = $('#ui');
@@ -1827,7 +1827,7 @@ function renderSettings(){
     ${segHTML('Difficulty','difficulty',[['easy','Easy'],['realistic','Realistic'],['hard','Hard']])}
     ${segHTML('Controls','controls',[['buttons','Buttons'],['tilt','Tilt']])}
     ${cfg.controls==='tilt'?`<div class="set"><div class="lbl">Tilt sensitivity</div><input type="range" min=".5" max="1.8" step=".1" value="${cfg.tiltSens}" data-k="tiltSens"></div>`:''}
-    ${THREED?segHTML('Look','look',[['arcade','Arcade'],['real','Realistic']]):''}
+    ${THREED?segHTML('Look','look',[['real','Realistic'],['arcade','Arcade']]):''}
     ${segHTML('Heads-up display','hud',[['full','Full'],['minimal','Minimal'],['off','Off']])}
     ${segHTML('Units','units',[['metric','Metric'],['imperial','Imperial']])}
     ${segHTML('Mission control voice','voice',[['off','Off'],['min','Warnings'],['normal','Normal'],['full','Full']])}
