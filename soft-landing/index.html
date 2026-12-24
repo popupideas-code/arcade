@@ -449,7 +449,7 @@ function voiceFlight(r){
 function dockVoice(k){
   if(k.state!=='fly') return;
   const range=Math.max(0,k.z), cl=-k.vz, v=k.vo||(k.vo={prev:k.z,started:false,f20:false,f0:false});
-  if(!v.started&&k.t>.5){ v.started=true; say('Mission control. Target is port '+PORTS[k.tp].n+'. Look for the flashing lights, then close slowly.','st_'+PORTS[k.tp].n,0,'info'); }
+  if(!v.started&&k.t>.5){ v.started=true; say('Mission control. Target is '+portName(k)+'. Look for the flashing lights, then close slowly.','st_'+(k.iss?IPORT[k.ip].v:PORTS[k.tp].n),0,'info'); }
   for(const th of [100,60,50,40,25,20,15,10,5]){ if(v.prev>th&&range<=th) say('Range '+sayLen(th)+'. Closing '+saySpd(Math.max(0,cl))+'.','rg'+th,0,'info'); }
   v.prev=range;
   if(range<45&&cl>.9) say('Closing speed high','csh',3.5,'warn');
@@ -556,6 +556,7 @@ function enableTilt(){
 }
 cv.addEventListener('pointerdown',e=>{
   ensureAudio();
+  if(G.mode==='tour'&&tour){ tourDown(e); return; }
   if(G.mode==='dock'&&dock&&dock.state==='docked'&&dock.t2>.8&&run&&run.endT>.1){ run.endT=.05; return; }
   if(G.mode==='board'&&resc&&run&&run.crew&&!G.paused){ let bi=-1, bd=48*48; run.crew.forEach((c,i)=>{ if(c.st!=='idle'||c.sx==null) return; const d=(c.sx-e.clientX)*(c.sx-e.clientX)+(c.sy-e.clientY)*(c.sy-e.clientY); if(d<bd){ bd=d; bi=i; } }); if(bi>=0) callSurv(bi); return; }
   if(G.mode==='mine' && mine){
@@ -563,8 +564,9 @@ cv.addEventListener('pointerdown',e=>{
     if(mine.phase==='run'){ const n=mine.o.lanes, lane=clamp(Math.floor(e.clientX/(W/n)),0,n-1); mine.ptr[e.pointerId]={x0:e.clientX,lane,sw:false}; try{cv.setPointerCapture(e.pointerId);}catch(_){} mineDown(lane,e.pointerId); }
   }
 });
-cv.addEventListener('pointermove',e=>{ const m=mine; if(G.mode!=='mine'||!m||m.phase!=='run') return; const q=m.ptr[e.pointerId]; if(!q||q.sw) return; if(Math.abs(e.clientX-q.x0)>W/m.o.lanes*.5){ if(mineSwipe(q.lane)) q.sw=true; } });
-const cvUp=e=>{ const m=mine; if(!m) return; mineUp(e.pointerId); delete m.ptr[e.pointerId]; };
+cv.addEventListener('wheel',e=>{ if(G.mode==='tour'&&tour){ tour.td=clamp(tour.td*Math.exp(e.deltaY*.0012),34,640); e.preventDefault(); } },{passive:false});
+cv.addEventListener('pointermove',e=>{ if(G.mode==='tour'&&tour){ tourMove(e); return; } const m=mine; if(G.mode!=='mine'||!m||m.phase!=='run') return; const q=m.ptr[e.pointerId]; if(!q||q.sw) return; if(Math.abs(e.clientX-q.x0)>W/m.o.lanes*.5){ if(mineSwipe(q.lane)) q.sw=true; } });
+const cvUp=e=>{ if(G.mode==='tour'&&tour){ tourUp(e); return; } const m=mine; if(!m) return; mineUp(e.pointerId); delete m.ptr[e.pointerId]; };
 cv.addEventListener('pointerup',cvUp); cv.addEventListener('pointercancel',cvUp);
 
 /* ---------- terrain ---------- */
@@ -1109,11 +1111,11 @@ function stepDock(dt){
   const bump=(why,hard)=>{ if(k.bumpT>0) return true; if(hard||cl>Math.max(.8,k.lim.vc*2.2)||k.bumps>=BUMPS[dk]) return false;
     k.bumps++; k.bumpT=1.2; k.z=Math.max(k.z,.05); k.vz=.5; k.vx=sp.dx+(k.vx-sp.dx)*.2; k.vy=sp.dy+(k.vy-sp.dy)*.2; k.flash=.25; buzz(60); tone(90,.25,'square',.12);
     const left=BUMPS[dk]-k.bumps; toast(why+'. '+(left?left+(left===1?' bump':' bumps')+' left':'Next bump is a crash')); return true; };
-  if(k.z>0&&k.z<10){ for(const si of k.ships){ const P=PORTS[si], pp=PORTS[k.tp]; if(Math.hypot(u-(P.x-pp.x),v-(P.y-pp.y))<2.9){ if(bump('Bumped the ship at port '+P.n)){ const a=u-(P.x-pp.x), b=v-(P.y-pp.y), m=Math.hypot(a,b)||1, wx=(a*Math.cos(rho)-b*Math.sin(rho))/m, wy=(a*Math.sin(rho)+b*Math.cos(rho))/m; k.vx=sp.dx+wx*.5; k.vy=sp.dy+wy*.5; break; } dockEnd(false,'Hit the ship docked at port '+P.n+'.'); return; } } }
+  if(k.z>0&&k.z<10&&!k.iss){ for(const si of k.ships){ const P=PORTS[si], pp=PORTS[k.tp]; if(Math.hypot(u-(P.x-pp.x),v-(P.y-pp.y))<2.9){ if(bump('Bumped the ship at port '+P.n)){ const a=u-(P.x-pp.x), b=v-(P.y-pp.y), m=Math.hypot(a,b)||1, wx=(a*Math.cos(rho)-b*Math.sin(rho))/m, wy=(a*Math.sin(rho)+b*Math.cos(rho))/m; k.vx=sp.dx+wx*.5; k.vy=sp.dy+wy*.5; break; } dockEnd(false,'Hit the ship docked at port '+P.n+'.'); return; } } }
   if(k.z<=0&&!inTol&&bump(err>k.lim.tol?'Off center by '+err.toFixed(1)+' m':Math.abs(k.rr)>k.rtol?'Roll was off':cl>k.lim.vc?'Too fast':'Drifting sideways')) return;
   if(k.z<=0){
     if(err>k.lim.tol){
-      let wrong=null; PORTS.forEach((P,i)=>{ const pp=PORTS[k.tp]; if(i!==k.tp&&Math.hypot(u-(P.x-pp.x),v-(P.y-pp.y))<3.4) wrong=P; });
+      let wrong=null; if(!k.iss) PORTS.forEach((P,i)=>{ const pp=PORTS[k.tp]; if(i!==k.tp&&Math.hypot(u-(P.x-pp.x),v-(P.y-pp.y))<3.4) wrong=P; });
       dockEnd(false,wrong?'Wrong port. Dock at '+PORTS[k.tp].n+', not '+wrong.n+'.':'Missed the port: '+err.toFixed(1)+' m off (limit '+k.lim.tol.toFixed(1)+' m)'); return;
     }
     if(Math.abs(k.rr)>k.rtol){ dockEnd(false,'Roll misaligned: '+Math.round(Math.abs(k.rr)*57.3)+'° (limit '+Math.round(k.rtol*57.3)+'°)'); return; }
@@ -1267,7 +1269,7 @@ function drawDockHUD(k){
     const rad=Math.max(12,DOCKF()*k.lim.tol/(range+DCAM));
     if(range>26||!GL.on){ ctx.strokeStyle=pcol; ctx.lineWidth=2.2; ctx.beginPath(); ctx.arc(pp.x,pp.y,rad,0,TAU); ctx.stroke(); }
     if(!GL.on){ ctx.beginPath(); ctx.moveTo(pp.x-rad*.5,pp.y); ctx.lineTo(pp.x+rad*.5,pp.y); ctx.moveTo(pp.x,pp.y-rad*.5); ctx.lineTo(pp.x,pp.y+rad*.5); ctx.stroke(); }
-    if(range>14) txt('Port '+PORTS[k.tp].n,pp.x,pp.y-DOCKF()*4.4/(range+DCAM)-8,16,pcol,'center',.9,500);
+    if(range>14) txt(k.iss?IPORT[k.ip].s:'Port '+PORTS[k.tp].n,pp.x,pp.y-DOCKF()*4.4/(range+DCAM)-8,16,pcol,'center',.9,500);
     const dd=Math.hypot(pp.x-cx,pp.y-cy);
     if(dd>rad+14){ ctx.globalAlpha=.45; ctx.setLineDash([5,6]); ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(pp.x,pp.y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1; }
     if(pp.x<-30||pp.x>W+30||pp.y<-30||pp.y>H+30){ const a=Math.atan2(pp.y-cy,pp.x-cx), ex=clamp(cx+Math.cos(a)*(W*.42),SA.l+30,W-SA.r-30), ey=clamp(cy+Math.sin(a)*(H*.42),SA.t+80,H-SA.b-30); ctx.fillStyle=pcol; ctx.beginPath(); ctx.arc(ex,ey,7,0,TAU); ctx.fill(); }
@@ -1310,7 +1312,7 @@ function drawDockHUD(k){
   ctx.strokeStyle='rgba(251,233,208,.5)'; ctx.lineWidth=1.5; ctx.strokeRect(fx-4,fy,8,fh); ctx.fillStyle=low?'#ff4f6d':'#35e0c9'; ctx.fillRect(fx-4,fy+fh*(1-fr),8,fh*fr);
   txt(Math.round(k.fuel/.6)+' s thrust'+(k.reserveUsed?' (reserve)':''),fx+4,fy+fh+20,15,low?'#ff4f6d':'#fbe9d0','right',.85,500);
   for(let i=0;i<k.gates.length;i++){ const g=k.gates[i]; ctx.fillStyle=g.st==='ok'?'#5dff8a':(g.st==='bad'?'#ff4f6d':'rgba(251,233,208,.3)'); ctx.beginPath(); ctx.arc(fx-4-(k.gates.length-1-i)*0,fy+fh+44+i*14,4,0,TAU); ctx.fill(); }
-  if(k.t<9) txtWrap('Dock at port '+PORTS[k.tp].n+'. Follow the corridor lights.'+(k.holds.length?' Mission control will stop you twice for a go.':''),SA.l+16,SA.t+30,17,'#fbe9d0',W-SA.l-SA.r-80,'left',clamp((9-k.t)/1.5,0,.95),500);
+  if(k.t<9) txtWrap('Dock at '+portName(k)+'. Follow the corridor lights.'+(k.holds.length?' Mission control will stop you twice for a go.':''),SA.l+16,SA.t+30,17,'#fbe9d0',W-SA.l-SA.r-80,'left',clamp((9-k.t)/1.5,0,.95),500);
 }
 function drawDock2D(k){
   const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0d0722'); g.addColorStop(1,'#1c0c30'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
@@ -1607,7 +1609,7 @@ function upCost(k,w){
   return round1(UPG[k].cost*w.cost*DIFF[dif()].cost*esc);
 }
 function launch(){
-  const w=G.world, cost=selectedCost();
+  const w=G.world, cost=selectedCost(); if(w.kind==='rescue') issLoad(); if(w.kind==='dock'&&issWant()&&(ISS.st===0||ISS.st===1)&&!launch.go){ issGate(()=>{ launch.go=1; try{ launch(); } finally{ launch.go=0; } }); return; }
   if(cfg.budget==='on' && cost>career.budget+1e-9){ toast('Not enough budget'); return; }
   if(cfg.budget==='on'){ career.budget=round1(career.budget-cost); save(); }
   warmClips(w.kind==='dock'?'dock':'fly'); if(w.kind==='mine'||w.kind==='rescue') warmClips(w.kind); if(w.kind==='rescue') warmClips('dock');
@@ -1748,6 +1750,7 @@ function renderSelect(){
   </div>`);
 }
 function renderLoadout(){
+  if(G.world.kind==='dock') issLoad();
   const w=G.world, d=DIFF[dif()], lim=limitsFor(w,{},dif()), free=cfg.budget!=='on';
   const keys=upKeys(w);
   const cost=selectedCost(), can=free||cost<=career.budget+1e-9;
@@ -1764,7 +1767,7 @@ function renderLoadout(){
     </div>
     <div class="seedrow"><span class="sub">Seed</span><input id="seedin" value="${G.seed}" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Seed">
       <button class="btn small" data-act="seedrand">New</button></div>
-    ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights.${dif()==='easy'?'':' You stop at '+U.len(30)+' and '+U.len(12)+' until mission control says go.'} Line up the white cross with the cross behind it.</p>`:''}
+    ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights.${dif()==='easy'?'':' You stop at '+U.len(30)+' and '+U.len(12)+' until mission control says go.'} Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
     ${w.coast?`<p class="sub" style="font-size:16px">x1 is a landing pad and x2 is a drone ship at sea. For x3, lower the booster between the tower’s arms and they catch it. No legs needed.</p>`:''}
     ${career.damage>0?`<p class="sub" style="color:var(--coral)">Hull damage ${career.damage}%. Repair it in the hangar.</p>`:''}
     ${crashes?`<p class="sub">Same seed, crash ${crashes}. Upgrades cost ${Math.round(crashes*25)}% more.</p>`:''}
@@ -1847,7 +1850,7 @@ function renderSettings(){
     ${segHTML('Haptics','haptics',[['on','On'],['off','Off']])}
     <button class="btn" data-act="replaytut">Replay tutorial</button>
     <button class="btn warn" data-act="resetcareer">Reset career budget and scores</button>
-  <p class="sub" style="font-size:14px">Earth imagery: NASA Blue Marble. Clouds: shadedrelief.com.</p></div>`);
+  <p class="sub" style="font-size:14px">Earth imagery: NASA Blue Marble. Clouds: shadedrelief.com. Space station model: NASA.</p></div>`);
 }
 
 /* ---------- UI events ---------- */
@@ -1906,6 +1909,11 @@ function act(a,d){
     case 'launch': launch(); break;
     case 'resume': togglePause(); break;
     case 'newseed': stopMineAudio(); newWorldSeed(); G.sel={}; run=null; dock=null; setDockCtl(false); G.paused=false; G.mode='loadout'; setControls(false); $('#pausebtn').hidden=true; renderLoadout(); break;
+    case 'tour': issGate(startTour); break;
+    case 'tourx': tour=null; G.mode='loadout'; renderLoadout(); break;
+    case 'tour0': tourSel(-1); break;
+    case 'tourn': tourSel((tour.sel+1)%ISSM.length); break;
+    case 'tourp': tourSel((tour.sel<=0?ISSM.length:tour.sel)-1); break;
     case 'quit': if(G.tutorial) endTutorial(); else { G.paused=false; goSelect(); } break;
     case 'skiptut': endTutorial(); break;
     case 'again': newWorldSeed(); G.sel={}; G.mode='loadout'; renderLoadout(); break;
@@ -2185,7 +2193,7 @@ function applyGfx(){
 function disposeGroup(g){
   g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose()); } });
 }
-function clearScene(){
+function clearScene(){ if(GL.scene) GL.scene.traverse(o=>{ if(o.isLight&&o.shadow&&o.shadow.map){ o.shadow.map.dispose(); o.shadow.map=null; } });
   if(GL.grp){ GL.scene.remove(GL.grp); disposeGroup(GL.grp); GL.grp=null; }
   if(GL.camGrp){ GL.camera.remove(GL.camGrp); disposeGroup(GL.camGrp); GL.camGrp=null; }
   GL.P=null; GL.debris=null; GL.shock=null; GL.sky=null; GL.planet=null; GL.pads=[]; GL.lander=null; GL.dockObj=null; if(GL.hemi){ GL.hemi.intensity=.95; GL.hemi.color.setHex(0xbfd8ff); GL.hemi.groundColor.setHex(0x241238); GL.dl.intensity=.85; GL.dl.position.set(.4,.9,1); } GL.real=null; GL.catch=null;
@@ -2859,20 +2867,128 @@ function buildStationSolid(D,k,stG,wheel,panels){
 const EARTH_VS='varying vec2 vUv;varying vec3 vN;varying vec3 vP;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}';
 const EARTH_FS='uniform sampler2D day,night,cloud;uniform vec3 sun;uniform float real,t;varying vec2 vUv;varying vec3 vN;varying vec3 vP;void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);float d=dot(N,sun),l=smoothstep(-.12,.35,d);vec3 c=texture2D(day,vUv).rgb;float sea=smoothstep(.02,.16,c.b-c.r);c=mix(c*1.25,c*vec3(1.1,1.35,1.5)+vec3(.0,.012,.03),sea*real);float k=texture2D(cloud,vUv+vec2(t,0.)).r*real;float ks=texture2D(cloud,vUv+vec2(t+.0022,.0012)).r*real;c*=1.-.45*ks;c=mix(c,vec3(.97,.98,1.),k*.9);vec3 H=normalize(sun+V);float sp=pow(max(dot(N,H),0.),60.)*sea*(1.-k)*real;vec3 o=c*(l*1.12+.012)+vec3(1.,.9,.7)*sp*.7*l;o+=vec3(1.,.42,.16)*smoothstep(-.12,.02,d)*(1.-smoothstep(.02,.22,d))*.22;o+=vec3(1.,.78,.42)*texture2D(night,vUv).r*(1.-smoothstep(-.12,.06,d))*(1.-k*.7)*1.5;float f=pow(1.-max(dot(N,V),0.),3.);o+=vec3(.28,.55,1.)*f*l*1.05;gl_FragColor=vec4(o,1.);}';
 const AIR_FS='uniform vec3 sun;varying vec3 vN;varying vec3 vP;void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);float e=max(dot(-N,V),0.);float a=pow(clamp(e*3.4,0.,1.),2.2);float d=dot(N,sun);float l=smoothstep(-.22,.25,d);vec3 c=mix(vec3(1.,.45,.18),vec3(.32,.62,1.),smoothstep(-.12,.2,d));gl_FragColor=vec4(c*a*l*1.1,1.);}';
+const ISSM=[["Harmony","The hub that links the American, European and Japanese labs. It has four crew sleeping cabins, and visiting ships dock at its front and top ports.",[[-6.4,-6.4,30.5,6.4,6.4,50.0]]],["Front docking port","Space shuttles docked here for years. Today it wears a newer adapter, so ships like Dragon can park themselves.",[[-3.5,-4.5,49.2,3.5,4.0,56.3]]],["Top docking port","This adapter spent years on the side of the station. In 2017 the robot arm moved it on top of Harmony to make a second port for new ships.",[[-4.0,5.5,40.0,4.5,12.7,46.9]]],["Destiny","The main American lab, launched in 2001. Its big Earth-facing window is used for photographing the planet.",[[-9.4,-8.3,6.0,7.0,8.5,31.2],[-1.0,-6.3,18.7,1.0,-6.2,20.9]]],["Kibo","Japan’s lab, whose name means hope. It is the largest single room on the station.",[[5.7,-7.0,35.7,36.3,7.2,51.2]]],["Kibo storage","A smaller module that sits on top of Kibo and holds supplies and equipment.",[[20.5,5.7,36.4,34.7,16.1,49.6]]],["Kibo porch","An open porch for experiments that need raw space. Kibo has its own small airlock and robot arm to swap them.",[[36.0,-10.8,35.9,56.2,-1.7,56.5],[47.0,-6.6,35.9,49.3,-3.0,40.9],[40.9,-6.9,51.0,42.9,-3.6,55.9],[50.7,-6.7,42.1,56.0,-3.5,44.2]]],["Kibo robot arm","Kibo’s own arm. It moves experiments around the porch and helps release small satellites.",[[33.8,1.9,46.3,36.4,2.8,49.0],[35.2,2.8,46.5,36.4,4.8,48.9],[35.4,3.6,46.6,47.3,4.8,48.9],[46.3,3.6,45.2,58.2,4.8,47.5],[57.2,3.8,45.1,59.6,6.2,46.3],[58.4,5.1,45.2,62.6,6.1,46.2]]],["Columbus","Europe’s lab, added in 2008.",[[-30.1,-6.8,36.4,-5.7,9.1,50.5],[-30.6,-6.2,41.8,-26.8,-2.2,45.1],[-30.0,-7.4,42.0,-28.3,-5.7,43.9]]],["Unity","Launched in 1998, it was the first American module and joined onto Zarya, the very first piece.",[[-6.2,-6.2,-9.9,6.2,6.2,6.5]]],["Tranquility","Home to life support gear, a toilet and exercise machines. The Cupola hangs from it.",[[6.0,-6.4,-6.4,25.5,6.4,6.4],[17.4,-7.9,-1.8,20.5,-6.2,1.8]]],["Cupola","A seven-window dome that looks down at Earth. A favorite spot for photos.",[[15.6,-10.1,-4.0,22.5,-5.9,3.5],[20.4,-9.8,-1.1,22.2,-7.9,1.0],[19.1,-9.8,1.0,21.1,-7.9,2.9],[16.7,-9.8,1.0,18.8,-7.9,2.9],[15.6,-9.8,-1.1,17.4,-7.9,1.1],[16.7,-9.8,-2.9,18.8,-7.9,-0.9],[19.0,-9.8,-2.9,21.1,-7.9,-1.0],[17.2,-10.2,-1.3,20.2,-9.7,1.3]]],["Quest airlock","The way out for spacewalks in American suits. Crews get ready here and then step outside.",[[-21.3,-9.4,-7.8,-5.8,8.4,7.0]]],["Leonardo","A storage room that once flew back and forth in the space shuttle as a moving van. It became permanent in 2011.",[[-6.8,-23.4,-7.1,6.4,-5.9,7.1]]],["Zarya","The first piece of the station, launched in November 1998. It gave early power and steering, and is now mostly storage.",[[-5.7,-7.9,-51.0,5.7,11.8,-15.1],[4.4,-0.8,-33.8,6.0,4.7,-29.6],[5.7,1.7,-33.8,8.0,2.2,-25.6],[7.7,-3.1,-33.6,10.6,7.0,-25.6],[10.3,1.7,-33.6,11.6,2.2,-29.6],[4.4,1.7,-29.7,6.0,2.2,-25.7],[5.7,-3.1,-33.8,8.0,7.0,-25.7],[7.7,1.7,-33.8,10.6,2.2,-25.8],[10.3,-3.1,-33.8,12.6,7.0,-25.8],[-6.0,-0.8,-33.8,-4.4,4.7,-29.6],[-8.0,1.7,-33.8,-5.7,2.2,-25.6],[-10.6,-3.1,-33.6,-7.7,7.0,-25.6],[-11.6,1.7,-33.6,-10.3,2.2,-29.6],[-10.6,1.7,-33.8,-7.7,2.2,-25.8],[-12.6,-3.1,-33.8,-10.3,7.0,-25.8],[-8.0,-3.1,-33.8,-5.7,7.0,-25.7],[-6.0,1.7,-29.7,-4.4,2.2,-25.7]]],["Zvezda","The Russian living quarters. The first crew moved in during November 2000. Its engines can raise the station’s orbit.",[[-7.0,-4.7,-88.8,6.2,15.2,-49.5],[5.9,1.8,-69.4,9.5,2.0,-59.5],[-9.5,1.8,-69.4,-5.9,2.0,-59.5],[9.5,1.8,-69.4,13.6,2.0,-59.5],[-13.6,1.8,-69.5,-9.5,2.0,-59.5],[13.5,1.8,-69.4,17.7,2.0,-59.5],[-17.7,1.8,-69.5,-13.5,2.0,-59.5],[17.6,1.8,-69.4,21.7,2.0,-59.5],[-21.7,1.8,-69.5,-17.6,2.0,-59.5],[21.6,1.8,-69.4,25.8,2.0,-59.5],[-25.8,1.8,-69.5,-21.6,2.0,-59.5],[25.8,1.8,-69.9,30.0,2.0,-59.0],[-30.0,1.8,-69.9,-25.8,2.0,-59.0],[29.9,1.8,-69.9,34.2,2.0,-59.0],[-34.2,1.8,-69.9,-29.9,2.0,-59.0],[34.2,1.8,-69.9,38.5,2.0,-59.0],[-38.5,1.8,-69.9,-34.2,2.0,-59.0],[38.4,1.6,-69.9,44.0,2.3,-59.0],[-44.0,1.6,-69.9,-38.4,2.3,-59.0],[4.0,1.8,-65.2,6.1,2.0,-63.7],[-6.1,1.8,-65.2,-4.0,2.0,-63.7]]],["Rassvet","A Russian module for docking and storage, delivered by space shuttle in 2010.",[[-5.3,-18.4,-25.7,6.5,0.2,-11.8]]],["Poisk","A Russian docking port and airlock, added in 2009.",[[-4.7,3.6,-58.8,6.7,16.5,-48.3]]],["Pirs","A Russian docking port and airlock that served for 20 years. It was removed in 2021 to make room for the larger Nauka lab.",[[-6.7,-12.6,-58.8,4.7,0.3,-48.3]]],["Connecting tunnel","The passage between the American and Russian halves of the station.",[[-3.5,-3.8,-16.2,3.5,6.5,-9.1]]],["Canadarm2","A 17.6 meter robot arm. It can grab with either end, so it can walk along the station.",[[-14.0,14.9,22.2,-10.6,17.9,26.0],[-14.7,16.4,25.2,-12.6,18.3,27.1],[-13.9,17.7,25.4,-12.1,19.5,27.0],[-33.4,17.4,25.9,-12.2,19.4,28.5],[-33.4,18.0,28.5,-31.3,39.1,31.2],[-33.4,37.6,30.1,-32.0,39.1,31.6],[-35.0,37.8,30.2,-33.4,39.1,31.6],[-35.5,39.1,30.0,-33.0,42.5,32.5]]],["Dextre","A two-armed robot that does fiddly repairs, so astronauts do not always have to go outside.",[[-35.3,41.7,29.8,-33.2,42.9,32.0],[-38.3,42.9,29.6,-30.2,48.2,31.6],[-38.3,48.2,29.7,-30.2,53.3,36.8],[-35.5,50.8,30.0,-33.0,54.1,32.5],[-30.8,45.4,30.1,-29.3,47.0,32.0],[-30.1,45.9,31.0,-28.3,47.7,32.0],[-29.1,45.8,31.4,-25.1,46.8,33.4],[-26.6,45.9,31.2,-22.6,46.8,32.2],[-23.2,45.8,30.5,-21.4,46.7,31.4],[-22.8,43.4,30.4,-21.5,45.9,31.6],[-39.2,45.4,30.1,-37.7,47.0,32.0],[-40.2,45.9,31.0,-38.4,47.7,32.0],[-43.4,45.8,31.4,-39.4,46.8,33.4],[-45.9,45.9,31.2,-41.9,46.8,32.2],[-47.1,45.8,30.5,-45.2,46.7,31.4],[-47.0,43.4,30.4,-45.7,45.9,31.6]]],["Particle detector","The Alpha Magnetic Spectrometer. It has counted cosmic rays since 2011, hunting for antimatter and dark matter.",[[-61.9,18.7,6.5,-54.6,27.3,17.9]]],["Radiators","Panels that dump heat into space. Ammonia carries it here from inside the station.",[[-46.5,-2.7,-54.4,-34.7,29.5,12.6],[35.2,-2.7,-54.4,47.0,29.6,12.6]]],["Solar wings","Eight wings turn sunlight into power. Each is about 35 meters long, longer than a basketball court.",[[-108.7,-77.8,15.4,-76.3,10.7,68.2],[-108.7,14.2,-41.5,-76.3,102.8,11.2],[-150.0,-77.8,15.4,-117.6,10.7,68.2],[-150.0,14.2,-41.5,-117.6,102.8,11.2],[117.6,-77.8,11.2,150.0,10.7,64.0],[117.6,17.9,-39.4,150.0,106.4,13.3],[76.3,-77.8,11.2,108.7,10.7,64.0],[76.3,17.9,-39.4,108.7,106.4,13.3]]],["Main truss","The backbone, about 109 meters from tip to tip. It carries the solar wings, the radiators and a rail car for the robot arm.",[[-7.1,4.7,-5.9,14.4,27.7,6.8],[-18.3,2.3,7.7,18.3,20.4,32.9],[-16.7,9.9,17.3,1.4,21.3,25.8],[-56.3,6.5,12.5,-17.7,20.3,17.6],[-71.5,6.3,8.2,-56.3,20.5,17.6],[-113.6,-8.3,-23.0,-69.0,18.6,20.7],[-98.3,5.6,7.4,-88.8,17.1,19.2],[-134.7,-8.3,-23.0,-97.7,17.5,20.7],[-50.7,18.2,15.1,-7.9,20.0,16.9],[17.7,6.5,12.5,56.3,20.3,17.6],[56.3,6.3,8.2,71.5,20.5,17.6],[69.0,-6.8,-23.9,113.6,19.6,19.8],[88.8,9.7,6.3,98.3,21.1,18.1],[97.7,-6.8,-23.9,134.7,20.3,19.8]]],["Spare parts","Outdoor shelves holding big spares, such as pumps and tanks, for repairs on spacewalks.",[[5.8,-2.6,7.9,8.8,0.0,14.8],[-71.5,-1.5,5.7,-65.0,7.9,20.0],[-73.8,19.1,5.5,-64.2,34.4,20.2],[-61.7,-7.2,5.5,-55.6,7.7,20.2],[61.7,-7.5,5.4,71.4,7.7,20.1],[64.8,19.1,5.3,74.0,34.4,20.0],[-21.6,-5.1,6.5,-7.7,-0.0,15.9]]]];
+/* ---------- the real space station (NASA model) ---------- */
+const ISS={st:0,geos:null,tex:null};
+/* model units: front port and top port, both seen by a ship flying down -z */
+const IPORT=[{n:'the front port',s:'Front port',v:'fwd',o:[-.105,-1.968,56.27],q:0},{n:'the top port',s:'Top port',v:'top',o:[1.968,12.655,43.505],q:1}];
+const issMode=k=>!!(k&&k.iss);
+const portName=k=>k.iss?IPORT[k.ip].n:'port '+PORTS[k.tp].n;
+const issWant=()=>cfg.look==='real'&&GL.on&&cfg.gfx!=='classic';
+async function issLoad(){
+  if(ISS.st||!issWant()||location.protocol==='file:') return; ISS.st=1;
+  try{
+    if(typeof DecompressionStream==='undefined') throw 0;
+    const img=new Promise((ok,no)=>new THREE.TextureLoader().load('img/iss.jpg',ok,undefined,no)), rs=await fetch('img/iss.bin'); if(!rs.ok) throw 0; let b=await rs.arrayBuffer(); const h=new Uint8Array(b,0,2);
+    if(h[0]===31&&h[1]===139) b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const n=new DataView(b).getUint32(0,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))); let o=4+n;
+    const u8=c=>{ const a=new Uint8Array(b,o,c); o+=c; return a; };
+    ISS.geos=H.map(q=>{ const m=q.v, P=new Float32Array(m*3), N=new Int8Array(m*3), U=new Uint16Array(m*2), I=new Uint32Array(q.i);
+      let a=u8(m*6); for(let j=0,e=0;j<3;j++){ let l=0; const s=(q.hi[j]-q.lo[j])/65535; for(let k=0;k<m;k++,e++){ l=(l+a[e]+(a[e+m*3]<<8))&65535; P[k*3+j]=q.lo[j]+l*s; } }
+      a=u8(m*3); for(let j=0,e=0;j<3;j++){ let l=0; for(let k=0;k<m;k++,e++){ l=(l+a[e])&255; N[k*3+j]=l>127?l-256:l; } }
+      a=u8(m*4); for(let j=0,e=0;j<2;j++){ let l=0; for(let k=0;k<m;k++,e++){ l=(l+a[e]+(a[e+m*2]<<8))&65535; U[k*2+j]=l; } }
+      a=u8(q.i*4); { let l=0; const t=q.i; for(let k=0;k<t;k++){ const z=(a[k]|a[k+t]<<8|a[k+2*t]<<16|a[k+3*t]<<24)>>>0; l+=(z&1)?-((z+1)/2):z/2; I[k]=l; } }
+      const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',new THREE.BufferAttribute(N,3,true)); g.setAttribute('uv',new THREE.BufferAttribute(U,2,true)); g.setIndex(new THREE.BufferAttribute(I,1)); g.computeBoundingSphere(); return g; });
+    const t=await img; t.flipY=false; t.anisotropy=8; ISS.tex=t; ISS.st=2;
+  }catch(e){ ISS.st=3; ISS.geos=null; }
+}
+/* run fn once the station is ready, or after a short wait without it */
+function issGate(fn){
+  issLoad(); if(ISS.st!==1){ fn(); return; } if(ISS.wait) return; ISS.wait=true; toast('Loading the space station'); const t0=performance.now(), mode=G.mode;
+  const tick=()=>{ if(ISS.st!==1||performance.now()-t0>9000){ ISS.wait=false; if(G.mode===mode) fn(); } else setTimeout(tick,120); }; tick();
+}
+const issMat=()=>new THREE.MeshPhongMaterial({map:ISS.tex,color:0xd2d2d4,shininess:30,specular:0x363636,side:THREE.DoubleSide});
+/* a docking port on its own group: ring at z=0, tunnel behind it */
+function issPort(D,isT,shipped){
+  const g=new THREE.Group(), P4=THREE.MeshPhongMaterial, HP=Math.PI/2, white=new P4({map:hullTex(3,1),shininess:22,specular:0x333333}), metal=new P4({color:0x9a9da8,shininess:80,specular:0x999999}), dark=new P4({color:0x23252d,shininess:30}), blk=new THREE.MeshBasicMaterial({color:0x08080c});
+  const add=(geo,mat,x,y,z,rx,ry,rz,pa)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.rotation.set(rx||0,ry||0,rz||0); m.castShadow=m.receiveShadow=!mat.isMeshBasicMaterial; (pa||g).add(m); return m; }, cyl=(a,b,h,n,op)=>new THREE.CylinderGeometry(a,b,h,n||32,1,!!op), hoop=(r,t,z,m)=>add(new THREE.TorusGeometry(r,t,8,40),m||metal,0,0,z);
+  add(cyl(2.8,2.95,1.6,44,true),white,0,0,-1.3,HP); add(cyl(2.95,2.3,1.5,44,true),white,0,0,-2.8,HP); hoop(2.95,.1,-2.1); hoop(2.32,.12,-3.5);
+  add(cyl(2.95,2.75,.7,48,true),metal,0,0,-.35,HP); add(new THREE.RingGeometry(2.1,2.95,48),metal,0,0,0); hoop(2.52,.07,.03,dark); hoop(2.8,.05,.03,dark); add(cyl(2.1,2.1,3,40,true),new P4({color:0x6b6e78,side:THREE.BackSide,shininess:20}),0,0,-1.5,HP).castShadow=false;
+  for(let j=0;j<12;j++){ const a=(j+.5)/12*TAU, h=add(new THREE.BoxGeometry(.34,.16,.22),isT?new P4({color:0xd8b24a,shininess:60}):metal,Math.cos(a)*2.66,Math.sin(a)*2.66,.1,0,0,a); if(isT) D.hooks.push(h); }
+  for(let j=0;j<8;j++){ const a=j/8*TAU+.2; add(new THREE.BoxGeometry(.5,.3,.8),j%2?metal:dark,Math.cos(a)*3.05,Math.sin(a)*3.05,-1.4,0,0,a); }
+  add(new THREE.CircleGeometry(2.1,40),dark,0,0,-2.95);
+  if(!shipped){
+    for(let j=0;j<3;j++){ const a=j/3*TAU+HP, sh=new THREE.Shape(); sh.moveTo(-.75,0); sh.lineTo(.75,0); sh.lineTo(.36,.85); sh.lineTo(-.36,.85); const pv=new THREE.Group(); pv.position.set(Math.cos(a)*2.16,Math.sin(a)*2.16,.02); pv.rotation.z=a+HP; add(new THREE.ExtrudeGeometry(sh,{depth:.07,bevelEnabled:false}),metal,0,0,0,HP*.86,0,0,pv); g.add(pv); }
+    const wh=isT?new THREE.MeshBasicMaterial({color:0xf4f6f8}):metal; add(new THREE.CircleGeometry(1.45,40),blk,0,0,-2.9); add(new THREE.RingGeometry(1.3,1.42,40),wh,0,0,-2.86); add(new THREE.PlaneGeometry(2.6,.12),wh,0,0,-2.86); add(new THREE.PlaneGeometry(.12,2.6),wh,0,0,-2.86);
+    if(isT){ const cm=new THREE.MeshBasicMaterial({color:0xffffff}); add(new THREE.BoxGeometry(1,.17,.06),cm,0,0,.45); add(new THREE.BoxGeometry(.17,1,.06),cm,0,0,.45); add(cyl(.05,.05,3.3,8),dark,0,0,-1.25,HP); }
+  } else {
+    const cap=new P4({map:hullTex(2,1),shininess:45,specular:0x555555}); add(cyl(1.35,2.05,3.4,36),cap,0,0,1.9,-HP); add(cyl(2.05,2.05,3.6,36),new P4({map:cellTex(),shininess:80,specular:0x777788}),0,0,5.4,HP); add(new THREE.CircleGeometry(2.05,36),dark,0,0,7.21); add(cyl(.7,1.1,.9,24),dark,0,0,7.6,-HP);
+    for(let j=0;j<4;j++){ const a=j/4*TAU+.4; add(new THREE.BoxGeometry(.12,1.1,2.4),cap,Math.cos(a)*2.5,Math.sin(a)*2.5,5.7,0,0,a+HP); }
+    for(let j=0;j<3;j++){ const a=j/3*TAU+.9, w=add(new THREE.CircleGeometry(.3,16),blk,Math.cos(a)*1.78,Math.sin(a)*1.78,2.1); w.lookAt(new THREE.Vector3(Math.cos(a)*9,Math.sin(a)*9,.2)); }
+  }
+  return g;
+}
+/* the station in model space, with a port on the front and one on top */
+function issModel(D,tgt,ship){
+  const s=new THREE.Group(), mt=issMat(); D.issMat=mt; ISS.geos.forEach((ge,i)=>{ const m=new THREE.Mesh(ge,mt); m.castShadow=i===0; m.receiveShadow=true; s.add(m); D['iss'+i]=m; });
+  IPORT.forEach((P,i)=>{ const g=issPort(D,i===tgt,i===ship); g.position.set(P.o[0],P.o[1]+(P.q?3.4:0),P.o[2]+(P.q?0:3.4)); if(P.q) g.rotation.x=-Math.PI/2; s.add(g); });
+  D.beacons=[[-128,14,12,0xff3b3b],[128,14,12,0x46ff7a],[-9,17,20,0xffffff],[0,0,-88,0xffffff]].map(b=>{ const q=mkGlow(b[3],1,4.5); q.position.set(b[0],b[1],b[2]); s.add(q); return q.material; });
+  return s;
+}
+function buildStationISS(D,k,stG){
+  D.hooks=[]; const P=IPORT[k.ip], s=issModel(D,k.ip,1-k.ip), turn=new THREE.Group(); s.position.set(-P.o[0],-P.o[1]-(P.q?3.4:0),-P.o[2]-(P.q?0:3.4)); turn.add(s); if(P.q) turn.rotation.x=Math.PI/2; stG.add(turn);
+  D.win={opacity:1};
+}
+/* ---------- free look around the station ---------- */
+let tour=null;
+function startTour(){
+  if(ISS.st!==2){ toast('The station could not load. Check your connection.'); return; }
+  G.mode='tour'; tour={az:.62,el:.34,d:0,td:0,c:[0,4,2],tc:[0,4,2],pt:{},sel:-1,mv:0,t:0}; tour.d=tour.td=tourFit(); tourUi();
+}
+const tourFit=()=>{ const a=W/H; return clamp(165/Math.tan(25*Math.PI/180)/Math.min(1.5,Math.max(.62,a)),230,560); };
+function tourUi(){
+  const m=tour.sel>=0?ISSM[tour.sel]:null, b=(a,t,c)=>`<button class="btn small ${c||''}" data-act="${a}">${t}</button>`;
+  showUiScreen(`<div class="screen pass" style="background:none"><div class="row" style="pointer-events:none"><div class="grow"></div><span style="pointer-events:auto">${b('tourx','Done')}</span></div><div class="grow"></div>
+    <div class="panel" style="border-color:#9ad7ff">${m?`<h2 style="font-size:26px">${m[0]}</h2><p>${m[1]}</p>`:'<h2 style="font-size:26px">The space station</h2><p>Drag to look around and pinch to zoom. Tap any part to learn what it is.</p>'}
+    <div class="row">${b('tourp','Previous')}${b('tourn','Next')}<div class="grow"></div>${m?b('tour0','Zoom out'):''}</div></div></div>`);
+}
+/* best side to see each part from: [around, up] */
+const TVIEW={'Cupola':[.5,-.62],'Leonardo':[-.7,-.35],'Zarya':[2.3,.35],'Zvezda':[2.6,.4],'Rassvet':[1.9,-.35],'Poisk':[2.3,.55],'Pirs':[2.3,-.35],'Connecting tunnel':[1.8,-.1],'Dextre':[-.35,.25],'Canadarm2':[-.5,.3],'Kibo porch':[.8,.4],'Kibo robot arm':[.7,.35],'Tranquility':[1.1,-.25],'Quest airlock':[-1.2,.1],'Radiators':[2.4,.3],'Columbus':[-.7,.3],'Destiny':[-.9,-.35],'Unity':[-.5,-.4],'Top docking port':[.5,.85],'Front docking port':[.35,.1],'Particle detector':[-.4,.5]};
+function tourBox(i){ const lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9]; for(const b of ISSM[i][2]) for(let j=0;j<3;j++){ lo[j]=Math.min(lo[j],b[j]); hi[j]=Math.max(hi[j],b[j+3]); } return {lo,hi}; }
+function tourSel(i,tap){
+  const q=tour; q.sel=i; if(i<0){ q.tc=[0,4,2]; q.td=tourFit(); } else { const wide=['Solar wings','Main truss','Radiators','Spare parts'].includes(ISSM[i][0]), B=wide?null:tourBox(i); if(B){ q.tc=[0,1,2].map(j=>(B.lo[j]+B.hi[j])/2); q.td=clamp(Math.hypot(B.hi[0]-B.lo[0],B.hi[1]-B.lo[1],B.hi[2]-B.lo[2])*2.1+16,46,260); } else { q.tc=[0,4,2]; q.td=tourFit()*(ISSM[i][0]==='Radiators'?.55:.85); } if(!tap){ const v=TVIEW[ISSM[i][0]]||[.6,.34]; q.taz=q.az+wrapAng(v[0]-q.az); q.tel=v[1]; q.t=0; } } tourUi(); tone(520,.06,'triangle',.05);
+}
+function tourTap(x,y){
+  const r=new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x/W*2-1,1-y/H*2),GL.camera); const D=GL.tourObj, h=r.intersectObjects([D.D.iss0,D.D.iss1],false)[0]; if(!h) return;
+  const p=[h.point.x,h.point.y,h.point.z]; let best=-1, bv=1e18; ISSM.forEach((m,i)=>m[2].forEach(b=>{ let v=1, out=0; for(let j=0;j<3;j++){ out=Math.max(out,b[j]-p[j],p[j]-b[j+3]); v*=b[j+3]-b[j]+1; } if(out<.8&&v<bv){ bv=v; best=i; } })); if(best>=0) tourSel(best,true);
+}
+function tourDown(e){ const q=tour; q.pt[e.pointerId]={x:e.clientX,y:e.clientY}; if(Object.keys(q.pt).length===1) q.mv=0; else q.mv=99; try{cv.setPointerCapture(e.pointerId);}catch(_){} }
+function tourMove(e){ const q=tour, a=q.pt[e.pointerId]; if(!a) return; const ids=Object.keys(q.pt), dx=e.clientX-a.x, dy=e.clientY-a.y;
+  if(ids.length>1){ const o=q.pt[ids.find(i=>+i!==e.pointerId)], d0=Math.hypot(a.x-o.x,a.y-o.y), d1=Math.hypot(e.clientX-o.x,e.clientY-o.y); if(d0>8&&d1>8) q.td=q.d=clamp(q.d*d0/d1,34,640); }
+  else { q.mv+=Math.abs(dx)+Math.abs(dy); if(q.mv>6){ q.taz=null; q.az-=dx*.0062; q.el=clamp(q.el+dy*.0062,-1.45,1.45); q.t=0; } } a.x=e.clientX; a.y=e.clientY; }
+function tourUp(e){ const q=tour; if(!q.pt[e.pointerId]) return; const one=Object.keys(q.pt).length===1; delete q.pt[e.pointerId]; if(one&&q.mv<=6&&e.type==='pointerup') tourTap(e.clientX,e.clientY); }
+function buildTourScene(){
+  clearScene(); const g=new THREE.Group(), cg=new THREE.Group(); GL.grp=g; GL.camGrp=cg; GL.scene.add(g); GL.camera.add(cg); GL.camera.fov=50; GL.camera.up.set(0,1,0); GL.camera.updateProjectionMatrix(); makeSky(cg,0x010104,0x020207,0x03040a);
+  g.add(orbitStars()); const E=orbitEarth(g,2.4); E.eg.position.set(0,-1385,-120); const sl=new THREE.DirectionalLight(0xfff6ea,1.45); g.add(sl); g.add(sl.target); const sun=new THREE.Group(); sun.add(mkGlow(0xfff2d8,.6,1500),mkGlow(0xffffff,1,300)); g.add(sun);
+  const D={hooks:[]}, s=issModel(D,-1,0); g.add(s); GL.hemi.intensity=.3; GL.hemi.color.setHex(0x9fb4d2); GL.hemi.groundColor.setHex(0x5a8ccc); GL.dl.intensity=0; GL.tourObj={D,E,sl,sun};
+}
+function updateTour(){
+  const q=tour, D=GL.tourObj, c=GL.camera, e=1-Math.exp(-GL.dt*3.2); q.t+=GL.dt; if(q.taz!=null){ q.az+=(q.taz-q.az)*e; q.el+=(q.tel-q.el)*e; if(q.t>3) q.taz=null; } if(q.t>4&&!Object.keys(q.pt).length) q.az+=GL.dt*.03; q.d+=(q.td-q.d)*e; for(let j=0;j<3;j++) q.c[j]+=(q.tc[j]-q.c[j])*e;
+  const ce=Math.cos(q.el), sh=q.d*(H>W?.1:.05); c.position.set(q.c[0]+Math.sin(q.az)*ce*q.d,q.c[1]+Math.sin(q.el)*q.d,q.c[2]+Math.cos(q.az)*ce*q.d); c.position.y=Math.max(-240,c.position.y); c.up.set(0,1,0); c.lookAt(q.c[0],q.c[1],q.c[2]); c.translateY(-sh); c.updateMatrixWorld(true); updateSky();
+  const a=.95+Math.sin(clock*.02)*.35, S=D.E.eu.sun.value.set(.55,Math.sin(a),Math.cos(a)*.9).normalize(); D.sl.position.copy(S).multiplyScalar(200); D.sun.position.copy(S).multiplyScalar(2700); D.E.eu.t.value=clock*.00015; D.E.es.rotation.x=clock*.004;
+  const bl=clock%1.4; D.D.beacons.forEach((m,i)=>{ m.opacity=(i<2?bl<.16:(bl>.7&&bl<.8))?1:.12; });
+}
+function orbitStars(){
+  return makeStars(1400,()=>{ const a=Math.random()*TAU, q=Math.random()*2-1, r=3000, z=Math.sqrt(1-q*q); return [Math.cos(a)*z*r,q*r,Math.sin(a)*z*r]; },2,1);
+}
+function orbitEarth(g,lon){
+  const px=mkTex('black',4,4,x=>{ x.fillStyle='#000'; x.fillRect(0,0,4,4); }), eu={day:{value:earthTex()},night:{value:px},cloud:{value:px},sun:{value:new THREE.Vector3(0,1,0)},real:{value:0},t:{value:0}};
+  loadImg('earth.jpg',t=>{ eu.day.value=t; eu.real.value=1; }); loadImg('earth-night.jpg',t=>{ eu.night.value=t; }); loadImg('clouds.jpg',t=>{ eu.cloud.value=t; });
+  const eg=new THREE.Group(), em=new THREE.Mesh(new THREE.SphereGeometry(1000,128,80),new THREE.ShaderMaterial({uniforms:eu,vertexShader:EARTH_VS,fragmentShader:EARTH_FS})); em.rotation.set(0,lon,.95); const es=new THREE.Group(); es.add(em); eg.add(es);
+  eg.add(new THREE.Mesh(new THREE.SphereGeometry(1024,96,64),new THREE.ShaderMaterial({uniforms:{sun:eu.sun},vertexShader:EARTH_VS,fragmentShader:AIR_FS,side:THREE.BackSide,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})));
+  g.add(eg); return {eu,es,eg};
+}
 function buildDockScene(k){
   clearScene();
   const g=new THREE.Group(), cg=new THREE.Group(), low=cfg.gfx==='low';
   GL.grp=g; GL.camGrp=cg; GL.scene.add(g); GL.camera.add(cg);
   GL.camera.fov=55; GL.camera.updateProjectionMatrix();
   makeSky(cg,0x010104,0x020207,0x03040a);
-  const starsO=makeStars(1400,()=>{ const a=Math.random()*TAU, q=Math.random()*2-1, r=3000, z=Math.sqrt(1-q*q); return [Math.cos(a)*z*r,q*r,Math.sin(a)*z*r]; },2,1); g.add(starsO);
+  const starsO=orbitStars(); g.add(starsO);
   GL.hemi.intensity=.16; GL.hemi.color.setHex(0x8fa6c8); GL.hemi.groundColor.setHex(0x3f6fb0); GL.dl.intensity=0;
   // Earth
-  const px=mkTex('black',4,4,x=>{ x.fillStyle='#000'; x.fillRect(0,0,4,4); }), eu={day:{value:earthTex()},night:{value:px},cloud:{value:px},sun:{value:new THREE.Vector3(0,1,0)},real:{value:0},t:{value:0}};
-  loadImg('earth.jpg',t=>{ eu.day.value=t; eu.real.value=1; }); loadImg('earth-night.jpg',t=>{ eu.night.value=t; }); loadImg('clouds.jpg',t=>{ eu.cloud.value=t; });
-  const eg=new THREE.Group(), em=new THREE.Mesh(new THREE.SphereGeometry(1000,128,80),new THREE.ShaderMaterial({uniforms:eu,vertexShader:EARTH_VS,fragmentShader:EARTH_FS})); em.rotation.set(0,k.lon,.95); const es=new THREE.Group(); es.add(em); eg.add(es);
-  eg.add(new THREE.Mesh(new THREE.SphereGeometry(1024,96,64),new THREE.ShaderMaterial({uniforms:{sun:eu.sun},vertexShader:EARTH_VS,fragmentShader:AIR_FS,side:THREE.BackSide,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})));
-  eg.position.set(0,-1130,-1250); g.add(eg);
+  const {eu,es,eg}=orbitEarth(g,k.lon);
+  k.iss=issWant()&&ISS.st===2; if(k.ip==null) k.ip=k.tp%2; if(k.iss&&k.ip===1) eg.position.set(0,-560,-1500); else eg.position.set(0,-1130,-1250);
   const sun=new THREE.Group(); sun.add(mkGlow(0xfff2d8,.6,1500),mkGlow(0xffffff,1,300)); g.add(sun);
   const sl=new THREE.DirectionalLight(0xfff6ea,1.5); sl.castShadow=true; sl.shadow.mapSize.set(2048,2048); { const c=sl.shadow.camera; c.left=c.bottom=-62; c.right=c.top=62; c.near=20; c.far=330; c.updateProjectionMatrix(); } sl.shadow.bias=-.0008; sl.shadow.normalBias=.12; g.add(sl); g.add(sl.target);
   const head=new THREE.SpotLight(0xf3f7ff,0,90,.62,.75,1); head.position.set(0,2.4,-DCAM+2); head.target.position.set(0,0,-60); cg.add(head); cg.add(head.target);
@@ -2880,15 +2996,15 @@ function buildDockScene(k){
   const wheel=new THREE.Group(); wheel.position.set(-D.tx,-D.ty,D.wz);
   const wp=[]; for(let i=0;i<72;i++){ if(Math.random()<.2) continue; const a=i/72*TAU; wp.push(Math.cos(a)*46,Math.sin(a)*46,2.5); }
   const wg=new THREE.BufferGeometry(); wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));
-  const wl=new THREE.Points(wg,new THREE.PointsMaterial({size:1.5,map:GL.ptex,color:0xffe2a4,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})); wl.frustumCulled=false; wheel.add(wl); stG.add(wheel);
-  const panels=D.pans.map(pn=>{ const pg=new THREE.Group(); pg.position.set(pn.cx-D.tx,pn.cy+9-D.ty,pn.cz); stG.add(pg); return pg; });
+  const wl=new THREE.Points(wg,new THREE.PointsMaterial({size:1.5,map:GL.ptex,color:0xffe2a4,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})); wl.frustumCulled=false; wheel.add(wl); if(!k.iss) stG.add(wheel);
+  const panels=D.pans.map(pn=>{ const pg=new THREE.Group(); pg.position.set(pn.cx-D.tx,pn.cy+9-D.ty,pn.cz); if(!k.iss) stG.add(pg); return pg; });
   const lp=[], tpP=PORTS[k.tp]; for(let i=0;i<8;i++){ const a=i/8*TAU; lp.push(Math.cos(a)*3.08,Math.sin(a)*3.08,.12); }
   const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));
   const lights=new THREE.Points(lg,new THREE.PointsMaterial({size:15,map:GL.ptex,color:0x5dff8a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:false})); lights.frustumCulled=false; stG.add(lights);
   const rp=[]; PORTS.forEach((P,i)=>{ if(i===k.tp) return; for(let j=0;j<4;j++){ const a=j/4*TAU+Math.PI/4; rp.push(P.x-tpP.x+Math.cos(a)*2.9,P.y-tpP.y+Math.sin(a)*2.9,.4); } });
   const rg=new THREE.BufferGeometry(); rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));
   const redL=new THREE.Points(rg,new THREE.PointsMaterial({size:8,map:GL.ptex,color:0xff4f4f,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:false})); redL.frustumCulled=false; stG.add(redL);
-  buildStationSolid(D,k,stG,wheel,panels);
+  if(k.iss){ redL.visible=false; buildStationISS(D,k,stG); } else buildStationSolid(D,k,stG,wheel,panels);
   D.clamps=buildClamps(stG); D.flood=new THREE.PointLight(0xfff4e0,.2,30); D.flood.position.set(0,0,7); stG.add(D.flood);
   stG.add(polysToLines(corridorPolys()));
   // runway lights that chase toward the port
@@ -2937,7 +3053,7 @@ function updateDock3D(k){
   c3.position.set(k.x+(Math.random()-.5)*sh2,k.y+(Math.random()-.5)*sh2,k.z+DCAM); c3.up.set(-Math.sin(k.phi),Math.cos(k.phi),0); c3.lookAt(k.x,k.y,k.z-100); c3.updateMatrixWorld(true);
   updateSky();
   // orbit: the sun swings overhead, sets, and floodlights take over
-  const th=(k.sun0+(k.t+(k.t2||0))*.021)%TAU, S=D.eu.sun.value.set(.42,Math.sin(th),Math.cos(th)).normalize(), day=clamp((Math.sin(th)+.2)/.22,0,1), low=1-clamp((Math.sin(th)+.05)/.4,0,1), face=day*clamp(S.z*1.5+.25,0,1);
+  const th=(k.sun0+(k.t+(k.t2||0))*.021)%TAU, S=(k.iss&&k.ip===1?D.eu.sun.value.set(.42,Math.sin(th)*.35-Math.cos(th)*.94,Math.sin(th)*.94+Math.cos(th)*.35):D.eu.sun.value.set(.42,Math.sin(th),Math.cos(th))).normalize(), day=clamp((Math.sin(th)+.2)/.22,0,1), low=1-clamp((Math.sin(th)+.05)/.4,0,1), face=day*clamp(S.z*1.5+.25,0,1);
   D.sl.position.copy(S).multiplyScalar(170); D.sl.intensity=1.25*day; D.sl.color.setRGB(1,.965-.3*low,.915-.55*low);
   D.sun.position.copy(S).multiplyScalar(2700); D.sun.children[0].material.opacity=.6*day; D.sun.children[1].material.opacity=day; D.sun.children[1].material.color.setRGB(1,1-.25*low,1-.5*low);
   D.starsO.material.opacity=.18+.82*(1-day); GL.hemi.intensity=.05+.2*day; D.head.intensity=1.15*(1-face*.95); D.D.flood.intensity=.12+.5*(1-face); D.D.win.opacity=.45+.55*(1-day);
@@ -2987,6 +3103,7 @@ function render3D(){
     if(!realOn()||!run||!run.T||m==='ascent') return false;
     ensureScene(run,()=>buildFlightScene(run)); const k=W+'x'+H; if(GL.mk!==run||GL.mw!==k){ GL.mk=run; GL.mw=k; GL.mn=0; } if(GL.mn<4){ GL.mn++; updateScene3D(run); GL.renderer.render(GL.scene,GL.camera); } setGLVis(true); drawMine(); return true;
   }
+  if(m==='tour'&&tour){ ensureScene('tour',buildTourScene); updateTour(); setGLVis(true); GL.renderer.render(GL.scene,GL.camera); return true; }
   if(m==='hangar'){ ensureScene('hangar',buildHangarScene); updateHangar3D(); stepParticles(GL.dt,1); setGLVis(true); GL.renderer.render(GL.scene,GL.camera); return true; }
   if(dock&&(m==='dock'||(m==='results'&&run&&run.mode==='dock'))){
     ensureScene(dock,()=>buildDockScene(dock)); updateDock3D(dock); setGLVis(true); GL.renderer.render(GL.scene,GL.camera); drawDockHUD(dock); return true;
