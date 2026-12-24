@@ -279,7 +279,7 @@ const DOCKPAR={easy:75,realistic:85,hard:150};
 const DAILY_TRIES=3;
 const MEDALS={'Zero losses':'Save every survivor in one rescue','Perfect line':'Three-star climb to orbit','Clean gates':'Rescue docking with no speed gate broken','Full streak':'Fly through every ring'};
 /* ---------- state / persistence ---------- */
-const DEFAULT_CFG = {difficulty:'realistic',controls:'buttons',tiltSens:1,hud:'minimal',units:'metric',budget:'on',mining:'standard',tick:'off',sound:'on',haptics:'on',voice:'normal',voiceVol:1,gfx:'high',look:'real',music:'on',padind:'on',padmap:'off',assist:'off',lag:0};
+const DEFAULT_CFG = {difficulty:'realistic',controls:'buttons',tiltSens:1,hud:'minimal',units:'metric',budget:'on',mining:'standard',tick:'off',sound:'on',haptics:'on',voice:'normal',voiceVol:1,gfx:'high',look:'real',music:'on',grab:'two',grabside:'left',padind:'on',padmap:'off',assist:'off',lag:0};
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('softlanding.v1')) || {}; } catch(e) { saved = {}; }
 let cfg = Object.assign({}, DEFAULT_CFG, saved.cfg||{}); if(!saved.v7) cfg.look='real';
@@ -1629,7 +1629,7 @@ function launch(){
 function togglePause(){
   if(G.mode!=='fly'&&G.mode!=='mine'&&G.mode!=='dock'&&G.mode!=='ascent'&&G.mode!=='board'&&G.mode!=='eva') return; if(G.mode==='eva'&&eva&&eva.st!=='fly') return;
   if(mine&&mine.phase==='choice') return;
-  G.paused=!G.paused;
+  G.paused=!G.paused; if(G.mode==='eva'&&eva){ eva.lt=-2; eva.pl=eva.ld=null; if(eva.air) eva.air.th=eva.air.pre=null; }
   if(G.mode==='mine'&&AC){ try{ if(G.paused) AC.suspend(); else AC.resume(); }catch(e){} }
   if(G.paused){ setControls(false); setDockCtl(false); inp.left=inp.right=inp.thrust=inp.down=false;
     showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel"><h2>Paused</h2>${G.mode==='mine'&&mine?oreKeyHTML(mine.o.col):''}
@@ -1777,7 +1777,7 @@ function renderLoadout(){
     <div class="seedrow"><span class="sub">Seed</span><input id="seedin" value="${G.seed}" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Seed">
       <button class="btn small" data-act="seedrand">New</button></div>
     ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights.${dif()==='easy'?'':' You stop at '+U.len(30)+' and '+U.len(12)+' until mission control says go.'} Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
-    ${w.kind==='eva'?`<p class="sub" style="font-size:16px">${w.id==='eva2'?'Debris from a spent rocket stage tore through the station and wrecked a battery. Jump the gaps where handrails are gone. Orange rails break off soon after you grab them. Sparking rails shock you, so wait for a pause.</p><p class="sub" style="font-size:16px">':''}Pull back and let go to launch the opposite way, in any direction you like. When a handrail turns green, tap to grab it. Rails off the main path hold spare oxygen. Short pulls are cheap and easy to catch. Big pulls go farther but burn more oxygen and give you less time to grab. Clip your tether at the blue rings${dif()==='easy'?' (done for you on Easy)':''}. Miss and you will float out and have to thrust back. The tether keeps you close, but it snaps if you miss at full power.</p>`:''}
+    ${w.kind==='eva'?`<p class="sub" style="font-size:16px">${w.id==='eva2'?'Debris from a spent rocket stage tore through the station and wrecked a battery. Jump the gaps where handrails are gone. Orange rails break off soon after you grab them. Sparking rails shock you, so wait for a pause.</p><p class="sub" style="font-size:16px">':''}${twoT()?'Hold GRAB with one thumb to hang on. Pull back with the other, then let go of both to push off the opposite way. Press GRAB as the ring closes on the button. Your grip runs down while you hold, and recovers when you are clipped at a blue ring.':'Pull back and let go to launch the opposite way, in any direction you like. When a handrail turns green, tap to grab it.'} Rails off the main path hold spare oxygen. Short pulls are cheap and easy to catch. Big pulls go farther but burn more oxygen and give you less time to grab. Clip your tether at the blue rings${dif()==='easy'?' (done for you on Easy)':''}. Miss and you will float out and have to thrust back. The tether keeps you close, but it snaps if you miss at full power.</p>`:''}
     ${w.coast?`<p class="sub" style="font-size:16px">x1 is a landing pad and x2 is a drone ship at sea. For x3, lower the booster between the tower’s arms and they catch it. No legs needed.</p>`:''}
     ${career.damage>0?`<p class="sub" style="color:var(--coral)">Hull damage ${career.damage}%. Repair it in the hangar.</p>`:''}
     ${crashes?`<p class="sub">Same seed, crash ${crashes}. Upgrades cost ${Math.round(crashes*25)}% more.</p>`:''}
@@ -1847,6 +1847,7 @@ function renderSettings(){
     ${segHTML('Controls','controls',[['buttons','Buttons'],['tilt','Tilt']])}
     ${cfg.controls==='tilt'?`<div class="set"><div class="lbl">Tilt sensitivity</div><input type="range" min=".5" max="1.8" step=".1" value="${cfg.tiltSens}" data-k="tiltSens"></div>`:''}
     ${THREED?segHTML('Look','look',[['real','Realistic'],['arcade','Arcade']]):''}
+    ${THREED?segHTML('Spacewalk grip','grab',[['two','Two thumbs'],['one','One thumb']])+(cfg.grab!=='one'?segHTML('Grab button side','grabside',[['left','Left'],['right','Right']]):''):''}
     ${segHTML('Heads-up display','hud',[['full','Full'],['minimal','Minimal'],['off','Off']])}
     ${segHTML('Units','units',[['metric','Metric'],['imperial','Imperial']])}
     ${segHTML('Mission control voice','voice',[['off','Off'],['min','Warnings'],['normal','Normal'],['full','Full']])}
@@ -3030,8 +3031,8 @@ EVAR.forEach((r,i)=>{ if(!r.ex) r.k=i; });
 /* the next good rail along the route from wherever you are */
 function nextRail(e){ const R=EVAR[e.i]; let j=clamp(R.ex?(e.dir>0?Math.ceil(R.k):Math.floor(R.k)):e.i+e.dir,0,NR-1); while(j>0&&j<NR-1&&e.rs[j]==='x') j+=e.dir; return EVAR[j]; }
 const SITE=typeof THREE!=='undefined'?{b:new THREE.Vector3(-82.6,11.2,17.7),old:new THREE.Vector3(-88.2,9.4,18.6),nw:new THREE.Vector3(-88.2,13.2,18.6)}:null;
-/* o2: seconds of air, snap: launch power above which a miss breaks the tether, use: launch cost scale, as: how much a launch bends toward the rail you aim at, reach: catch distance (shrinks with power), buf: early-tap grace, hold: combo seconds, turn/zone/spin: bolts, tol/push: battery */
-const EVAD={easy:{o2:520,snap:.86,as:1,use:.7,reach:1.75,buf:.24,hold:7,turn:1,zone:.2,spin:17,tol:.46,push:.55},realistic:{o2:400,snap:.7,as:.62,use:1,reach:1.45,buf:.14,hold:5.5,turn:1.5,zone:.13,spin:12.5,tol:.3,push:.4},hard:{o2:320,snap:.58,as:.35,use:1.2,reach:1.2,buf:.08,hold:4,turn:2,zone:.085,spin:10,tol:.21,push:.3}};
+/* o2: seconds of air, snap: launch power above which a miss breaks the tether, use: launch cost scale, as: how much a launch bends toward the rail you aim at, reach: catch distance (shrinks with power), buf: early-tap grace, win: how long a GRAB press stays ready, drain: grip lost each second, hold: combo seconds, turn/zone/spin: bolts, tol/push: battery */
+const EVAD={easy:{o2:520,win:.55,drain:.03,snap:.86,as:1,use:.7,reach:1.75,buf:.24,hold:7,turn:1,zone:.2,spin:17,tol:.46,push:.55},realistic:{o2:400,win:.42,drain:.058,snap:.7,as:.62,use:1,reach:1.45,buf:.14,hold:5.5,turn:1.5,zone:.13,spin:12.5,tol:.3,push:.4},hard:{o2:320,win:.27,drain:.1,snap:.58,as:.35,use:1.2,reach:1.2,buf:.08,hold:4,turn:2,zone:.085,spin:10,tol:.21,push:.3}};
 let eva=null;
 /* level 2: rails lost to debris (x), loose ones that break off under you (l), live wires that arc on and off (z) */
 const DMG={4:'x',5:'x',6:'x',10:'x',11:'x',13:'x',14:'x',15:'x',18:'x',21:'x',22:'x',23:'x',24:'x',25:'x',2:'l',9:'l',17:'l',28:'l',30:'l',19:'z',26:'z'};
@@ -3039,13 +3040,31 @@ const railGone=(e,j)=>e.rs[j]==='x', railLive=(e,j)=>e.rs[j]==='z'&&(e.t+j*.7)%3
 function startEva(){
   const dk=dif(), l2=G.world.id==='eva2', E=l2?{...EVAD[dk],o2:Math.round(EVAD[dk].o2*(dk==='hard'?.74:.68)),reach:EVAD[dk].reach*.92}:EVAD[dk], rng=mulberry(hashStr(G.seed+'|eva')), v=()=>new THREE.Vector3();
   EVAR.forEach(r=>{ if(r.ex) r.p.copy(l2?r.p2:r.p1); });
-  eva={l2,bt:EVAR.map(r=>!!r.bt),rs:EVAR.map((r,i)=>l2?DMG[i]||'':''),ls:0,lt:0,E,dk,d:DIFF[dk],t:0,o2:E.o2,ph:'climb',dir:1,i:1,hand:[1,0],lead:0,a:0,v:0,l:0,lv:0,rc:null,pl:null,cl:0,fu:.4,fq:.2,n:0,run:0,rng,tn:null,rot:0,rv:0,da:0,okB:0,jam:0,grip:1,smooth:0,slips:0,clip:0,clipT:0,st:'fly',msg:'',msgT:0,idle:0,coach:(career.evat||0)<3?3:0,sun:1.15,b:v(),bv:v(),off:v(),k:0,bolt:0,misses:0,fl:0,bat:{o:SITE.b.clone(),n:SITE.nw.clone(),vx:0,vy:0,ex:(rng()<.5?-1:1)*(1.3+rng()*.9),ey:(rng()*2-1)*1.3},drag:null,jx:0,jy:0,air:null,combo:0,best:0,comboT:0,pts:0,hs:0,okT:0,br:0,seed:rng()};
+  eva={l2,bt:EVAR.map(r=>!!r.bt),rs:EVAR.map((r,i)=>l2?DMG[i]||'':''),ls:0,lt:0,E,dk,d:DIFF[dk],t:0,o2:E.o2,ph:'climb',dir:1,i:1,hand:[1,0],lead:0,a:0,v:0,l:0,lv:0,rc:null,pl:null,cl:0,fu:.4,fq:.2,n:0,run:0,rng,tn:null,rot:0,rv:0,da:0,okB:0,jam:0,grip:1,smooth:0,slips:0,clip:0,clipT:0,st:'fly',msg:'',msgT:0,idle:0,coach:(career.evat||0)<3?3:0,rest:1,gr:null,lt:0,ld:null,sun:1.15,b:v(),bv:v(),off:v(),k:0,bolt:0,misses:0,fl:0,bat:{o:SITE.b.clone(),n:SITE.nw.clone(),vx:0,vy:0,ex:(rng()<.5?-1:1)*(1.3+rng()*.9),ey:(rng()*2-1)*1.3},drag:null,jx:0,jy:0,air:null,combo:0,best:0,comboT:0,pts:0,hs:0,okT:0,br:0,seed:rng()};
   run={world:G.world,state:'fly',result:null,particles:[],L:{x:0,y:0,th:0,thr:0,vx:0,vy:0},mode:'eva',tutorial:false,T:null,d:DIFF[dk],endT:0,after:''};
   G.tutorial=false; G.mode='eva'; G.paused=false; mine=null; dock=null; setControls(false); setDockCtl(false); $('#pausebtn').hidden=false; $('#banner').hidden=true; evaUi(); if(l2){ evaMsg('Rocket debris hit the station. Jump the gaps and replace the ruined battery.',7); say('Debris has hit the station. Some handrails are gone. Jump the gaps.','ev_go2',0,'warn'); } else say('You are go for spacewalk. Follow the handrails to the battery bay.','ev_go',0,'info');
 }
+/* two thumbs: one holds GRAB, the other aims. A mouse has only one pointer, so it always uses the one-thumb controls. */
+const twoT=()=>cfg.grab!=='one'&&!G.mouse;
+addEventListener('pointerdown',ev=>{ G.mouse=ev.pointerType==='mouse'; },true);
+const grabBtn=()=>{ const r=H>W?50:42, m=r+20; return {x:cfg.grabside==='right'?W-SA.r-m:SA.l+m,y:H-SA.b-m-(H>W?14:0),r}; };
+const onGrab=(x,y)=>{ const b=grabBtn(); return Math.hypot(x-b.x,y-b.y)<b.r+20; };
+const restOK=e=>e.rest||e.clip===e.i||!!e.clipT;
+function grabDown(id){
+  const e=eva; if(e.gr) return; e.gr={id}; e.lt=0; if(!e.air){ e.rest=0; tone(210,.04,'triangle',.05); return; }
+  const f=e.air; if(f.no>0||f.pt) return; const j=airRail(e); if(j!=null){ evaCatch(j,null); return; } f.pt={id:-1,t:e.E.win,w:e.E.win}; tone(300,.04,'triangle',.05);
+}
+function grabUp(hard){
+  const e=eva; e.gr=null; if(e.air||e.ph!=='climb') return; if(hard){ e.lt=-1; return; }
+  if(e.ld){ const a=e.ld.a; e.ld=null; evaLaunch(a); return; } const a=aimOf(e); if(a){ e.pl=null; evaLaunch(a); return; } e.lt=0;
+}
+/* nothing holding you: you float off slowly */
+function evaLet(m){
+  const e=eva, r=EVAR[e.i]; e.pl=e.ld=e.gr=null; e.lt=0; e.ls=0; e.slips++; e.combo=0; e.comboT=0; e.air={p:e.b.clone(),v:r.o.clone().multiplyScalar(1.15),t:0,pw:0,G:e.E.reach,T:e.i,tl:0,pt:null,th:null,no:.5,adr:1,away:0,near:e.i,back:1,let:1}; e.a=e.v=0; tone(150,.25,'sine',.12); buzz(60); evaMsg(m,3); evaUi();
+}
 function evaUi(){
   const e=eva; if(!e) return; const c=evaNeedsClip(e); e.uiC=c;
-  showUiScreen(c?`<div class="screen pass" style="background:none"><div class="grow"></div><div class="row" style="justify-content:center;pointer-events:none;margin-bottom:${H>520?70:6}px"><button class="btn primary big" style="pointer-events:auto;min-width:210px" data-act="clip">Clip tether</button></div></div>`:'');
+  showUiScreen(c?`<div class="screen pass" style="background:none"><div class="grow"></div><div class="row" style="justify-content:${!twoT()?'center':cfg.grabside==='right'?'flex-start':'flex-end'};pointer-events:none;margin-bottom:${H>520?(twoT()?26:70):6}px"><button class="btn primary big" style="pointer-events:auto;min-width:${twoT()?176:210}px" data-act="clip">Clip tether</button></div></div>`:'');
 }
 const evaAnchor=i=>i<NR&&(i%4===0||i===NR-1);
 const evaNeedsClip=e=>!railGone(e,e.i)&&e.ph==='climb'&&e.st==='fly'&&!e.pl&&!e.clipT&&e.sw==null&&!e.air&&evaAnchor(e.i)&&e.clip!==e.i;
@@ -3078,19 +3097,21 @@ function clank(k){ tone(88,.16,'sine',.22*k); tone(196,.07,'triangle',.07*k); if
 function gasPuff(p,dx,dy,dz,n){ if(GL.evaO) for(let i=0;i<n;i++) emit(p.x,p.y,p.z,dx*7+(Math.random()-.5)*3,dy*7+(Math.random()-.5)*3,dz*7+(Math.random()-.5)*3,.35+Math.random()*.3,.85,.92,1); }
 function evaLaunch(a){
   const e=eva, p=a.p; e.pl=null; e.o2-=airCost(e,p); e.nl=(e.nl||0)+1; const D=a.v.clone().normalize();
-  e.air={p:e.b.clone(),p0:e.b.clone(),v:a.v.clone(),t:0,pw:p,G:a.G,T:a.T,tl:a.hits.length?a.tl:.6,pt:null,th:null,no:0,adr:0,away:0,near:e.i}; e.a=e.v=e.l=e.lv=0; gasPuff(e.b,-D.x,-D.y,-D.z,6+Math.round(p*16)); tone(120+p*90,.24,'sine',.16); if(AC&&cfg.sound==='on'&&noiseBuf){ try{ mNoise(AC.currentTime,.15+p*.25,'bandpass',900,.8,.05+.1*p); }catch(z){} } buzz(25); evaUi();
+  e.ld=null; e.rest=0; e.air={p:e.b.clone(),p0:e.b.clone(),v:a.v.clone(),t:0,pw:p,G:a.G,T:a.T,tl:a.hits.length?a.tl:.6,pt:null,th:null,no:0,adr:0,away:0,near:e.i}; e.a=e.v=e.l=e.lv=0; gasPuff(e.b,-D.x,-D.y,-D.z,6+Math.round(p*16)); tone(120+p*90,.24,'sine',.16); if(AC&&cfg.sound==='on'&&noiseBuf){ try{ mNoise(AC.currentTime,.15+p*.25,'bandpass',900,.8,.05+.1*p); }catch(z){} } buzz(25); evaUi();
 }
-const airOpen=(e,j)=>{ const f=e.air; return !railGone(e,j)&&(j!==e.i||!!f.back||f.t>1.5)?inReach(e,j,f.p,f.G):null; };
+const airOpen=(e,j)=>{ const f=e.air; return !railGone(e,j)&&(j!==e.i||!!f.back||f.t>1.5)&&inTime(e,j)?inReach(e,j,f.p,f.G):null; };
+/* with the GRAB button, a rail can only be caught in the short moment you pass it */
+function inTime(e,j){ const f=e.air; if(f.adr||!twoT()) return true; const v=f.v.length(); return v<.2||Math.abs(homeOf(e,j,AV.s).sub(f.p).dot(f.v)/v)<f.G*.66; }
 function airRail(e){ let b=null, m=99; for(let j=0;j<EVAR.length;j++){ const l=airOpen(e,j); if(l!=null&&l-(j===e.air.T?.8:0)<m){ m=l-(j===e.air.T?.8:0); b=j; } } return b; }
 const isAdrift=e=>!!(e.air&&e.air.adr&&airRail(e)==null);
 function evaAirTap(id,x,y){
   const e=eva, f=e.air; if(isAdrift(e)){ f.th={id,x,y}; return; } if(f.no>0||f.pt) return; const j=airRail(e); if(j!=null){ evaCatch(j,{id,x,y}); return; } f.pt={id,x,y,t:e.E.buf};
 }
 function evaCatch(j,h){
-  const e=eva, f=e.air; if(railLive(e,j)){ evaZap(j); return; } const len=f.p0&&!f.back?homeOf(e,j,new THREE.Vector3()).distanceTo(f.p0):0, sk=Math.round(len/2.75), far=e.dir*(EVAR[j].k-EVAR[e.i].k); e.air=null; e.a=0; e.v=.35; e.nc=(e.nc||0)+1; e.idle=0; e.ls=e.rs[j]==='l'?LOOSE[e.dk]:0; if(e.ls&&!e.lh){ e.lh=1; evaMsg('This rail is loose. Move before it breaks off.',3); say('That rail is loose. Move, now.','ev_lse',0,'warn'); } if(e.coach>0){ e.coach--; career.evat=(career.evat||0)+1; } e.l=0; e.lv=(e.rng()-.5)*.5; e.lead=1-e.lead; e.hs=.075; thump(sk>1?1:.5); clank(1); buzz(sk>1?[30,20,40]:25);
+  const e=eva, f=e.air; if(railLive(e,j)){ evaZap(j); return; } const len=f.p0&&!f.back?homeOf(e,j,new THREE.Vector3()).distanceTo(f.p0):0, sk=Math.round(len/2.75), far=e.dir*(EVAR[j].k-EVAR[e.i].k); e.air=null; e.a=0; e.v=.35; e.nc=(e.nc||0)+1; e.idle=0; e.lt=-.75; e.grip=Math.min(1,e.grip+.05); e.ls=e.rs[j]==='l'?LOOSE[e.dk]:0; if(e.ls&&!e.lh){ e.lh=1; evaMsg('This rail is loose. Move before it breaks off.',3); say('That rail is loose. Move, now.','ev_lse',0,'warn'); } if(e.coach>0){ e.coach--; career.evat=(career.evat||0)+1; } e.l=0; e.lv=(e.rng()-.5)*.5; e.lead=1-e.lead; e.hs=.075; thump(sk>1?1:.5); clank(1); buzz(sk>1?[30,20,40]:25);
   if(sk>1&&(far>1.4||EVAR[j].ex)){ e.combo++; e.best=Math.max(e.best,e.combo); e.comboT=e.E.hold; const g=sk*50*e.combo; e.pts+=g; e.pop={t:1.4,s:(sk>=4?'Huge leap ':'Leap ')+U.len(Math.round(len*.3617))+(e.combo>1?'  x'+e.combo:'')+'  +'+g}; e.fl=.35; e.good=1; tone(400+Math.min(8,e.combo)*60,.1,'triangle',.09); }
   if(e.bt[j]){ e.bt[j]=false; e.o2=Math.min(e.E.o2,e.o2+e.E.o2*.12); e.pop={t:1.8,s:'Spare oxygen +12%'}; tone(660,.12,'triangle',.1); setTimeout(()=>tone(990,.18,'triangle',.1),110); }
-  if(j===e.i) e.hand=[j,j]; evaHold(j,h&&h.id>=0?h:null);
+  if(j===e.i) e.hand=[j,j]; evaHold(j,twoT()?(f.pre?{...f.pre}:null):h&&h.id>=0?h:null);
 }
 const LOOSE={easy:3.8,realistic:2.3,hard:1.7};
 /* Distances run along the route in handrail steps: a,l = body from the held rail. */
@@ -3101,7 +3122,7 @@ function evaAxes(e){
 }
 /* grabbed a live wire: a shock throws you clear */
 function evaZap(j){
-  const e=eva, f=e.air, r=EVAR[j]; f.pt=null; f.v.multiplyScalar(-.15).addScaledVector(r.o,2.3); f.sp=2.4; f.pw=0; f.no=1; f.adr=1; f.back=0; e.slips++; e.combo=0; e.comboT=0; e.o2-=8*e.E.use; e.fl=.35; e.good=0; thump(1.4); buzz([40,30,40,30,90]); tone(95,.35,'sawtooth',.16); tone(1900,.12,'square',.06);
+  const e=eva, f=e.air, r=EVAR[j]; f.pt=null; f.v.multiplyScalar(-.15).addScaledVector(r.o,2.3); f.let=0; f.sp=2.4; f.pw=0; f.no=1; f.adr=1; f.back=0; e.slips++; e.combo=0; e.comboT=0; e.o2-=8*e.E.use; e.fl=.35; e.good=0; thump(1.4); buzz([40,30,40,30,90]); tone(95,.35,'sawtooth',.16); tone(1900,.12,'square',.06);
   if(GL.evaO) for(let i=0;i<18;i++) emit(r.p.x,r.p.y,r.p.z+.2,(Math.random()-.5)*9,(Math.random()-.5)*9,Math.random()*5,.5,.6,.85,1); evaMsg('Shocked. Grab live rails only between the sparks.',3.5); if(!e.zh){ e.zh=1; say('Live wires. Wait for the sparks to stop.','ev_zap',0,'warn'); }
 }
 /* the loose rail tears away with you on it */
@@ -3120,10 +3141,10 @@ function stepAir(e,dt){
   const f=e.air, open=airRail(e); if(e.coach>0&&open!=null) dt*=.4; if(f.slow>0){ f.slow-=dt; dt*=.3; } f.t+=dt; if(f.no>0) f.no-=dt; if(f.sp) f.ang=(f.ang||0)+f.sp*dt;
   let m=1e9; for(let j=0;j<EVAR.length;j++){ if(railGone(e,j)) continue; const d=homeOf(e,j,AV.q).distanceTo(f.p); if(d<m){ m=d; f.near=j; } } const h=homeOf(e,f.near,AV.q).sub(f.p); f.away=m; const inn=m>.01?f.v.dot(h)/m:0; f.inn=inn;
   if(f.adr&&m<.9&&inn>3.1){ f.v.multiplyScalar(-.55); f.th=null; f.no=.3; thump(1.2); clank(1); buzz([60,30,60]); evaMsg('Too fast. You bounced off. Use short thrusts.',3); }
-  else if(f.th&&m>.35){ e.o2-=6*e.E.use*dt; const n=h.clone().divideScalar(m||1), side=f.v.clone().addScaledVector(n,-inn); f.v.addScaledVector(side,-(1-Math.exp(-dt*1.5))).addScaledVector(n,2.7*dt); f.back=1; if(f.sp) f.sp*=Math.exp(-dt*1.1); f.G=e.E.reach; if((f.pf=(f.pf||0)-dt)<=0){ f.pf=.09; gasPuff(e.b,-n.x,-n.y,-n.z,3); if(AC&&cfg.sound==='on'&&noiseBuf){ try{ mNoise(AC.currentTime,.12,'bandpass',1300,.8,.07); }catch(z){} } } }
-  else if(f.back&&m<3.4){ if(f.sp) f.sp*=Math.exp(-dt); f.v.lerp(h,1-Math.exp(-dt*(m<1.6?2.4:.9))); }
+  else if(f.th&&m>.35){ e.o2-=6*e.E.use*dt; const n=h.clone().divideScalar(m||1), side=f.v.clone().addScaledVector(n,-inn); f.v.addScaledVector(side,-(1-Math.exp(-dt*1.5))).addScaledVector(n,2.7*dt); f.back=1; f.let=0; if(f.sp) f.sp*=Math.exp(-dt*1.1); f.G=e.E.reach; if((f.pf=(f.pf||0)-dt)<=0){ f.pf=.09; gasPuff(e.b,-n.x,-n.y,-n.z,3); if(AC&&cfg.sound==='on'&&noiseBuf){ try{ mNoise(AC.currentTime,.12,'bandpass',1300,.8,.07); }catch(z){} } } }
+  else if(f.let){} else if(f.back&&m<3.4){ if(f.sp) f.sp*=Math.exp(-dt); f.v.lerp(h,1-Math.exp(-dt*(m<1.6?2.4:.9))); }
   f.p.addScaledVector(f.v,dt);
-  if(f.pt){ f.pt.t-=dt; const j=airRail(e); if(j!=null){ evaCatch(j,f.pt); return; } if(f.pt.t<=0){ f.pt=null; f.no=.3; tone(170,.08,'square',.06); evaMsg('Missed. Tap when the ring turns green.',1.6); } }
+  if(f.pt){ f.pt.t-=dt; const j=airRail(e); if(j!=null){ evaCatch(j,f.pt); return; } if(f.pt.t<=0){ f.pt=null; f.no=.3; tone(170,.08,'square',.06); evaMsg(twoT()?'Too early. Press GRAB as the ring closes.':'Missed. Tap when the ring turns green.',1.6); } }
   if(!f.adr&&f.t>f.tl+.2&&airRail(e)==null){ f.adr=1; e.slips++; e.combo=0; e.comboT=0; buzz(80); if(e.clip==null) say('You are drifting. Use your jetpack.','ev_dr',0,'crit'); }
   // end of the tether: it holds you with a jerk, or snaps after a full-power launch
   if(e.clip!=null&&f.adr&&!f.th){ const a=EV.h.copy(f.p).sub(EVAR[e.clip].p), L=a.length(), ovr=L>TETHER+2&&f.v.dot(a)>0; if((m>(f.jk?TLEN:3.2)&&inn<0)||ovr){ if(!f.jk&&f.pw>e.E.snap) evaSnap(); else { const sp=f.v.length(); f.v.multiplyScalar(-.12); if(!f.jk){ f.jk=1; f.sp=1.5; f.v.addScaledVector(EVAR[f.near].o,.35); thump(1.3); clank(1); buzz([70,40,90]); say('Hold on. Your tether caught you.','ev_sl',0,'warn'); } else if(sp>.4) thump(.3); } } }
@@ -3146,6 +3167,11 @@ function stepLost(e,dt){
 }
 /* bolts: circle a finger around the bolt */
 function stepClimb(e,dt){
+  if(e.ld&&(e.ld.t-=dt)<=0){ e.ld=null; if((e.lh2=(e.lh2||0)+1)<4) evaMsg('Let go of GRAB too, to push off.',2.5); }
+  if(twoT()){
+    const rest=restOK(e); if(e.clip===e.i) e.grip=Math.min(1,e.grip+dt*.5); else if(e.gr){ const g0=e.grip; e.grip-=e.E.drain*(e.pl?1.7:1)*dt; if(e.grip<.3&&g0>=.3){ evaMsg('Your grip is failing. Keep moving, or rest at a blue ring.',3); buzz(60); } if(e.grip<=0){ e.grip=.35; evaLet('Your grip gave out.'); return; } }
+    if(!e.gr&&!rest){ e.lt+=dt; if(e.lt>.5){ evaLet('You let go. Hold GRAB to hang on.'); return; } }
+  }
   if(e.ls>0&&(e.ls-=dt)<=0){ evaBreak(); return; } const ch=chargeOf(e); e.idle+=dt; let F=-e.a*3-e.v*.9; if(ch!=null){ F=(-.3*ch-.06-e.a)*26-e.v*8; e.idle=0; } e.v+=F*dt; e.a=clamp(e.a+e.v*dt,-.6,.6); e.lv+=(-e.l*6-e.lv*1.2)*dt; e.l=clamp(e.l+e.lv*dt,-.4,.4);
 }
 function boltTurn(e,x,y,first){ const q=boltPos(Math.min(3,e.bolt),SITE.b), s=proj(q.x,q.y,q.z), dx=x-s.x, dy=y-s.y; if(Math.hypot(dx,dy)<12) return; const a=Math.atan2(dy,dx), t=e.tn; if(!first&&t.a!=null) e.da+=wrapAng(a-t.a)*(e.ph==='loose'?-1:1); t.a=a; t.x=x; t.y=y; }
@@ -3176,23 +3202,26 @@ function stepEva(dt){
     { let hit=0; if(Math.abs(b.x)>3.3){ hit=Math.abs(b.vx); b.x=3.3*Math.sign(b.x); b.vx*=-.35; } if(Math.abs(b.y)>2.7){ hit=Math.max(hit,Math.abs(b.vy)); b.y=2.7*Math.sign(b.y); b.vy*=-.35; } if(hit>.5){ e.bumps=(e.bumps||0)+1; e.o2-=2+hit*2; e.fl=.35; e.good=0; tone(85,.3,'square',.13); buzz([60,30,60]); evaMsg('It hit the frame. It is heavy, so brake early.',3); } }
     const sp=Math.hypot(b.vx,b.vy); e.spd=sp; EV.x.set(SITE.b.x+b.x,SITE.b.y+b.y,SITE.b.z+2.7); e.bat.n.copy(SITE.nw).lerp(EV.x,e.k*e.k*(3-2*e.k)); const er=Math.hypot(b.x,b.y); e.err=er; if(e.k>=1&&er<e.E.tol&&sp<e.E.push){ e.okT+=dt; if(e.okT>1){ e.ph='slide'; e.k=0; e.jx=e.jy=0; e.drag=null; e.s0=e.bat.n.clone(); tone(620,.15,'triangle',.1); } } else e.okT=Math.max(0,e.okT-dt*2); }
   else if(e.ph==='slide'){ e.bat.n.copy(e.s0).lerp(SITE.b,e.k*e.k*(3-2*e.k)); if(e.k>=1){ e.ph='tight'; e.k=.5; e.bolt=0; e.rot=e.rv=e.da=0; e.tn=null; tone(95,.25,'square',.12); buzz(60); evaMsg('Circle the bolt clockwise, then stop in the green zone.',7); say('Battery is in. Tighten it down.','ev_ti',0,'info'); } }
-  else if(e.ph==='pack'){ if(e.k>=1){ e.ph='climb'; e.dir=-1; e.combo=0; e.comboT=0; e.i=NR-1; e.hand=[e.i,e.i-1]; e.lead=0; e.a=e.v=e.l=e.lv=0; e.pl=e.tn=null; evaMsg('Head back to the airlock.',5); say('Great work. Head back to the airlock.','ev_hm',0,'info'); evaUi(); } }
+  else if(e.ph==='pack'){ if(e.k>=1){ e.ph='climb'; e.dir=-1; e.combo=0; e.comboT=0; e.i=NR-1; e.hand=[e.i,e.i-1]; e.lead=0; e.a=e.v=e.l=e.lv=0; e.pl=e.tn=null; e.rest=1; e.gr=null; e.grip=1; evaMsg('Head back to the airlock.',5); say('Great work. Head back to the airlock.','ev_hm',0,'info'); evaUi(); } }
 }
-function evaSite(){ const e=eva; e.ph='loose'; e.k=0; e.bolt=0; e.rot=e.rv=e.da=0; e.pl=e.tn=null; e.a=e.v=0; evaMsg('Circle your finger around the bolt, counterclockwise.',7); say('You are at the worksite. Loosen the four bolts.','ev_wk',0,'info'); evaUi(); }
+function evaSite(){ const e=eva; e.gr=null; e.ld=null; e.ph='loose'; e.k=0; e.bolt=0; e.rot=e.rv=e.da=0; e.pl=e.tn=null; e.a=e.v=0; evaMsg('Circle your finger around the bolt, counterclockwise.',7); say('You are at the worksite. Loosen the four bolts.','ev_wk',0,'info'); evaUi(); }
 /* where the body floats for a given rail */
 function evaHome(R){ return EV.h.copy(R.p).addScaledVector(R.o,1.55).addScaledVector(R.d,-.55*(eva.dir)); }
 function evaDown(ev){
-  const e=eva, id=ev.pointerId, x=ev.clientX, y=ev.clientY, cap=()=>{ try{cv.setPointerCapture(id);}catch(_){} }; if(e.fa){ if(e.fa.t>1.5) run.endT=Math.min(run.endT,.05); return; } if(e.st!=='fly') return;
-  if(e.air){ evaAirTap(id,x,y); cap(); return; }
+  const e=eva, id=ev.pointerId, x=ev.clientX, y=ev.clientY, cap=()=>{ try{cv.setPointerCapture(id);}catch(_){} }; G.mouse=ev.pointerType==='mouse'; if(e.fa){ if(e.fa.t>1.5) run.endT=Math.min(run.endT,.05); return; } if(e.st!=='fly') return;
+  if(twoT()){
+    if(e.ph==='climb'&&onGrab(x,y)&&!e.gr&&e.sw==null){ grabDown(id); cap(); return; }
+    if(e.air){ if(e.air.adr) e.air.th={id,x,y}; else e.air.pre={id,x,y}; cap(); return; }
+  } else if(e.air){ evaAirTap(id,x,y); cap(); return; }
   if(e.ph==='line'){ if(!e.drag){ e.drag={id,x,y,cx:x,cy:y}; cap(); } return; }
   if((e.ph==='loose'||e.ph==='tight')&&!e.tn){ e.tn={id,a:null,x,y}; boltTurn(e,x,y,true); cap(); return; }
   if(e.ph!=='climb'||e.pl||e.sw!=null||(e.clipT&&e.dk!=='easy')) return; e.pl={id,x0:x,y0:y,x,y}; cap();
 }
-function evaMove(ev){ const e=eva, id=ev.pointerId, X=ev.clientX, Y=ev.clientY; for(const h of [e.pl,e.air&&e.air.pt,e.air&&e.air.th]) if(h&&h.id===id){ h.x=X; h.y=Y; } if(e.tn&&e.tn.id===id&&!G.paused) boltTurn(e,X,Y); const d=e.drag; if(!d||d.id!==id) return; d.cx=X; d.cy=Y; const x=(d.cx-d.x)/64, y=-(d.cy-d.y)/64, m=Math.max(1,Math.hypot(x,y)); e.jx=x/m; e.jy=y/m; }
+function evaMove(ev){ const e=eva, id=ev.pointerId, X=ev.clientX, Y=ev.clientY; for(const h of [e.pl,e.air&&e.air.pt,e.air&&e.air.th,e.air&&e.air.pre]) if(h&&h.id===id){ h.x=X; h.y=Y; } if(e.tn&&e.tn.id===id&&!G.paused) boltTurn(e,X,Y); const d=e.drag; if(!d||d.id!==id) return; d.cx=X; d.cy=Y; const x=(d.cx-d.x)/64, y=-(d.cy-d.y)/64, m=Math.max(1,Math.hypot(x,y)); e.jx=x/m; e.jy=y/m; }
 function evaUp(ev){
-  const e=eva, id=ev.pointerId; if(e.drag&&e.drag.id===id){ e.drag=null; e.jx=e.jy=0; } if(e.tn&&e.tn.id===id) e.tn=null;
-  if(e.air){ if(e.air.pt&&e.air.pt.id===id) e.air.pt.id=-1; if(e.air.th&&e.air.th.id===id) e.air.th=null; }
-  if(e.pl&&e.pl.id===id){ const c=ev.type==='pointercancel'||G.paused||e.st!=='fly'?null:aimOf(e); if(c!=null) evaLaunch(c); else { e.pl=null; evaUi(); } }
+  const e=eva, id=ev.pointerId; if(e.gr&&e.gr.id===id){ grabUp(ev.type==='pointercancel'||G.paused); return; } if(e.drag&&e.drag.id===id){ e.drag=null; e.jx=e.jy=0; } if(e.tn&&e.tn.id===id) e.tn=null;
+  if(e.air){ if(e.air.pt&&e.air.pt.id===id) e.air.pt.id=-1; if(e.air.th&&e.air.th.id===id) e.air.th=null; if(e.air.pre&&e.air.pre.id===id) e.air.pre=null; }
+  if(e.pl&&e.pl.id===id){ const c=ev.type==='pointercancel'||G.paused||e.st!=='fly'?null:aimOf(e); if(c!=null&&twoT()&&e.gr){ e.pl=null; e.ld={a:c,t:.35}; } else if(c!=null) evaLaunch(c); else { e.pl=null; if(G.paused) e.lt=-1; evaUi(); } }
 }
 function evaKeys(){ const e=eva; if(!e||e.drag) return; if(e.ph==='line'){ e.jx=(inp.right?1:0)-(inp.left?1:0); e.jy=(inp.thrust?1:0)-(inp.down?1:0); } }
 function buildBattery(lb,burnt){
@@ -3315,15 +3344,15 @@ function drawEvaHUD(){
       for(const j of am.hits){ const r=EVAR[j].p, s=proj(r.x,r.y,r.z), b=j===am.T; ctx.strokeStyle=e.rs[j]==='l'?'#ffb03a':col; ctx.globalAlpha=b?1:.45; ctx.lineWidth=b?5:3; ctx.beginPath(); ctx.arc(s.x,s.y,b?26:17,0,TAU); ctx.stroke(); ctx.globalAlpha=1; }
       if(am.T!=null){ const h=homeOf(e,am.T,o), s=proj(h.x,h.y,h.z), M=46; if(s.x<14||s.x>W-14||s.y<20){ const ax=clamp(s.x,M,W-M), ay=clamp(s.y,150,H*.62), k=Math.atan2(s.y-ay,s.x-ax); ctx.save(); ctx.translate(ax,ay); ctx.rotate(k); ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(24,0); ctx.lineTo(-2,-16); ctx.lineTo(-2,16); ctx.fill(); ctx.restore(); txt(U.len(Math.round(h.distanceTo(e.b)*.3617)),clamp(ax,50,W-50),ay+40,17,col,'center'); } }
       ctx.strokeStyle=col; ctx.lineWidth=5+ch*5; ctx.lineCap='round'; ctx.globalAlpha=.85; ctx.beginPath(); ctx.moveTo(p.x0,p.y0); ctx.lineTo(px,py); ctx.stroke(); ctx.lineWidth=3; ctx.beginPath(); ctx.arc(p.x0,p.y0,12,0,TAU); ctx.stroke(); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(px,py,17,0,TAU); ctx.fill(); ctx.globalAlpha=1;
-      txt((ch<.4?'Short hop':ch<.75?'Launch':'Big launch')+'  -'+Math.max(1,Math.round(airCost(e,ch)/e.E.o2*100))+'% O₂',W/2,H*(H>W?.69:.88),22,col,'center'); if(e.clip!=null&&ch>e.E.snap) txt('Miss and your tether will snap',W/2,H*(H>W?.69:.88)+(H>W?28:-28),18,'#ff4f6d','center'); else if(!am.hits.length) txt('Nothing to grab that way',W/2,H*(H>W?.69:.88)+(H>W?28:-28),18,'#ffb03a','center'); else if((e.nl||0)<3) txt('Let go to launch',W/2,H*(H>W?.69:.88)+(H>W?28:-28),18,'#fbe9d0','center');
-    } else if(!e.clipT){ const N1=nextRail(e), gap=Math.abs(N1.k-EVAR[e.i].k)>1.3; if(gap){ const M=54, on=n.x>M&&n.x<W-M&&n.y>130&&n.y<H-M, ax=clamp(n.x,M,W-M), ay=clamp(n.y,150,H*.62), an=Math.atan2(n.y-ay,n.x-ax), pu=1+.12*Math.sin(clock*6); ctx.strokeStyle=ctx.fillStyle='#ffd23d'; ctx.lineWidth=5; if(on){ ctx.beginPath(); ctx.arc(n.x,n.y,28*pu,0,TAU); ctx.stroke(); } else { ctx.save(); ctx.translate(ax,ay); ctx.rotate(an); ctx.scale(pu,pu); ctx.beginPath(); ctx.moveTo(26,0); ctx.lineTo(2,-17); ctx.lineTo(2,17); ctx.fill(); ctx.restore(); } txt('Leap '+U.len(Math.round(homeOf(e,EVAR.indexOf(N1),EV.h).distanceTo(e.b)*.3617)),clamp(on?n.x:ax,60,W-60),(on?n.y:ay)+52,18,'#ffd23d','center'); } if((e.nl||0)<3||e.idle>4){
+      txt((ch<.4?'Short hop':ch<.75?'Launch':'Big launch')+'  -'+Math.max(1,Math.round(airCost(e,ch)/e.E.o2*100))+'% O₂',W/2,H*(H>W?.69:.88),22,col,'center'); if(e.clip!=null&&ch>e.E.snap) txt('Miss and your tether will snap',W/2,H*(H>W?.69:.88)+(H>W?28:-28),18,'#ff4f6d','center'); else if(!am.hits.length) txt('Nothing to grab that way',W/2,H*(H>W?.69:.88)+(H>W?28:-28),18,'#ffb03a','center'); else if((e.nl||0)<3) txt(twoT()&&e.gr?'Let go of both to push off':'Let go to launch',W/2,H*(H>W?.69:.88)+(H>W?28:-28),18,'#fbe9d0','center');
+    } else if(!e.clipT){ const N1=nextRail(e), gap=Math.abs(N1.k-EVAR[e.i].k)>1.3; if(gap){ const M=54, on=n.x>M&&n.x<W-M&&n.y>130&&n.y<H-M, ax=clamp(n.x,M,W-M), ay=clamp(n.y,150,H*.62), an=Math.atan2(n.y-ay,n.x-ax), pu=1+.12*Math.sin(clock*6); ctx.strokeStyle=ctx.fillStyle='#ffd23d'; ctx.lineWidth=5; if(on){ ctx.beginPath(); ctx.arc(n.x,n.y,28*pu,0,TAU); ctx.stroke(); } else { ctx.save(); ctx.translate(ax,ay); ctx.rotate(an); ctx.scale(pu,pu); ctx.beginPath(); ctx.moveTo(26,0); ctx.lineTo(2,-17); ctx.lineTo(2,17); ctx.fill(); ctx.restore(); } txt('Leap '+U.len(Math.round(homeOf(e,EVAR.indexOf(N1),EV.h).distanceTo(e.b)*.3617)),clamp(on?n.x:ax,60,W-60),(on?n.y:ay)+52,18,'#ffd23d','center'); } if(twoT()&&!e.gr&&(e.nl||0)<3){ if(!(e.msgT>0)) txt('Hold GRAB with one thumb',W/2,H*(H>W?.75:.86),22,'#fbe9d0','center'); } else if((e.nl||0)<3||e.idle>4){
       // coach: a finger that pulls back and lets go
-      const u=clock*.55%1, k=u<.6?u/.6:1, x0=W/2-Math.cos(g)*45, y0=H*(H>W?.6:.7)-Math.sin(g)*30, x=x0+Math.cos(g)*95*k, y=y0+Math.sin(g)*95*k, al=u>.75?1-(u-.75)*4:Math.min(1,u*6); ctx.globalAlpha=Math.max(0,al); ctx.strokeStyle='#5dff8a'; ctx.lineWidth=6; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x,y); ctx.stroke(); ctx.fillStyle='rgba(251,233,208,.95)'; ctx.beginPath(); ctx.arc(x,y,u>.6?22:17,0,TAU); ctx.fill(); ctx.globalAlpha=1; if(!(e.msgT>0)) txt('Pull back, then let go',W/2,H*(H>W?.75:.86),22,'#fbe9d0','center');
+      const u=clock*.55%1, k=u<.6?u/.6:1, x0=W/2-Math.cos(g)*45, y0=H*(H>W?.6:.7)-Math.sin(g)*30, x=x0+Math.cos(g)*95*k, y=y0+Math.sin(g)*95*k, al=u>.75?1-(u-.75)*4:Math.min(1,u*6); ctx.globalAlpha=Math.max(0,al); ctx.strokeStyle='#5dff8a'; ctx.lineWidth=6; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x,y); ctx.stroke(); ctx.fillStyle='rgba(251,233,208,.95)'; ctx.beginPath(); ctx.arc(x,y,u>.6?22:17,0,TAU); ctx.fill(); ctx.globalAlpha=1; if(!(e.msgT>0)) txt(twoT()?'Pull back with your other thumb':'Pull back, then let go',W/2,H*(H>W?.75:.86),22,'#fbe9d0','center');
     } } }
   if(e.ls>0&&!e.air&&e.sw==null){ const p=EVAR[e.i].p, s=proj(p.x,p.y,p.z), k=clamp(e.ls/LOOSE[e.dk],0,1); ctx.strokeStyle=k<.4?'#ff4f6d':'#ffb03a'; ctx.lineWidth=7; ctx.beginPath(); ctx.arc(s.x,s.y,40,-Math.PI/2,-Math.PI/2+TAU*k); ctx.stroke(); txt('BREAKING',s.x,s.y+66,18,ctx.strokeStyle,'center'); }
   if(e.air&&e.st==='fly'){ const f=e.air, j=airRail(e), ring=(r,col,w,z)=>{ const s=proj(r.x,r.y,r.z); ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath(); ctx.arc(s.x,s.y,z,0,TAU); ctx.stroke(); };
     if(j!=null&&railLive(e,j)) ring(EVAR[j].p,'#ff4f6d',6,32);
-    else if(j!=null){ ring(EVAR[j].p,'#5dff8a',7,32+Math.sin(clock*16)*4); if((e.nc||0)<3) txt('TAP TO GRAB',W/2,H*(H>W?.69:.86),32,'#5dff8a','center'); }
+    else if(j!=null){ ring(EVAR[j].p,'#5dff8a',7,32+Math.sin(clock*16)*4); if((e.nc||0)<3) txt(twoT()?'GRAB NOW':'TAP TO GRAB',W/2,H*(H>W?.69:.86),32,'#5dff8a','center'); }
     else if(!f.adr){ if(f.T!=null&&!railGone(e,f.T)) ring(EVAR[f.T].p,'rgba(251,233,208,.65)',3,30+7*clamp(homeOf(e,f.T,EV.h).distanceTo(f.p)-f.G,0,7)); }
     else { const r=EVAR[f.near].p, s=proj(r.x,r.y,r.z), b=proj(e.b.x,e.b.y,e.b.z); ctx.setLineDash([8,8]); ring(r,'#8fe9ff',4,34); ctx.beginPath(); ctx.moveTo(b.x,b.y); ctx.lineTo(s.x,s.y); ctx.stroke(); ctx.setLineDash([]); const hot=f.inn>2.9; txt(hot?'TOO FAST, LET GO':f.sp>2&&e.snapped&&!f.th?'TETHER SNAPPED':f.th?'Thrusting uses oxygen':'HOLD TO THRUST BACK',W/2,H*(H>W?.69:.86),26,hot?'#ff8a3c':'#8fe9ff','center'); txt(e.snapped&&f.sp>2&&!f.th?'Hold to thrust back, now':e.clip!=null&&f.jk?'Tether is holding. Fly back.':'Drifting '+U.len(Math.round(f.away*.3617*10)/10)+' away',W/2,H*(H>W?.69:.86)+(H>W?28:-28),17,'#fbe9d0','center'); } }
   if((e.ph==='loose'||e.ph==='tight')&&e.k>.99){
@@ -3336,6 +3365,18 @@ function drawEvaHUD(){
   if(e.ph==='line'&&e.k>=1){ const b=e.bat, fast=e.spd>e.E.push, px=b.x+b.vx*1.1, py=b.y+b.vy*1.1, m=e.err<e.E.tol?(fast?'BRAKE':'HOLD IT THERE'):(e.spd>.9&&b.x*b.vx+b.y*b.vy<0&&px*b.x+py*b.y<0)?'BRAKE':Math.abs(b.x)>Math.abs(b.y)?(b.x>0?'MOVE LEFT':'MOVE RIGHT'):(b.y>0?'MOVE DOWN':'MOVE UP');
     { const c=proj(e.bat.n.x,e.bat.n.y,e.bat.n.z), t=proj(e.bat.n.x+b.vx*1.3,e.bat.n.y+b.vy*1.3,e.bat.n.z), a=Math.atan2(t.y-c.y,t.x-c.x), L=Math.hypot(t.x-c.x,t.y-c.y); if(L>9){ ctx.strokeStyle=ctx.fillStyle=fast?'#ffb03a':'#5dff8a'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(c.x,c.y); ctx.lineTo(t.x,t.y); ctx.stroke(); ctx.save(); ctx.translate(t.x,t.y); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(13,0); ctx.lineTo(-5,-10); ctx.lineTo(-5,10); ctx.fill(); ctx.restore(); } }
     txt(m,W/2,H*(H>W?.68:.86),26,e.err<e.E.tol?'#5dff8a':'#ffd23d','center'); if(e.okT>0){ ctx.fillStyle='rgba(251,233,208,.25)'; ctx.fillRect(W/2-60,H*(H>W?.68:.86)+10,120,7); ctx.fillStyle='#5dff8a'; ctx.fillRect(W/2-60,H*(H>W?.68:.86)+10,120*Math.min(1,e.okT),7); } }
+  if(twoT()&&e.ph==='climb'&&e.sw==null){
+    const b=grabBtn(), f=e.air, held=!!e.gr, g=clamp(e.grip,0,1), circ=(r,c,w)=>{ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.arc(b.x,b.y,r,0,TAU); ctx.stroke(); }, disc=(r,c)=>{ ctx.fillStyle=c; ctx.beginPath(); ctx.arc(b.x,b.y,r,0,TAU); ctx.fill(); }; let lab='GRAB', col='#fbe9d0', sub='';
+    if(f){
+      const j=airRail(e), ok=j!=null&&!railLive(e,j), bad=j!=null&&!ok; let eta=null; const q=f.adr?f.near:f.t<f.tl&&f.T!=null&&homeOf(e,f.T,EV.h).sub(f.p).dot(f.v)>0?f.T:null; if(!(j!=null&&j===q)&&q!=null&&!railGone(e,q)){ const h=homeOf(e,q,EV.h).sub(f.p), sp=f.v.length(), al=sp>.1?h.dot(f.v)/sp:-1; if(al>0) eta=Math.max(0,al-f.G*.66)/sp; }
+      disc(b.r,'rgba(8,11,20,.62)'); disc(b.r,f.pt?'rgba(255,210,61,.35)':ok?'rgba(93,255,138,.4)':bad?'rgba(255,79,109,.35)':'rgba(0,0,0,0)'); circ(b.r,ok?'#5dff8a':bad?'#ff4f6d':'#fbe9d0',ok?7:4);
+      if(eta!=null&&eta<2.2) circ(b.r+4+62*Math.min(1,eta/1.6),eta<.35?'#5dff8a':'#ffd23d',5); if(f.pt){ ctx.strokeStyle='#ffd23d'; ctx.lineWidth=7; ctx.beginPath(); ctx.arc(b.x,b.y,b.r-8,-Math.PI/2,-Math.PI/2+TAU*clamp(f.pt.t/(f.pt.w||.4),0,1)); ctx.stroke(); } if(f.no>0) col='rgba(251,233,208,.4)'; else if(ok) col='#eafff0'; if(bad) lab='WAIT';
+    } else {
+      const rest=restOK(e), low=g<.3, warn=!held&&!rest; col=held?(low?'#ff4f6d':'#eafff0'):warn?'#ff4f6d':'#fbe9d0'; disc(b.r,'rgba(8,11,20,.62)'); disc(held?b.r-4:b.r,held?'rgba(93,255,138,.26)':warn?'rgba(255,79,109,'+(.25+.25*Math.sin(clock*18))+')':'rgba(0,0,0,0)'); circ(b.r,'rgba(251,233,208,.28)',9); ctx.strokeStyle=low?(Math.sin(clock*14)>0?'#ff4f6d':'#ffb0bd'):g<.55?'#ffb03a':'#5dff8a'; ctx.lineWidth=9; ctx.lineCap='butt'; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,-Math.PI/2,-Math.PI/2+TAU*g); ctx.stroke();
+      if(!held&&(e.nl||0)<3) circ(b.r+8+8*(clock*1.3%1),'rgba(93,255,138,'+(1-clock*1.3%1)+')',4); if(held&&(e.aim||e.ld)){ lab='LET GO'; col='#ffd23d'; } else if(held) lab='HOLD'; if(e.clip===e.i) sub='Rest'; else if(warn) lab='HOLD!';
+    }
+    txt(lab,b.x,b.y+(sub?2:7),lab.length>5?18:21,col,'center'); if(sub) txt(sub,b.x,b.y+22,15,'#8fd3ff','center',.95,600);
+  }
   if(e.drag){ const d=e.drag; ctx.globalAlpha=.6; ctx.strokeStyle='#fbe9d0'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(d.x,d.y,64,0,TAU); ctx.stroke(); ctx.fillStyle='#35e0c9'; ctx.beginPath(); ctx.arc(d.x+e.jx*46,d.y-e.jy*46,24,0,TAU); ctx.fill(); ctx.globalAlpha=1; }
   if(e.msgT>0&&e.msg&&chargeOf(e)==null) txtWrap(e.msg,W/2,H*(H>W?.75:.74),20,'#fbe9d0',W-60,'center',clamp(e.msgT*2,0,1));
 }
