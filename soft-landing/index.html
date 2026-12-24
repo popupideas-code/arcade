@@ -241,7 +241,7 @@ const UPG = {
   assist:{name:'Docking assist',    desc:'Holds position and brakes near the port',cost:4},
   cargo: {name:'Cargo contract',    desc:'Pays $12M more on a clean dock',   cost:4}
 };
-const DOCKLIM={easy:{tol:1.6,vc:.5,vl:.35,sway:0},realistic:{tol:1.2,vc:.35,vl:.25,sway:1.2},hard:{tol:.9,vc:.25,vl:.18,sway:2.4}};
+const DOCKLIM={easy:{tol:1.6,vc:.5,vl:.35,sway:0},realistic:{tol:1,vc:.3,vl:.2,sway:1.8},hard:{tol:.9,vc:.25,vl:.18,sway:2.4}};
 const HANGAR=[
  {k:'legs',  grp:'Hull',    name:'Landing legs',    max:3,cost:[8,14,22], desc:'Survive faster, tilted touchdowns'},
  {k:'thrust',grp:'Engines', name:'Main engine',     max:3,cost:[8,14,22], desc:'10% more thrust per level'},
@@ -272,6 +272,7 @@ const PAD_COL = {1:'#5dff8a',2:'#ffd23d',3:'#ff4f6d'};
 
 /* stars needed to open each world */
 const NEED={moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,ceres:7,station:0,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
+const DOCKLIMR={tol:1.2,vc:.35,vl:.25,sway:1.2};   // rescue return: tired crew, gentler limits
 const DOCKPAR={easy:75,realistic:85,hard:150};
 const DAILY_TRIES=3;
 const MEDALS={'Zero losses':'Save every survivor in one rescue','Perfect line':'Three-star climb to orbit','Clean gates':'Rescue docking with no speed gate broken','Full streak':'Fly through every ring'};
@@ -1045,7 +1046,7 @@ function updateTutorial(){
 }
 
 /* ---------- docking ---------- */
-const DCLAMP=2, BUMPS={easy:5,realistic:3,hard:1};   // clamps reach out 2 m; slow bad contacts bounce off
+const DCLAMP=2, BUMPS={easy:5,realistic:2,hard:1};   // clamps reach out 2 m; slow bad contacts bounce off
 const PORTS=[{n:'Alpha',x:-15,y:0},{n:'Bravo',x:15,y:0},{n:'Charlie',x:0,y:12},{n:'Delta',x:0,y:-12}];
 const wrapAng=a=>{ a=(a+Math.PI)%TAU; if(a<0) a+=TAU; return a-Math.PI; };
 const rollOf=(k,t)=>k.rho0+k.om*t+(k.dk==='hard'?.25*Math.sin(t*.31):0);
@@ -1060,10 +1061,10 @@ function startDock(opts){
   const tp=Math.floor(rng()*4), others=[0,1,2,3].filter(i=>i!==tp);
   for(let i=others.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); const t=others[i]; others[i]=others[j]; others[j]=t; }
   const gf={easy:1.4,realistic:1,hard:.8}[dk];
-  dock={w,rescue:rs||null,seed:G.seed,d,dk,up,lim:DOCKLIM[dk],assist:dk==='easy'||!!up.assist,t:0,state:'fly',tp,ships:[others[0],others[1]],
+  dock={w,rescue:rs||null,seed:G.seed,d,dk,up,lim:rs&&dk==='realistic'?DOCKLIMR:DOCKLIM[dk],own:dk==='realistic'&&!rs&&!up.assist,assist:dk==='easy'||!!up.assist,t:0,state:'fly',tp,ships:[others[0],others[1]],
     x:(rng()*2-1)*10,y:(rng()*2-1)*6,z:70+rng()*15,vx:(rng()*2-1)*.3,vy:(rng()*2-1)*.2,vz:-(1.0+rng()*.3),par:DOCKPAR[dk],
     rho0:(rng()*2-1)*.5,om:({easy:0,realistic:.04,hard:.075}[dk])*(rng()<.5?-1:1),phi:0,phirate:0,rollAuto:dk==='easy'||hl('roll')>0,
-    rtol:({easy:10,realistic:6,hard:5}[dk])*Math.PI/180,rr:0,
+    rtol:(rs&&dk==='realistic'?6:{easy:10,realistic:5,hard:5}[dk])*Math.PI/180,rr:0,
     gates:[{z:60,v:1.6*gf,st:null},{z:30,v:1.0*gf,st:null},{z:12,v:.5*gf,st:null}],gv:0,
     fuelMax,fuel:fuelMax,ph:rng()*TAU,ph2:rng()*TAU,use:0,stuck:0,flash:0,ex:0,ey:0,err:0,lat:0,bumps:0,bumpT:0,cmd:{x:0,y:0,z:0},holds:dk==='easy'?[]:[{z:30,st:0},{z:12,st:0}],hold:null,holdT:0,abort:0,aborts:0,maxPlume:0,sun0:(20+rng()*175)*Math.PI/180,lon:rng()*TAU};
   dock.phi=dock.rollAuto?dock.rho0:0;
@@ -1085,13 +1086,13 @@ function stepDock(dt){
   const cv0=Math.pow(Math.min(1,Math.hypot(I.x,I.y)),.6), jx=I.x*cv0, jy=I.y*cv0, cp=Math.cos(k.phi), sn=Math.sin(k.phi), ix=jx*cp-jy*sn, iy=jx*sn+jy*cp;
   let ax=0, ay=0, az=0;
   if(k.fuel>0){
-    if(k.assist||dk==='realistic'){ const kp=k.assist?3:2; ax=clamp((ix*vm+sp0.dx-k.vx)*kp,-aL,aL); ay=clamp((iy*vm+sp0.dy-k.vy)*kp,-aL,aL); }
+    if(k.assist||dk==='realistic'){ const kp=k.assist?3:(k.own?1.1:2), tr=k.own?.35:1; ax=clamp((ix*vm+sp0.dx*tr-k.vx)*kp,-aL,aL); ay=clamp((iy*vm+sp0.dy*tr-k.vy)*kp,-aL,aL); }
     else { const s2=.45+.55*near; ax=ix*aL*s2; ay=iy*aL*s2; }
     const cap=dockCap(k), c0=-k.vz;
     if(k.hold||k.abort) az=clamp((k.abort?clamp((k.abort-k.z)*.5,-.6,.95):0)*2-k.vz*2,-.65,.65)*hv;
     else if(I.b){ if(k.vz<(k.z<20?.35:.8)) az=.65*hv; }
-    else if(I.f&&(gov?c0<cap*.94:c0<3)) az=-.5*hv;
-    if(!k.hold&&!k.abort&&!I.b&&gov&&c0>cap&&(k.assist||k.z<16)) az=.6*hv;
+    else if(I.f&&(gov?c0<cap*(k.own?1.6:.94):c0<3)) az=-.5*hv;
+    if(!k.hold&&!k.abort&&!I.b&&gov&&c0>cap&&!k.own&&(k.assist||k.z<16)) az=.6*hv;
   }
   if(dk==='hard'&&!k.assist&&Math.abs(I.x)<.05&&Math.abs(I.y)<.05){ ax=0; ay=0; }
   k.cmd={x:ax*cp+ay*sn,y:-ax*sn+ay*cp,z:az};
