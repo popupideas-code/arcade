@@ -1776,7 +1776,7 @@ function renderLoadout(){
     <div class="seedrow"><span class="sub">Seed</span><input id="seedin" value="${G.seed}" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Seed">
       <button class="btn small" data-act="seedrand">New</button></div>
     ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights.${dif()==='easy'?'':' You stop at '+U.len(30)+' and '+U.len(12)+' until mission control says go.'} Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
-    ${w.kind==='eva'?`<p class="sub" style="font-size:16px">Pull back anywhere and let go to launch. When a handrail turns green, tap to grab it. Short pulls are cheap and easy to catch. Big pulls go farther but burn more oxygen and give you less time to grab. Clip your tether at the blue rings${dif()==='easy'?' (done for you on Easy)':''}. Miss without it and you will have to thrust back.</p>`:''}
+    ${w.kind==='eva'?`<p class="sub" style="font-size:16px">Pull back anywhere and let go to launch. When a handrail turns green, tap to grab it. Short pulls are cheap and easy to catch. Big pulls go farther but burn more oxygen and give you less time to grab. Clip your tether at the blue rings${dif()==='easy'?' (done for you on Easy)':''}. Miss and you will float out and have to thrust back. The tether keeps you close, but it snaps if you miss at full power.</p>`:''}
     ${w.coast?`<p class="sub" style="font-size:16px">x1 is a landing pad and x2 is a drone ship at sea. For x3, lower the booster between the tower’s arms and they catch it. No legs needed.</p>`:''}
     ${career.damage>0?`<p class="sub" style="color:var(--coral)">Hull damage ${career.damage}%. Repair it in the hangar.</p>`:''}
     ${crashes?`<p class="sub">Same seed, crash ${crashes}. Upgrades cost ${Math.round(crashes*25)}% more.</p>`:''}
@@ -1826,7 +1826,7 @@ function showResults(){
   } else {
     head='<h2 class="bad">Mission lost</h2>';
     body=`<p>${res.reason}</p><div class="stats"><div><small>${w.kind==='eva'?'Mission cost':'Repair cost'}</small><b class="bad">${free?'Free play':'-'+fmtM(res.cost)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>
-      <p class="sub">${w.kind==='eva'?'Clip in at the blue rings and a missed grab costs only a little oxygen.':'Retry keeps this terrain, so you can learn it.'}</p>`;
+      <p class="sub">${w.kind==='eva'?'Clip in at the blue rings, and save full-power launches for rails you are sure of.':'Retry keeps this terrain, so you can learn it.'}</p>`;
   }
   const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='eva'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+(w.kind==='eva'&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })();
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
@@ -3018,13 +3018,13 @@ function reach(S,s,wt){
   IK.e.copy(IK.d).multiplyScalar(x).addScaledVector(IK.p,h); t.copy(IK.d).multiplyScalar(d).sub(IK.e).normalize(); IK.q.setFromUnitVectors(a.u,IK.e.normalize()); a.up.quaternion.copy(IK.q); IK.q2.setFromUnitVectors(a.f,t); a.fo.quaternion.copy(IK.q).invert().multiply(IK.q2);
 }
 /* handrail route: out of the airlock, under the truss, then along its front to the battery bay */
-const EVAP=[[-18.6,3.4,3.2],[-20.6,4.6,16.4],[-22.2,8.2,18],[-24.6,11,18],[-78.6,11,18]], ANCH=7;
+const EVAP=[[-18.6,3.4,3.2],[-20.6,4.6,16.4],[-22.2,8.2,18],[-24.6,11,18],[-78.6,11,18]], ANCH=9, TLEN=4.6;
 const EVAR=(()=>{ const R=[], v=a=>new THREE.Vector3(...a); if(typeof THREE==='undefined') return R; let L=0; const seg=EVAP.slice(1).map((p,i)=>{ const a=v(EVAP[i]), b=v(p), l=a.distanceTo(b); L+=l; return {a,b,l}; }), n=Math.round(L/2.75);
   for(let i=0;i<=n;i++){ let s=i/n*L, k=0; while(k<seg.length-1&&s>seg[k].l){ s-=seg[k].l; k++; } const p=seg[k].a.clone().lerp(seg[k].b,s/seg[k].l), u=clamp((i/n*L-6)/14,0,1), w=u*u*(3-2*u); R.push({p,o:v([-.86,-.18,.12]).lerp(v([0,.04,1]),w).normalize()}); }
   R.forEach((r,i)=>{ const a=R[Math.max(0,i-1)].p, b=R[Math.min(R.length-1,i+1)].p; r.d=b.clone().sub(a).normalize(); r.x=new THREE.Vector3().crossVectors(r.o,r.d).normalize(); }); return R; })();
 const SITE=typeof THREE!=='undefined'?{b:new THREE.Vector3(-82.6,11.2,17.7),old:new THREE.Vector3(-88.2,9.4,18.6),nw:new THREE.Vector3(-88.2,13.2,18.6)}:null;
-/* o2: seconds of air, use: launch cost scale, far: extra range, win: catch reach in rails (shrinks with power), buf: early-tap grace, hold: combo seconds, turn/zone/spin: bolts, tol/push: battery */
-const EVAD={easy:{o2:520,use:.7,far:.4,win:.47,buf:.24,hold:7,turn:1,zone:.2,spin:17,tol:.46,push:.55},realistic:{o2:400,use:1,far:.15,win:.42,buf:.14,hold:5.5,turn:1.5,zone:.13,spin:12.5,tol:.3,push:.4},hard:{o2:320,use:1.2,far:0,win:.34,buf:.08,hold:4,turn:2,zone:.085,spin:10,tol:.21,push:.3}};
+/* o2: seconds of air, snap: launch power above which a miss breaks the tether, use: launch cost scale, far: extra range, win: catch reach in rails (shrinks with power), buf: early-tap grace, hold: combo seconds, turn/zone/spin: bolts, tol/push: battery */
+const EVAD={easy:{o2:520,snap:.86,use:.7,far:.4,win:.47,buf:.24,hold:7,turn:1,zone:.2,spin:17,tol:.46,push:.55},realistic:{o2:400,snap:.7,use:1,far:.15,win:.42,buf:.14,hold:5.5,turn:1.5,zone:.13,spin:12.5,tol:.3,push:.4},hard:{o2:320,snap:.58,use:1.2,far:0,win:.34,buf:.08,hold:4,turn:2,zone:.085,spin:10,tol:.21,push:.3}};
 let eva=null;
 function startEva(){
   const dk=dif(), E=EVAD[dk], rng=mulberry(hashStr(G.seed+'|eva')), v=()=>new THREE.Vector3();
@@ -3045,7 +3045,6 @@ function evaEnd(ok,why){
   if(ok){ const pay=w.pay*d.pay*(.75+.35*clamp(fr/.5,0,1))*(e.slips?1:1.15)*(1+Math.min(.3,e.pts/20000)); r.result={ok:true,kind:'eva',payout:round1(pay),raw:pay,slips:e.slips,o2:fr,time:e.t,smooth:e.smooth,combo:e.best,pts:e.pts}; tone(660,.15,'triangle',.1); setTimeout(()=>tone(880,.3,'triangle',.1),140); say('Back inside. Welcome home.','ev_in',0,'crit'); r.endT=1.8; }
   else { r.result={ok:false,kind:'eva',reason:why,cost:round1(w.crash*d.crash),noDmg:true}; tone(120,.6,'sawtooth',.1); buzz(200); r.endT=2.6; } r.after='results';
 }
-function evaReel(m,cost){ const e=eva; e.sw=0; e.swO=cost; e.swF=e.b.clone(); e.air=null; e.pl=null; e.a=e.v=e.l=e.lv=0; evaMsg(m,4); say('Hold on. Your tether caught you.','ev_sl',0,'warn'); thump(1); }
 /* one move: pull back anywhere and let go to launch, then tap to grab a rail in range. More pull means more speed and range, more oxygen, and a shorter time to grab. */
 const DEAD=20, pullMax=()=>clamp(Math.min(W,H)*.46,130,200);
 const chargeOf=e=>{ if(!e.pl) return null; const d=Math.hypot(e.pl.x-e.pl.x0,e.pl.y-e.pl.y0); return d<DEAD?null:clamp((d-DEAD)/(pullMax()-DEAD),0,1); };
@@ -3064,7 +3063,7 @@ function evaAt(e,s,out,l,o){ const L=EVAR.length-1, x=clamp(e.i+e.dir*s,0,L), a=
 const airOpen=(e,j)=>{ const f=e.air; return f.out<=1.75&&Math.abs(e.i+e.dir*f.s-j)<=f.win&&(j!==e.i||f.back); };
 function airRail(e){ const f=e.air, c=e.i+e.dir*f.s, L=EVAR.length-1, a=clamp(Math.round(c),0,L); if(airOpen(e,a)) return a; const b=clamp(a+e.dir,0,L); return airOpen(e,b)?b:null; }
 function evaAirTap(id,x,y){
-  const e=eva, f=e.air; if(f.out>1.75){ if(e.clip==null) f.th={id,x,y}; return; } if(f.no>0||f.pt) return; const j=airRail(e); if(j!=null){ evaCatch(j,{id,x,y}); return; } f.pt={id,x,y,t:e.E.buf};
+  const e=eva, f=e.air; if(f.out>1.75){ f.th={id,x,y}; return; } if(f.no>0||f.pt) return; const j=airRail(e); if(j!=null){ evaCatch(j,{id,x,y}); return; } f.pt={id,x,y,t:e.E.buf};
 }
 function evaCatch(j,h){
   const e=eva, f=e.air, sk=(j-e.i)*e.dir; e.air=null; e.a=clamp(f.s-sk,-.5,.5); e.v=clamp(f.v*.35,-.6,.8); e.nc=(e.nc||0)+1; e.idle=0; if(e.coach>0){ e.coach--; career.evat=(career.evat||0)+1; } e.l=clamp(f.l,-.3,.3); e.lv=0; e.lead=1-e.lead; e.hs=.075; thump(sk>1?1:.5); clank(1); buzz(sk>1?[30,20,40]:25);
@@ -3082,23 +3081,37 @@ function evaHold(n,h){
   const e=eva; if(e.clip!=null&&Math.abs(n-e.clip)>ANCH){ e.clip=null; evaMsg('Your tether ran out and let go. Clip in at a blue ring.',4); say('Your tether is off. Be careful.','ev_off',0,'warn'); tone(300,.2,'square',.08); }
   e.hand[e.lead]=n; if(e.i===n) e.hand[1-e.lead]=n; e.i=n; e.n++; e.pl=h?{id:h.id,x0:h.x,y0:h.y,x:h.x,y:h.y}:null;
   if(e.i===0&&e.dir<0){ evaEnd(true); return; }
-  if(evaAnchor(e.i)&&e.clip!==e.i){ if(e.dk==='easy'){ e.clipT=.45; tone(1250,.05,'square',.06); } else if(!e.clipHint){ e.clipHint=1; evaMsg('A blue ring. Clip in, and a missed grab only costs you some oxygen.',6); } } else if(e.i===EVAR.length-1&&e.dir>0){ evaSite(); return; } evaUi();
+  if(evaAnchor(e.i)&&e.clip!==e.i){ if(e.dk==='easy'){ e.clipT=.45; tone(1250,.05,'square',.06); } else if(!e.clipHint){ e.clipHint=1; evaMsg('A blue ring. Clip in, and a missed grab will not carry you away.',6); } } else if(e.i===EVAR.length-1&&e.dir>0){ evaSite(); return; } evaUi();
 }
 function stepAir(e,dt){
-  const f=e.air, L=EVAR.length-1, end=e.dir>0?L-e.i:e.i, beg=e.dir>0?-e.i:e.i-L; if(e.coach>0&&airRail(e)!=null) dt*=.4; f.t+=dt; if(f.no>0) f.no-=dt;
+  const f=e.air, L=EVAR.length-1, end=e.dir>0?L-e.i:e.i, beg=e.dir>0?-e.i:e.i-L; if(e.coach>0&&airRail(e)!=null) dt*=.4; if(f.slow>0){ f.slow-=dt; dt*=.3; } f.t+=dt; if(f.no>0) f.no-=dt;
   if(f.th&&f.out>.3){ const b=proj(e.b.x,e.b.y,e.b.z), r=EVAR[clamp(Math.round(e.i+e.dir*f.s),0,L)], n=EV.h.copy(e.b).addScaledVector(r.d,e.dir*2), q=proj(n.x,n.y,n.z), m=Math.hypot(q.x-b.x,q.y-b.y)||1, k=clamp(((q.x-b.x)*(f.th.x-b.x)+(q.y-b.y)*(f.th.y-b.y))/(m*90),-1,1);
-    e.o2-=6*e.E.use*dt; f.ov-=2.3*dt; f.v+=(k*.7-f.v)*(1-Math.exp(-dt*1.6)); f.lv+=(-f.l*.8-f.lv)*(1-Math.exp(-dt*2)); f.back=1; if((f.pf=(f.pf||0)-dt)<=0){ f.pf=.09; gasPuff(e.b,r.o.x,r.o.y,r.o.z,3); if(AC&&cfg.sound==='on'&&noiseBuf){ try{ mNoise(AC.currentTime,.12,'bandpass',1300,.8,.07); }catch(z){} } } }
+    e.o2-=6*e.E.use*dt; f.ov-=2.3*dt; f.v+=(k*.7-f.v)*(1-Math.exp(-dt*1.6)); f.lv+=(-f.l*.8-f.lv)*(1-Math.exp(-dt*2)); f.back=1; if(f.sp) f.sp*=Math.exp(-dt*1.1); if((f.pf=(f.pf||0)-dt)<=0){ f.pf=.09; gasPuff(e.b,r.o.x,r.o.y,r.o.z,3); if(AC&&cfg.sound==='on'&&noiseBuf){ try{ mNoise(AC.currentTime,.12,'bandpass',1300,.8,.07); }catch(z){} } } }
+  if(f.back&&f.out<=1.75&&!f.th){ const c=e.i+e.dir*f.s, j=clamp(Math.round(c),0,L); f.win=e.E.win; f.v+=((j-c)*e.dir*1.6-f.v)*(1-Math.exp(-dt*2.2)); }
   f.s+=f.v*dt; f.out+=f.ov*dt; f.l=clamp(f.l+f.lv*dt,-.5,.5);
   if(f.out<.05&&f.ov<0){ const h=-f.ov; f.out=.05; f.th=null; if(h>2.4){ f.ov=h*.5; f.win=e.E.win*.7; thump(1.2); clank(1); buzz([60,30,60]); evaMsg('Too fast. You bounced off. Use short thrusts.',3); } else { f.ov=.3; f.v*=.5; f.win=e.E.win; thump(.4); } }
   if(f.s>end+.12&&f.out<=1.75){ evaCatch(e.i+e.dir*end,f.pt); return; } if(f.s>end+1){ f.s=end+1; f.v=-Math.abs(f.v)*.2; } if(f.s<beg-.5){ f.s=beg-.5; f.v=Math.abs(f.v)*.2; }
   if(f.pt){ f.pt.t-=dt; const j=airRail(e); if(j!=null){ evaCatch(j,f.pt); return; } if(f.pt.t<=0){ f.pt=null; f.no=.3; tone(170,.08,'square',.06); evaMsg('Missed. Tap when the ring turns green.',1.6); } }
-  if(e.clip!=null&&f.out>2.5){ e.slips++; e.combo=0; e.comboT=0; evaReel('Missed. Your tether reeled you back.',10); evaUi(); return; }
-  if(f.out>1.75&&!f.warn){ f.warn=1; if(e.clip==null){ e.slips++; e.combo=0; e.comboT=0; say('You are drifting. Use your jetpack.','ev_dr',0,'crit'); buzz(80); } } else if(f.out<1.4) f.warn=0;
+  if(f.sp) f.ang=(f.ang||0)+f.sp*dt;
+  if(f.out>1.75&&!f.warn){ f.warn=1; e.slips++; e.combo=0; e.comboT=0; buzz(80); if(e.clip==null) say('You are drifting. Use your jetpack.','ev_dr',0,'crit'); } else if(f.out<1.4) f.warn=0;
+  // end of the tether: it holds you with a jerk, or snaps after a full-power launch
+  if(e.clip!=null&&f.out>1.75){
+    const pos=e.i+e.dir*f.s, off=pos-e.clip; if(Math.abs(off)>ANCH+.75){ f.v=-Math.sign(off)*e.dir*Math.abs(f.v)*.3; f.s=e.dir*(e.clip+Math.sign(off)*(ANCH+.74)-e.i); }
+    if(f.out>TLEN-1.6*(f.jk?0:1)&&f.ov>0){
+      if(!f.jk&&f.p>e.E.snap) evaSnap();
+      else { const h=f.ov; f.ov=f.jk?-.12:.3; f.v*=f.jk?.6:-.25; if(!f.jk){ f.jk=1; f.sp=1.5; thump(1.3); clank(1); buzz([70,40,90]); say('Hold on. Your tether caught you.','ev_sl',0,'warn'); } else if(h>.25) thump(.3); } }
+  }
   if(f.out>12) evaLost();
+}
+/* the tether parts: a slow, silent moment, then a hard spin away from the station */
+function evaSnap(){
+  const e=eva, f=e.air, R=EVAR[clamp(Math.round(e.i+e.dir*f.s),0,EVAR.length-1)]; e.sn={i:e.clip,t:0,p:e.b.clone()}; e.clip=null; e.snapped=1; f.ov=3.9; f.v*=.5; f.lv=.05; f.sp=4.6; f.slow=.5; f.warn=1; f.th=null; e.msgT=0;
+  thump(2.2); buzz([120,50,160]); tone(1500,.05,'square',.12); tone(70,.7,'sawtooth',.13); setTimeout(()=>tone(48,1,'sine',.25),60); if(AC&&cfg.sound==='on'&&noiseBuf){ try{ mNoise(AC.currentTime,.09,'highpass',2600,1,.35); mNoise(AC.currentTime+.05,.8,'lowpass',180,1,.35); }catch(x){} }
+  if(GL.evaO) for(let i=0;i<26;i++) emit(e.b.x+R.o.x,e.b.y+R.o.y,e.b.z+R.o.z,(Math.random()-.5)*7+R.o.x*2,(Math.random()-.5)*7,(Math.random()-.5)*7+R.o.z*2,1+Math.random()*1.3,1,.95,.85); say('Your tether snapped. Use your jetpack now.','ev_snap',0,'crit'); evaUi();
 }
 /* no tether, no way back: tumble off into the dark */
 function evaLost(){
-  const e=eva, R=EVAR[clamp(Math.round(e.i+e.dir*(e.air?e.air.s:0)),0,EVAR.length-1)]; evaEnd(false,'You had no tether and drifted off into space.'); run.endT=10; e.msgT=0;
+  const e=eva, R=EVAR[clamp(Math.round(e.i+e.dir*(e.air?e.air.s:0)),0,EVAR.length-1)]; evaEnd(false,e.snapped?'Your tether snapped and you drifted off into space.':'You had no tether and drifted off into space.'); run.endT=10; e.msgT=0;
   e.fa={t:0,p:e.b.clone(),b0:R.p.clone().addScaledVector(R.o,3),v:R.o.clone().multiplyScalar(2.6).add(new THREE.Vector3(0,.75,0)).addScaledVector(R.d,.5*e.dir),o:R.o.clone(),x:R.d.clone(),q:null,hb:0,br:0}; e.air=null; say('We have lost contact.','ev_lost',0,'crit');
 }
 function stepLost(e,dt){
@@ -3123,10 +3136,10 @@ function boltFx(e){ const q=boltPos(e.bolt,e.ph==='loose'?e.bat.o:SITE.b); if(GL
 const boltPos=(i,c)=>new THREE.Vector3(c.x+(i===0||i===3?1.15:-1.15),c.y+(i<2?.95:-.95),c.z+.62);
 const EV={a:null};
 function stepEva(dt){
-  const e=eva, V3=THREE.Vector3; if(e&&e.fa){ stepLost(e,dt); return; } if(!e||e.st!=='fly') return; if(e.hs>0){ e.hs-=dt; return; } e.t+=dt; if(e.pop&&(e.pop.t-=dt)<=0) e.pop=null; if(e.comboT>0&&!e.clipT&&!e.air){ e.comboT-=dt; if(e.comboT<=0) e.combo=0; }  const day=Math.sin(e.sun)>0; e.sun=(e.sun+dt*(day?.027:.045))%TAU; e.o2-=dt; if(e.msgT>0) e.msgT-=dt; if(e.fl>0) e.fl-=dt; if(!day&&!e.dark){ e.dark=1; evaMsg('Orbital night. Helmet lights on.',4); }
+  const e=eva, V3=THREE.Vector3; if(e&&e.fa){ stepLost(e,dt); return; } if(!e||e.st!=='fly') return; if(e.hs>0){ e.hs-=dt; return; } e.t+=dt; if(e.pop&&(e.pop.t-=dt)<=0) e.pop=null; if(e.comboT>0&&!e.clipT&&!e.air){ e.comboT-=dt; if(e.comboT<=0) e.combo=0; }  const day=Math.sin(e.sun)>0; e.sun=(e.sun+dt*(day?.027:.045))%TAU; e.o2-=dt; if(e.msgT>0) e.msgT-=dt; if(e.fl>0) e.fl-=dt; if(e.sn){ e.sn.t+=dt*(e.air&&e.air.slow>0?.3:1); if(!e.air) e.sn=null; } if(!day&&!e.dark){ e.dark=1; evaMsg('Orbital night. Helmet lights on.',4); }
   if(e.o2<e.E.o2*.25&&!e.lowS){ e.lowS=1; say('Oxygen is low. Head back now.','ev_low',0,'warn'); buzz(80); } if(e.o2<=0){ e.o2=0; if(e.air&&e.clip==null&&e.air.out>1.75){ evaLost(); return; } evaEnd(false,'Your oxygen ran low, so mission control ended the spacewalk early.'); return; }
   e.br-=dt; if(e.br<=0){ const f=e.o2/e.E.o2; e.br=f<.25?1.7:2.6; if(AC&&cfg.sound==='on'&&noiseBuf){ try{ mNoise(AC.currentTime,.7,'bandpass',620,1.2,.035); mNoise(AC.currentTime+e.br*.5,.8,'bandpass',380,1.2,.028); }catch(x){} } }
-  if(e.clipT>0){ e.clipT-=dt; if(e.clipT<=0){ e.clipT=0; e.clip=e.i; if(e.combo) e.comboT=e.E.hold; clank(.4); evaMsg('Tether clipped. You are safe if you miss.',1.6); evaUi(); if(e.i===EVAR.length-1&&e.dir>0) evaSite(); } }
+  if(e.clipT>0){ e.clipT-=dt; if(e.clipT<=0){ e.clipT=0; e.clip=e.i; if(e.combo) e.comboT=e.E.hold; clank(.4); evaMsg('Tether clipped. It holds, unless you miss at full power.',1.6); evaUi(); if(e.i===EVAR.length-1&&e.dir>0) evaSite(); } }
   if(e.sw!=null){ e.sw+=dt/2.3; if(e.sw>=1){ e.sw=null; e.o2-=e.swO||4; clank(.6); evaUi(); } return; }
   if(e.air){ stepAir(e,dt); return; }
   if(e.ph==='climb'){ stepClimb(e,dt); return; }
@@ -3194,11 +3207,11 @@ function updateEva(){
   if(site){ const bx=e.ph==='pull'||e.ph==='line'||e.ph==='slide'?clamp(((e.ph==='pull'?e.bat.o.x:e.bat.n.x)-SITE.b.x)*.72,-4,2):0; tgt.set(SITE.b.x+2.35+bx,SITE.b.y-.35,SITE.b.z+3.0); out.set(.72,.05,.7).normalize(); up.set(.12,1,0); }
   else { tgt.copy(evaHome(R)); tgt.lerp(evaHome(nx).clone(),f); tgt.addScaledVector(R.x,e.l*2.75); out.copy(R.o).lerp(nx.o,f).normalize(); up.copy(R.d).multiplyScalar(e.dir*.42); up.y+=.95; }
   tgt.x+=Math.sin(tl*.8)*.05; tgt.y+=Math.sin(tl*1.1+1)*.06; let sw=0;
-  const A=e.air; if(A){ evaAt(e,A.s,A.out,A.l,tgt); const r=EVAR[clamp(Math.round(e.i+e.dir*A.s),0,EVAR.length-1)]; out.copy(r.o); O.adr=(O.adr||0)+((A.out>1.75&&e.clip==null?1:0)-(O.adr||0))*ease(1.5); up.copy(r.d).multiplyScalar(e.dir*.9); up.y+=.7; }
+  const A=e.air; if(A){ evaAt(e,A.s,A.out,A.l,tgt); const r=EVAR[clamp(Math.round(e.i+e.dir*A.s),0,EVAR.length-1)]; out.copy(r.o); O.adr=(O.adr||0)+((A.out>1.75?1:0)-(O.adr||0))*ease(1.5); up.copy(r.d).multiplyScalar(e.dir*.9); up.y+=.7; }
   if(e.sw!=null){ sw=Math.sin(Math.PI*clamp(e.sw,0,1)); const k=1-Math.pow(1-clamp(e.sw,0,1),2); if(e.swF) tgt.lerpVectors(e.swF,tgt.clone(),k); tgt.addScaledVector(R.o,sw*3.2).addScaledVector(R.x,Math.sin(e.sw*5)*1.3*sw); }
   if(A) e.b.lerp(tgt,O.init?ease(22):1); else e.b.lerp(tgt,O.init?ease(e.sw!=null?9:site?6.5:15):1);
   // orientation
-  const z=EV.z.copy(out); up.addScaledVector(z,-up.dot(z)).normalize(); const xx=EV.x.crossVectors(up,z).normalize(); O.m.makeBasis(xx,up,z); O.q.setFromRotationMatrix(O.m); if(sw||(A&&A.out>1.75)){ const a=sw?sw*.5:Math.sin(A.t*1.6)*.6; O.q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),a)); } S.g.quaternion.slerp(O.q,O.init?ease(5):1);
+  const z=EV.z.copy(out); up.addScaledVector(z,-up.dot(z)).normalize(); const xx=EV.x.crossVectors(up,z).normalize(); O.m.makeBasis(xx,up,z); O.q.setFromRotationMatrix(O.m); if(sw||(A&&A.out>1.75)){ const a=sw?sw*.5:A.ang!=null?A.ang:Math.sin(A.t*1.6)*.6; O.q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(A&&A.ang!=null?.45:0,A&&A.ang!=null?.25:0,1).normalize(),a)); } S.g.quaternion.slerp(O.q,O.init?ease(A&&A.sp>.4?16:5):1);
   S.g.position.copy(e.b).sub(EV.l.set(0,1.32*SK,0).applyQuaternion(S.g.quaternion)); S.g.updateMatrixWorld(true);
   // legs trail and sway
   { const v=site?0:A?1.1:clamp(e.v*.7,-1,1), B=S.by, l=ease(4), s=Math.sin(tl*.9), k=site?.32:.18; const set=(n,x,zr)=>{ B[n].rotation.x+=(x-B[n].rotation.x)*l; B[n].rotation.z+=((zr||0)-B[n].rotation.z)*l; }; set('thL',k*.5+s*.06-v*.35+sw*.5,.05-(site?0:e.l*.8)); set('thR',k+Math.sin(tl*.9+1.3)*.07-v*.3+sw*.3,-.05-(site?0:e.l*.8)); set('shL',-.28+s*.05-v*.1-sw*.4); set('shR',-.42+Math.sin(tl*1.1)*.06-sw*.5); S.g.updateMatrixWorld(true); }
@@ -3215,7 +3228,7 @@ function updateEva(){
   O.bo.position.copy(e.bat.o); O.bn.position.copy(e.bat.n); O.gh.visible=e.ph==='line'; if(O.gh.visible){ O.gh.material.color.setHex(e.err<e.E.tol?0x5dff8a:0xffd23d); O.gh.material.opacity=.55+.4*Math.sin(tl*6); }
   { const A=e.ph==='loose'?O.bo:O.bn; A.bolts.forEach((b,i)=>{ const done=e.ph==='loose'?(i<e.bolt?1:i===e.bolt?e.rot/e.E.turn*.8:0):e.ph==='tight'?(i<e.bolt?0:i===e.bolt?1-Math.min(1,e.rot/e.E.turn):1):(A===O.bn&&(e.ph==='pack'||e.dir<0)?0:1); const z=.66+.24*done; b.position.z+=(z-b.position.z)*ease(9); if((e.ph==='loose'||e.ph==='tight')&&i===e.bolt) b.rotation.y=(e.ph==='loose'?1:-1)*e.rot*TAU; }); }
   // tether
-  { const a=e.clip!=null?O.anch[e.clip]:null, w=EV.l.set(.16,1.02,-.16); S.g.localToWorld(w); O.te.visible=true; const n=O.TN, o=O.o, p0=a||w.clone().addScaledVector(out,2.4).add(EV.h.set(Math.sin(tl)*.5,-1.6,0)), len=p0.distanceTo(w), far=(ANCH+.75)*2.75, tn=a?(sw?1:clamp((Math.max(len/far,A?A.out/2.5:0)-.72)/.28,0,1)):0, sag=Math.max(0,(19-len)*.09+.15)*(1-tn); O.te.material.color.setRGB(.94+.06*tn,.95-.5*tn,.96-.85*tn); O.te.material.emissive.setRGB(.45*tn,.13*tn,0); let q=p0.clone(); for(let i=1;i<=n;i++){ const t=i/n, p=p0.clone().lerp(w,t); const h=Math.sin(Math.PI*t)*sag*(a?1:.4); p.addScaledVector(out,h*.55); p.y-=h*.5; p.x+=Math.sin(t*9+tl*.7)*.08*(1-tn); if(tn>.15) p.y+=Math.sin(Math.PI*t)*Math.sin(tl*70)*.09*tn; o.position.copy(p).add(q).multiplyScalar(.5); o.quaternion.setFromUnitVectors(EV.h.set(0,1,0),EV.x.copy(p).sub(q).normalize()); o.scale.set(1,p.distanceTo(q),1); o.updateMatrix(); O.te.setMatrixAt(i-1,o.matrix); q=p; } O.te.instanceMatrix.needsUpdate=true; }
+  { const a0=e.clip!=null?O.anch[e.clip]:null, Z=e.sn&&!a0?e.sn:null, a=a0, w=EV.l.set(.16,1.02,-.16); S.g.localToWorld(w); O.te.visible=true; const n=O.TN, o=O.o, p0=a||(Z?w.clone().add(EV.h.copy(O.anch[Z.i]).sub(w).setLength(6.5)):w.clone().addScaledVector(out,2.4).add(EV.h.set(Math.sin(tl)*.5,-1.6,0))), len=p0.distanceTo(w), far=(ANCH+.75)*2.75, tn=a?(sw?1:clamp((Math.max(len/far,A&&A.out>1.75?(A.jk?.9:.72)+.25*A.out/TLEN:0)-.72)/.28,0,1)):0, sag=Math.max(0,(26-len)*.07+.15)*(1-tn); O.te.material.color.setRGB(.94+.06*tn,.95-.5*tn,.96-.85*tn); O.te.material.emissive.setRGB(.45*tn,.13*tn,0); let q=p0.clone(); for(let i=1;i<=n;i++){ const t=i/n, p=p0.clone().lerp(w,t); const h=Math.sin(Math.PI*t)*sag*(a?1:.4); if(Z){ const m=(1-t)*(.5+Math.min(.7,Z.t)); p.y+=Math.sin(t*10+Z.t*5)*m; p.addScaledVector(R.d,Math.cos(t*8+Z.t*4)*m); } p.addScaledVector(out,h*.55); p.y-=h*.5; p.x+=Math.sin(t*9+tl*.7)*.08*(1-tn); if(tn>.15) p.y+=Math.sin(Math.PI*t)*Math.sin(tl*70)*.09*tn; o.position.copy(p).add(q).multiplyScalar(.5); o.quaternion.setFromUnitVectors(EV.h.set(0,1,0),EV.x.copy(p).sub(q).normalize()); o.scale.set(1,p.distanceTo(q),1); o.updateMatrix(); O.te.setMatrixAt(i-1,o.matrix); q=p; } O.te.instanceMatrix.needsUpdate=true; }
   // next rail marker
   { const j=A&&e.st==='fly'?airRail(e):null; O.mk.visible=O.mg.visible=j!=null; if(j!=null){ const r=EVAR[j]; O.mk.position.copy(r.p); O.mk.quaternion.setFromUnitVectors(EV.h.set(0,1,0),r.x); O.mg.position.copy(r.p).addScaledVector(r.o,.3); O.mk.material.opacity=.95; O.mg.material.opacity=.35+.2*Math.sin(tl*9); } }
   // camera: over the shoulder on the climb, off to the side at the worksite
@@ -3223,7 +3236,7 @@ function updateEva(){
   const X=e.fa; if(X){ // the camera rides along as he tumbles, then cuts to a still view from the station
     if(!X.q) X.q=S.g.quaternion.clone(); X.q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(dt*1.5,dt*.55,dt*.85))); S.g.quaternion.copy(X.q); e.b.copy(X.p); S.g.position.copy(e.b).sub(EV.l.set(0,1.32*SK,0).applyQuaternion(S.g.quaternion)); S.g.updateMatrixWorld(true); O.te.visible=O.mk.visible=O.mg.visible=false;
     const sw2=X.t>4.2; if(!sw2){ const a=X.t*.22; cp.copy(X.p).addScaledVector(X.o,8.5+X.t*.8).addScaledVector(X.x,Math.sin(a)*7).add(EV.h.set(0,2.4-X.t*.5,0)); lk.copy(X.p); } else { cp.copy(X.b0); lk.copy(X.p); } if(sw2!==X.c){ X.c=sw2; O.cam.copy(cp); O.look.copy(lk); } else { O.cam.lerp(cp,ease(8)); O.look.copy(lk); } }
-  const ce=O.init?ease(site?2.4:A?5:e.sw!=null?7:3):1; if(!X){ O.cam.lerp(cp,ce); O.look.lerp(lk,O.init?ease(4):1); } c.position.copy(O.cam); if(O.sh>.01){ O.sh*=Math.exp(-dt*11); c.position.y+=Math.sin(tl*95)*.22*O.sh; c.position.x+=Math.cos(tl*83)*.14*O.sh; } c.up.set(0,1,0); c.lookAt(O.look); c.updateMatrixWorld(true); updateSky(); O.init=1;
+  const ce=O.init?ease(site?2.4:A?5:e.sw!=null?7:3):1; if(!X){ O.cam.lerp(cp,ce); O.look.lerp(lk,O.init?ease(4):1); } c.position.copy(O.cam); if(O.sh>.01){ O.sh*=Math.exp(-dt*11); c.position.y+=Math.sin(tl*95)*.22*O.sh; c.position.x+=Math.cos(tl*83)*.14*O.sh; } { const g=A&&e.snapped&&e.air&&A.sp>.3?Math.sin(A.t*.9)*.5*Math.min(1,A.sp/3):0; O.roll=(O.roll||0)+(g-(O.roll||0))*ease(2.5); c.up.set(0,1,0); if(Math.abs(O.roll)>.002) c.up.applyAxisAngle(EV.h.copy(O.look).sub(O.cam).normalize(),O.roll); } c.lookAt(O.look); c.updateMatrixWorld(true); updateSky(); O.init=1;
   // Earth stays under the horizon of the view as you round the corner
   { const y=Math.atan2(c.position.x-O.look.x,c.position.z-O.look.z); if(O.yaw==null) O.yaw=y; O.yaw+=wrapAng(y-O.yaw)*ease(1.2); const s=Math.sin(O.yaw), k=Math.cos(O.yaw); O.E.eg.position.set(c.position.x-s*1250,c.position.y-1165,c.position.z-k*1250); O.E.es.rotation.x=tl*.004; O.E.eu.t.value=tl*.00015; O.stars.position.copy(c.position); }
   const th=e.sun, sn=Math.sin(th), day=clamp((sn+.12)/.2,0,1), low=1-clamp(sn/.4,0,1), Q=O.E.eu.sun.value.set(-.5*Math.cos(th)-.25,sn,.62).normalize(); O.sl.position.copy(e.b).addScaledVector(Q,55); O.sl.target.position.copy(e.b); O.sl.intensity=1.12*day; O.sl.color.setRGB(1,.965-.3*low,.915-.55*low); O.sun.position.copy(c.position).addScaledVector(Q,2700); O.sun.children[0].material.opacity=.6*day; O.sun.children[1].material.opacity=day;
@@ -3250,14 +3263,14 @@ function drawEvaHUD(){
       for(let k=1;k<=9;k++){ const u=k/9; evaAt(e,e.a+(sp-e.a)*u,1.75*u-1.55,e.l,o); const s=proj(o.x,o.y,o.z); ctx.globalAlpha=1-u*.5; ctx.beginPath(); ctx.arc(s.x,s.y,5.5-u*2,0,TAU); ctx.fill(); } ctx.globalAlpha=1;
       for(let j=1;j<=sp+.1;j++){ const k=e.i+e.dir*j; if(k<0||k>=EVAR.length) break; const r=EVAR[k].p, s=proj(r.x,r.y,r.z); ctx.strokeStyle=col; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(s.x,s.y,22,0,TAU); ctx.stroke(); }
       ctx.strokeStyle=col; ctx.lineWidth=5+ch*5; ctx.lineCap='round'; ctx.globalAlpha=.85; ctx.beginPath(); ctx.moveTo(p.x0,p.y0); ctx.lineTo(px,py); ctx.stroke(); ctx.lineWidth=3; ctx.beginPath(); ctx.arc(p.x0,p.y0,12,0,TAU); ctx.stroke(); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(px,py,17,0,TAU); ctx.fill(); ctx.globalAlpha=1;
-      txt((ch<.4?'Short hop':ch<.75?'Launch':'Big launch')+'  -'+Math.max(1,Math.round(airCost(e,ch)/e.E.o2*100))+'% O₂',W/2,H*(H>W?.69:.88),22,col,'center'); if((e.nl||0)<3) txt('Let go to launch',W/2,H*(H>W?.69:.88)+(H>W?28:-28),18,'#fbe9d0','center');
+      txt((ch<.4?'Short hop':ch<.75?'Launch':'Big launch')+'  -'+Math.max(1,Math.round(airCost(e,ch)/e.E.o2*100))+'% O₂',W/2,H*(H>W?.69:.88),22,col,'center'); if(e.clip!=null&&ch>e.E.snap) txt('Miss and your tether will snap',W/2,H*(H>W?.69:.88)+(H>W?28:-28),18,'#ff4f6d','center'); else if((e.nl||0)<3) txt('Let go to launch',W/2,H*(H>W?.69:.88)+(H>W?28:-28),18,'#fbe9d0','center');
     } else if(!e.clipT&&((e.nl||0)<3||e.idle>4)){
       // coach: a finger that pulls back and lets go
       const u=clock*.55%1, k=u<.6?u/.6:1, x0=W/2-Math.cos(g)*45, y0=H*(H>W?.6:.7)-Math.sin(g)*30, x=x0+Math.cos(g)*95*k, y=y0+Math.sin(g)*95*k, al=u>.75?1-(u-.75)*4:Math.min(1,u*6); ctx.globalAlpha=Math.max(0,al); ctx.strokeStyle='#5dff8a'; ctx.lineWidth=6; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x,y); ctx.stroke(); ctx.fillStyle='rgba(251,233,208,.95)'; ctx.beginPath(); ctx.arc(x,y,u>.6?22:17,0,TAU); ctx.fill(); ctx.globalAlpha=1; if(!(e.msgT>0)) txt('Pull back, then let go',W/2,H*(H>W?.75:.86),22,'#fbe9d0','center');
     } }
   if(e.air&&e.st==='fly'){ const f=e.air, c=e.i+e.dir*f.s, ring=(r,col,w,z)=>{ const s=proj(r.x,r.y,r.z); ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath(); ctx.arc(s.x,s.y,z,0,TAU); ctx.stroke(); };
     if(f.out<=1.75){ const j=airRail(e); if(j!=null){ ring(EVAR[j].p,'#5dff8a',7,32+Math.sin(clock*16)*4); if((e.nc||0)<3) txt('TAP TO GRAB',W/2,H*(H>W?.69:.86),32,'#5dff8a','center'); } else { let k=e.dir>0?Math.ceil(c):Math.floor(c); if(k===e.i) k+=e.dir; if(k>=0&&k<EVAR.length) ring(EVAR[k].p,'rgba(251,233,208,.65)',3,30+42*clamp(Math.abs(k-c)-f.win,0,1)); } }
-    else if(e.clip==null){ const r=EVAR[clamp(Math.round(c),0,EVAR.length-1)].p, s=proj(r.x,r.y,r.z), b=proj(e.b.x,e.b.y,e.b.z); ctx.setLineDash([8,8]); ring(r,'#8fe9ff',4,34); ctx.beginPath(); ctx.moveTo(b.x,b.y); ctx.lineTo(s.x,s.y); ctx.stroke(); ctx.setLineDash([]); const hot=f.ov<-2.2; txt(hot?'TOO FAST, LET GO':f.th?'Thrusting uses oxygen':'HOLD TO THRUST BACK',W/2,H*(H>W?.69:.86),26,hot?'#ff8a3c':'#8fe9ff','center'); txt('Drifting '+U.len(Math.round(f.out*.3617*10)/10)+' away',W/2,H*(H>W?.69:.86)+(H>W?28:-28),17,'#fbe9d0','center'); } }
+    else { const r=EVAR[clamp(Math.round(c),0,EVAR.length-1)].p, s=proj(r.x,r.y,r.z), b=proj(e.b.x,e.b.y,e.b.z); ctx.setLineDash([8,8]); ring(r,'#8fe9ff',4,34); ctx.beginPath(); ctx.moveTo(b.x,b.y); ctx.lineTo(s.x,s.y); ctx.stroke(); ctx.setLineDash([]); const hot=f.ov<-2.2; txt(hot?'TOO FAST, LET GO':f.sp>2&&e.snapped&&!f.th?'TETHER SNAPPED':f.th?'Thrusting uses oxygen':'HOLD TO THRUST BACK',W/2,H*(H>W?.69:.86),26,hot?'#ff8a3c':'#8fe9ff','center'); txt(e.snapped&&f.sp>2&&!f.th?'Hold to thrust back, now':e.clip!=null&&f.jk?'Tether is holding. Fly back.':'Drifting '+U.len(Math.round(f.out*.3617*10)/10)+' away',W/2,H*(H>W?.69:.86)+(H>W?28:-28),17,'#fbe9d0','center'); } }
   if((e.ph==='loose'||e.ph==='tight')&&e.k>.99){
     const q=boltPos(Math.min(3,e.bolt),SITE.b), s=proj(q.x,q.y,q.z), lo=e.ph==='loose', E=e.E, full=lo?E.turn:E.turn*1.3, r=H>W?62:54, sg=lo?-1:1, A=t=>-Math.PI/2+sg*TAU*.9*t/full, arc=(a,b,c,w)=>{ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.arc(s.x,s.y,r,A(a),A(b),lo); ctx.stroke(); }, hot=e.rv>E.spin*.72;
     ctx.lineCap='butt'; arc(0,full,'rgba(10,14,26,.6)',15); if(!lo) arc(E.turn-E.zone,E.turn+E.zone,'rgba(93,255,138,.55)',15); if(e.rot>.01) arc(0,Math.min(full,e.rot),e.fl>0&&!e.good?'#ff4f6d':hot?'#ff9a3c':'#ffd23d',8);
