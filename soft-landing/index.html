@@ -2028,7 +2028,7 @@ function drawFlight(r){
 function drawHUD(r,lsx,lsy){
   if(G.mode==='results') return;
   const L=r.L, w=r.world, lim=r.lim;
-  if((r.state==='landed'||r.state==='done')&&G.mode!=='board'){ if(r.mode==='ascent'){ const st=resc&&resc.asc?resc.asc.stars:0; txt('Orbit achieved',W/2,H*.2,44,'#5dff8a','center'); txt('★'.repeat(st)+'☆'.repeat(3-st),W/2,H*.2+40,34,'#ffd23d','center'); } else txt(r.caught?'Caught':r.mode==='liftoff'?'Ore secured':(r.world.kind==='mine'?'On the ore patch':'Touchdown'),W/2,H*.2,44,'#5dff8a','center'); }
+  if((r.state==='landed'||r.state==='done')&&G.mode!=='board'){ if(r.mode==='ascent'){ const st=resc&&resc.asc?resc.asc.stars:0; txt('Orbit achieved',W/2,H*.2,44,'#5dff8a','center'); txt('★'.repeat(st)+'☆'.repeat(3-st),W/2,H*.2+40,34,'#ffd23d','center'); } else txt(r.caught?(GL.catch&&!GL.catch.hit?'Arms closing':'Caught'):r.mode==='liftoff'?'Ore secured':(r.world.kind==='mine'?'On the ore patch':'Touchdown'),W/2,H*.2,44,'#5dff8a','center'); }
   if(r.state==='crashed'&&r.result){ txt(r.mode==='liftoff'||r.result.reason&&r.result.reason.indexOf('rig')>=0?'Mission lost':'Crashed',W/2,H*.2,44,'#ff4f6d','center'); txtWrap(r.result.reason,W/2,H*.2+30,19,'#fbe9d0',W-SA.l-SA.r-40,'center',.95,500); }
   if(r.mode==='ascent'&&r.state==='fly'){ drawAscentHUD(r,lsx,lsy); return; }
   if(cfg.hud==='off'||r.state!=='fly') return;
@@ -2469,10 +2469,10 @@ function stepCatch(r,dt){
   if(Math.abs(dxw(L.x,p.x+p.tw*24,r.T.W))<7.5&&L.y-6<p.y+86){ doCrash(r,'Hit the tower'); return true; }
   if(Math.abs(dx)>p.tol||py<0||foot>0) return false;
   if(-L.vy>lim.vy||Math.abs(L.vx)>lim.vx||Math.abs(L.th)>lim.an){ if(!r.missT||r.t-r.missT>2){ r.missT=r.t; r.missMsg=-L.vy>lim.vy?'Too fast to catch':(Math.abs(L.vx)>lim.vx?'Sliding too much to catch':'Too tilted to catch'); say('Missed the catch. Climb and try again.','cmiss',4,'crit'); buzz(60); } return false; }
-  const vyd=Math.max(0,-L.vy); r.vyIn=vyd; r.caught=p; r.cX=dx; L.vx=0; L.vy=0; L.om=0; L.thr=0; L.dthr=0; L.y=p.cy+6; r.state='landed'; r.padHit=p; p.hit=1;
+  const vyd=Math.max(0,-L.vy); r.vyIn=vyd; r.caught=p; r.cX=dx; L.vx=0; L.vy=0; L.om=0; L.thr=0; L.dthr=0; L.y=p.cy+6; r.state='landed'; r.padHit=p; if(G.mode==='fly') setControls(false);
   tone(196,.25,'square',.06); setTimeout(()=>tone(660,.15,'triangle',.1),260); setTimeout(()=>tone(880,.3,'triangle',.1),400); buzz([40,60,80]); say('The tower has you. Great catch.','caught',0,'crit');
   const soft=1-clamp(vyd/lim.vy,0,1), pay=r.world.pay*p.m*(.7+.3*soft)*(.9+.2*r.fuel/r.fuelMax)*r.d.pay;
-  r.result={ok:true,payout:round1(pay),vy:vyd,vx:0,an:Math.abs(L.th),fuelLeft:r.fuel,mult:p.m,kind:'land',caught:true,raw:pay}; r.endT=2.4; r.after='results'; return true;
+  r.result={ok:true,payout:round1(pay),vy:vyd,vx:0,an:Math.abs(L.th),fuelLeft:r.fuel,mult:p.m,kind:'land',caught:true,raw:pay}; r.endT=4.2; r.after='results'; return true;
 }
 function padFact(r){ const k=r.padHit&&r.padHit.kind; const t={catch:'In October 2024, a launch tower caught a returning Super Heavy booster in its arms for the first time. With no legs to carry, a rocket can lift more.',ship:'In April 2016, a Falcon 9 booster made the first successful landing on a drone ship. Landing at sea saves the fuel it takes to fly all the way back.',zone:'In December 2015, a Falcon 9 became the first orbital rocket booster to return and land on its pad.'}[k]; return t?`<p class="fact"><b>Real life</b> ${t}</p>`:''; }
 /* one set of shapes, drawn solid in Realistic and as glowing lines in Arcade */
@@ -2503,14 +2503,14 @@ function buildSpaceport(r,g){
     }
     if(p.kind==='catch'){
       if(real) o.children.slice().forEach(q=>{ if(q!==GL.pads[pi].ring) o.remove(q); });
-      const s=p.tw, tx=s*24, HT=78, hw=5, ay=CATCH_H+6+ARM_Y, L=[];
+      const s=p.tw, tx=s*24, HT=78, hw=5, ay=CATCH_H+6+(real?ARM_Y:1.6), L=[];
       for(const a of [-1,1]) for(const b of [-1,1]) L.push([tx+a*hw,-2,b*hw,tx+a*hw,HT,b*hw,.95]);
       for(let i=0;i<9;i++){ const y0=i*HT/9, y1=(i+1)*HT/9, f=i%2?1:-1; for(const b of [-1,1]){ L.push([tx-hw,y1,b*hw,tx+hw,y1,b*hw,.55],[tx-hw*f,y0,b*hw,tx+hw*f,y1,b*hw,.42],[tx+b*hw,y1,-hw,tx+b*hw,y1,hw,.55],[tx+b*hw,y0,-hw*f,tx+b*hw,y1,hw*f,.42]); } }
       strutsTo(L,steel); add(box(12,2.4,12),dark,tx,-.4,0); add(box(11.4,1.2,11.4),grey,tx,HT+.4,0); add(box(3,5,3),grey,tx+s*2,HT+3,0); add(cyl(.16,.3,16,8),grey,tx,HT+11,0);
       { const j=new THREE.Group(); j.position.set(tx,HT-6,0); add(box(26,.9,1.4),rail,-s*13,1,0,j); strutsTo([[0,8,0,-s*25,1.4,0,.22],[0,8,0,s*9,1,0,.22],[0,0,0,0,9,0,.8]],steel,j); o.add(j); }
       const car=new THREE.Group(); car.position.set(tx-s*hw,ay,0); o.add(car); add(box(3,7,13),grey,0,-1.6,0,car); add(box(1.4,3,14.5),dark,-s*1.4,-1,0,car);
-      const arms=[]; for(const z of [-1,1]){ const a=new THREE.Group(); a.position.set(-s*1.5,0,z*3.4); const len=28, b=[]; for(const y of [-2.6,0]) b.push([0,y,0,-s*len,y*.55,0,.62]); for(let i=0;i<8;i++){ const x0=-s*len*i/8, x1=-s*len*(i+1)/8, k0=1-.45*i/8, k1=1-.45*(i+1)/8; b.push([x0,i%2?0:-2.6*k0,0,x1,i%2?-2.6*k1:0,0,.3]); } strutsTo(b,steel,a); add(box(len*.72,.5,1),rail,-s*len*.62,.5,-z*.3,a); const gl=mkGlow(c,1,5); gl.position.set(-s*len,.8,0); a.add(gl); car.add(a); arms.push({g:a,z}); }
-      GL.catch={p,arms,s,open:1,pi};
+      const arms=[]; for(const z of [-1,1]){ const a=new THREE.Group(); a.position.set(-s*1.5,0,z*3.4); const len=28, b=[]; for(const y of [-2.6,0]) b.push([0,y,0,-s*len,y*.55,0,.95]); for(let i=0;i<8;i++){ const x0=-s*len*i/8, x1=-s*len*(i+1)/8, k0=1-.45*i/8, k1=1-.45*(i+1)/8; b.push([x0,i%2?0:-2.6*k0,0,x1,i%2?-2.6*k1:0,0,.45]); } strutsTo(b,steel,a); add(box(len*.72,.5,1),rail,-s*len*.62,.5,-z*.3,a); const gl=mkGlow(c,1,5); gl.position.set(-s*len,.8,0); a.add(gl); car.add(a); const pad=add(box(5,2.2,1),M(0xff9a3c),-s*17.5,.1,-z*.75,a); arms.push({g:a,z,pad}); }
+      GL.catch={p,arms,s,open:1,pi,car,cy0:ay};
       add(cyl(9,10,2,28),grey,0,-.9,0); add(cyl(5.5,5.5,.3,28),dark,0,.2,0);
       if(!real) for(const q of [-1,1]) o.add(mkSolid([q*9,ay,0,q*9,ay+7,0],c,.9));
       const rb=mkGlow(0xff3b30,1,7); rb.position.set(tx,HT+19,0); o.add(rb); GL.catch.bcn=rb;
@@ -2522,8 +2522,10 @@ function buildSpaceport(r,g){
   });
 }
 function poseSpaceport(r,dt){
-  const q=GL.catch, L=r.L; if(!q) return; const p=q.p, dx=dxw(L.x,p.x,r.T.W), foot=L.y-6-p.cy; const near=Math.abs(dx)<16&&foot<26&&foot>-6&&r.state==='fly';
-  q.open=approach(q.open,r.caught?0:(near?.45:1),dt*(r.caught?2.6:.9)); for(const a of q.arms) a.g.rotation.y=a.z*q.s*q.open*.42;
+  const q=GL.catch, L=r.L; if(!q) return; const p=q.p, dx=dxw(L.x,p.x,r.T.W), foot=L.y-6-p.cy; const near=Math.abs(dx)<16&&foot<16&&foot>-6&&r.state==='fly';
+  q.open=approach(q.open,r.caught?0:(near?.6:1),dt*(r.caught?1.5:.9)); for(const a of q.arms) a.g.rotation.y=a.z*q.s*lerp(-.012,.62,q.open);
+  if(r.caught&&q.open<=0&&!q.hit){ q.hit=clock; buzz([60,40,90]); tone(120,.3,'square',.08); tone(82,.5,'triangle',.14); for(let i=0;i<70;i++){ const z=Math.random()<.5?-1:1, h=i<26; emit(L.x+(Math.random()-.5)*4,L.y+ARM_Y+(Math.random()-.5)*2,z*2.8,(Math.random()-.5)*(h?22:9),h?Math.random()*9:1+Math.random()*4,z*(2+Math.random()*(h?14:8)),h?.5:1.5,...(h?[1,.75,.3]:[.62,.64,.68])); } }
+  { const u=q.hit?clock-q.hit:9, dip=u<2.2?-1.1*Math.exp(-u*2.4)*Math.cos(u*9)-.0:0; q.car.position.y=q.cy0+(q.hit?dip:0); if(r.caught) L.y=p.cy+6+(q.hit?dip:0); }
   q.bcn.visible=(clock%1.6)<.5; if(r.caught&&r.state==='landed'){ r.cX*=Math.exp(-dt*3); L.x=wrapX(p.x+r.cX,r.T.W); L.th*=Math.exp(-dt*3); }
 }
 /* reusable booster */
@@ -2642,9 +2644,9 @@ function stepDebris(r,dt){
 }
 function updateScene3D(r){
   const L=r.L, w=r.world, T=r.T, c3=GL.camera, dt=GL.dt, S=GL.ship;
-  const visH=H/cam.s, D=(visH/2)/Math.tan(25*Math.PI/180), ty=L.y-.14*visH, psi=Math.sin(clock*.17)*.05+clamp(L.vx*.002,-.06,.06);
+  const visH=H/cam.s, D=(visH/2)/Math.tan(25*Math.PI/180), ty=L.y-.14*visH, cq=GL.catch, cn=cq?(r.caught?1:(r.state==='fly'?clamp(1-Math.abs(dxw(L.x,cq.p.x,T.W))/55,0,1)*clamp(1-(L.y-6-cq.p.cy-12)/50,0,1)*.62:(cq.sw||0))):0; if(cq) cq.sw=(cq.sw||0)+(cn-(cq.sw||0))*Math.min(1,dt*1.8); const sw=cq?cq.sw:0, psi=Math.sin(clock*.17)*.05+clamp(L.vx*.002,-.06,.06)-(cq?cq.s*sw*.8:0);
   const lead=(r.mode==='ascent')?clamp(L.vx*1.4,0,visH*.35):0, shk=(G.mode==='board'&&resc&&resc.ev==='quake')?(Math.random()-.5)*visH*.012:0, cxx=L.x+lead+shk;
-  const tyy=(G.mode==='board')?L.y+.06*visH:ty; c3.position.set(cxx+Math.sin(psi)*D,tyy+D*.17+shk,Math.cos(psi)*D); c3.lookAt(cxx,tyy,0); c3.updateMatrixWorld(true);
+  const tyy=(G.mode==='board')?L.y+.06*visH:ty; c3.position.set(cxx+Math.sin(psi)*D,tyy+D*(.17+sw*.3)+shk,Math.cos(psi)*D); c3.lookAt(cxx,tyy,0); c3.updateMatrixWorld(true);
   updateSky();
   if(GL.planet){ const hh=3300*Math.tan(25*Math.PI/180); const hw=hh*c3.aspect, pr=GL.planet.r; if(GL.planet.sat){ const k=clamp(hw/760,.94,1.35); GL.planet.g.scale.setScalar(k); GL.planet.g.position.set(hw*(c3.aspect>1?.4:.14),hh*(c3.aspect>1?.6:.63),-3300); } else GL.planet.g.position.set(pr>450?hw+pr*.55:hw*.62,hh*.6,-3300); }
   for(let i=0;i<r.pads.length&&i<GL.pads.length;i++){
@@ -2711,7 +2713,7 @@ function drawPadChevrons(r,P){
   for(const o of offs){
     const {p,dx,col,left,y,al}=o, x=left?SA.l+22:W-SA.r-22;
     ctx.globalAlpha=al; ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(x+(left?-10:10),y); ctx.lineTo(x+(left?8:-8),y-11); ctx.lineTo(x+(left?8:-8),y+11); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1;
-    txt((r.world.kind==='mine'?ORE[p.k].name:(r.world.kind==='rescue'?'Crew':'x'+p.m))+'  '+U.len(Math.abs(dx)),x+(left?16:-16),y+5,16,col,left?'left':'right',al,700);
+    txt((r.world.kind==='mine'?ORE[p.k].name:(r.world.kind==='rescue'?'Crew':'x'+p.m+(p.kind==='catch'?' tower':'')))+'  '+U.len(Math.abs(dx)),x+(left?16:-16),y+5,16,col,left?'left':'right',al,700);
   }
   if(cfg.padmap==='on'){
     const sx0=W*.22, sw=W*.56, sy=SA.t+46; ctx.strokeStyle='rgba(251,233,208,.35)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(sx0,sy); ctx.lineTo(sx0+sw,sy); ctx.stroke();
@@ -2725,7 +2727,7 @@ function drawOverlay3D(r){
     const s=proj(L.x+dxw(p.x,L.x,T.W),p.kind==='catch'?p.cy+50:(p.kind==='ship'?p.y-9:(p.kind==='zone'?p.y-7:p.y+9)),0);
     if(s.z<1&&s.x>40&&s.x<W-40&&!r.caught) txt(r.world.kind==='mine'?ORE[p.k].name:(r.world.kind==='rescue'?'Crew site':'x'+p.m+(p.kind==='catch'?' catch':'')),s.x,s.y,18,padColor(r,p),'center',.95);
   }
-  HUDP=(x,y)=>proj(x,y,0); if(r.mode!=='ascent') drawPadChevrons(r,HUDP);
+  HUDP=(x,y)=>proj(x,y,0); if(r.mode!=='ascent'&&!r.caught) drawPadChevrons(r,HUDP);
   if(r.up.scan&&r.state==='fly'&&r.mode!=='liftoff'){ const pr=predict(r); if(pr){ const s=proj(L.x+dxw(pr.x,L.x,T.W),pr.y,0); drawScanMark(r,s.x,s.y,pr); } }
   drawHUD(r,a.x,a.y);
 }
@@ -3029,8 +3031,8 @@ function update(dt){
     if(!G.paused){ acc+=dt; let n=0; while(acc>=1/120&&n<20){ stepFlight(1/120); acc-=1/120; n++; } if(n>=20) acc=0; }
     if(G.tutorial) updateTutorial();
     if(thrGain&&AC) thrGain.gain.value=(cfg.sound==='on'&&run.state==='fly'&&!G.paused)?run.L.thr*.12:0;
-    const L=run.L, alt=altOf(run), t=clamp((alt-30)/190,0,1), zt=(run.mode==='ascent'&&run.asc)?lerp(2.2,.4,clamp((L.y-6-run.asc.y0)/(run.asc.Hend*.8),0,1)):lerp(3,.85,Math.pow(t,.7));
-    cam.z+=(zt-cam.z)*Math.min(1,dt*2.2);
+    const L=run.L, alt=altOf(run), t=clamp((alt-30)/190,0,1); let zt=(run.mode==='ascent'&&run.asc)?lerp(2.2,.4,clamp((L.y-6-run.asc.y0)/(run.asc.Hend*.8),0,1)):lerp(3,.85,Math.pow(t,.7));
+    if(run.caught) zt=5; cam.z+=(zt-cam.z)*Math.min(1,dt*2.2);
     const base=Math.min(W,H*.6)/300; cam.s=base*cam.z; cam.x=L.x; cam.y=L.y; cam.sy=wy=>H*.36-(wy-cam.y)*cam.s;
   } else if(thrGain&&AC) thrGain.gain.value=0;
   const slow=(run&&run.slow>0)?.3:1; if(run&&run.slow>0) run.slow-=dt;
