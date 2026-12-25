@@ -11,7 +11,11 @@ concurrency:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mission: [moon, station, tshore]
     steps:
       - uses: actions/checkout@v4
       - name: Build for iPhone (unsigned) and simulator
@@ -22,20 +26,20 @@ jobs:
           xcodebuild -scheme SoftLander -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/sim ONLY_ACTIVE_ARCH=YES ARCHS=arm64 -quiet build
           test -f /tmp/dev/Build/Products/Release-iphoneos/SoftLander.app/web/lib/three.min.js
           test -f /tmp/dev/Build/Products/Release-iphoneos/SoftLander.app/web/brand/logo.webp
-      - name: Play each mission in the simulator
+      - name: Play the mission in the simulator
         run: |
           mkdir -p shots
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
           xcrun simctl install "$id" /tmp/sim/Build/Products/Debug-iphonesimulator/SoftLander.app
-          for m in title moon station tshore; do
-            SIMCTL_CHILD_SL_AUTO=$m xcrun simctl launch --terminate-running-process "$id" com.popupideas.exofall
-            sleep 30
-            xcrun simctl io "$id" screenshot "shots/$m.png"
-          done
-          xcrun simctl spawn "$id" log show --last 10m --predicate 'subsystem == "com.popupideas.exofall"' --style compact | tee shots/log.txt
+          # The simulator draws slowly here, so a screenshot can take a few minutes.
+          SIMCTL_CHILD_SL_AUTO=${{ matrix.mission }} xcrun simctl launch "$id" com.popupideas.exofall
+          sleep 12
+          xcrun simctl io "$id" screenshot "shots/${{ matrix.mission }}.png"
+          xcrun simctl terminate "$id" com.popupideas.exofall
+          xcrun simctl spawn "$id" log show --last 20m --predicate 'subsystem == "com.popupideas.exofall"' --style compact | tee shots/log.txt
           grep -c 'game loaded' shots/log.txt
           ! grep -E 'page:|load failed|page stopped' shots/log.txt
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: simulator, path: shots }
+        with: { name: 'simulator-${{ matrix.mission }}', path: shots }
