@@ -356,6 +356,13 @@ function ensureAudio(){
     thrGain = AC.createGain(); thrGain.gain.value=0;
     src.connect(f); f.connect(thrGain); thrGain.connect(AC.destination); src.start();
   }catch(e){ AC=null; }
+  if(AC) fetch('lib/chime.mp3').then(q=>q.arrayBuffer()).then(b=>AC.decodeAudioData(b,x=>{ chimeBuf=x; },e=>console.error('chime',e))).catch(e=>console.error('chime',e));
+}
+/* the ship's success chime: seven notes, all from the four Titan pitches (TNT) */
+let chimeBuf=null;
+function chime(){
+  if(!AC||cfg.sound!=='on'||!chimeBuf) return;
+  try{ const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=chimeBuf; g.gain.value=.5; s.connect(g); g.connect(AC.destination); s.start(); }catch(e){}
 }
 function tone(f,d,type,v){
   if(!AC||cfg.sound!=='on') return;
@@ -1670,6 +1677,7 @@ function finish(){
   const r=run; if(!r||!r.result) return;
   if(r.result.redock){ showRedock(); return; }
   const res=r.result, key=r.world.id+'|'+G.seed;
+  if(res.ok) chime();
   if(r.tutorial){
     if(res.ok){ G.seen=true; save(); toast('Tutorial complete'); setTimeout(()=>{ if(G.tutorial&&run===r) endTutorial(); },700); }
     else { setTimeout(()=>{ if(G.tutorial&&run===r) startTutorial(); },900); }
@@ -5182,7 +5190,7 @@ function update(dt){
     if(!G.paused){ acc+=dt; let n=0; while(acc>=1/120&&n<20){ stepDock(1/120); acc-=1/120; n++; } if(n>=20) acc=0; dockVoice(dock); if(dock.flash>0) dock.flash-=dt; }
     if(thrGain&&AC) thrGain.gain.value=(cfg.sound==='on'&&dock.state==='fly'&&!G.paused)?clamp((dock.use||0)*.08,0,.1):0;
   }
-  if(NATIVE) NATIVE.engine(G.paused||cfg.haptics!=='on'?0:G.mode==='fly'&&run&&run.state==='fly'?run.L.thr:G.mode==='dock'&&dock&&dock.state==='fly'?clamp((dock.use||0)*.35,0,.4):0);
+  if(NATIVE) NATIVE.engine(G.paused||cfg.haptics!=='on'?0:G.mode==='fly'&&run&&run.state==='fly'?run.L.thr:G.mode==='dock'&&dock&&dock.state==='fly'?clamp((dock.use||0)*.35,0,.4):G.mode==='titan'&&tt&&tt.st==='go'&&!tt.help&&(tt.ph==='drop'||tt.ph==='fly'||tt.ph==='land')?clamp((tt.spin||0)*.1+(tt.up>0?.18:0),0,.35):0);
   if(G.mode==='jet'&&jet&&GL.jetO) stepJet(dt);
   if(G.mode==='rover'&&rv&&GL.rvO&&!G.paused) stepRover(dt);
   if(G.mode==='bennu'&&bn&&GL.bnO&&GL.key===bn.key&&!G.paused) stepBennu(dt);
