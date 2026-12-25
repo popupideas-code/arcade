@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 import os
 
-private let log = Logger(subsystem: "com.popupideas.softlander", category: "game")
+private let log = Logger(subsystem: "com.popupideas.exofall", category: "game")
 
 /// Runs the game from files inside the app and connects it to iPhone features.
 struct GameView: UIViewRepresentable {

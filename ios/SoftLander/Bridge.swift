@@ -41,6 +41,7 @@ enum Bridge {
       let level = 0;
       window.SLNative = { engine(v) { v = Math.round((v || 0) * 10) / 10; if (v !== level) { level = v; send({kind:'engine', level:v}); } } };
 
+      window.SL_BRAND = {name:'ExoFall', logo:'brand/logo.webp'};
       if (S.only) window.SL_ONLY = S.only;
 
       if (S.fps) addEventListener('DOMContentLoaded', () => {
