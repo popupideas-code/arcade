@@ -3704,7 +3704,7 @@ const RFIND=[
 ];
 const RFBY=Object.fromEntries(RFIND.map(f=>[f.id,f])), CLUE={shine:'Shiny rock',pale:'Pale patch',streak:'Dark streaks'};
 const RVD={
- easy:{day:480,band:.13,drain:.75,heat:.75,storm:.4,shots:4,rev:.62,bind:1.35,tip:41,fuss:.7}, realistic:{day:390,band:.092,drain:1,heat:1,storm:.75,shots:3,rev:.52,bind:.88,tip:36,fuss:1}, hard:{day:330,band:.072,drain:1.25,heat:1.3,storm:1,shots:3,rev:.44,bind:.74,tip:32,fuss:1.25}
+ easy:{day:480,band:.13,drain:.75,heat:.75,storm:.4,shots:4,rev:.62,bind:1.8,bits:3,tip:41,fuss:.7}, realistic:{day:390,band:.092,drain:1,heat:1,storm:.75,shots:3,rev:.52,bind:1.35,bits:2,tip:36,fuss:1}, hard:{day:330,band:.072,drain:1.25,heat:1.3,storm:1,shots:3,rev:.44,bind:1.05,bits:1,tip:32,fuss:1.25}
 };
 const RVMAX=7.4, RVR=205, RVA=TAU*.356, CAP=6, DRV=17, DFLY=.0225;
 const RWH=[[1.125,1.095],[1.247,-.09],[1.125,-1.165],[-1.125,1.095],[-1.247,-.09],[-1.125,-1.165]];
@@ -3753,7 +3753,7 @@ function rvMsg(t,s){ rv.msg=t; rv.msgT=s||4; }
 function startRover(){
   const dk=dif(), D=RVD[dk], sd=hashStr(G.seed+'|rover'), L=rvLand(sd,G.world.id==='jezero'), rg=mulberry(sd^77); ensureAudio(); warmClips('rover');
   const yaw=Math.PI/2-RVA+Math.PI; rv={L,D,dk,d:DIFF[dk],t:0,x:0,z:0,yaw:RVA*-1+Math.PI,v:0,w:0,sink:0,stuck:false,pw:1,wear:0,tubes:[],mode:'drive',dirty:false,st:'go',cy:0,cp:0,cyT:9,lk:null,sk:null,bt:null,mast:false,big:false,sx:0,sy:0,odo:0,meth:0,pk:0,near:null,nd:1e9,rad:0,rp:0,tilt:0,tipT:0,drill:null,las:null,lt:0,msg:'',msgT:0,shake:0,keys:{},up:new THREE.Vector3(0,1,0),wy:[0,0,0,0,0,0],roll:0,arm:0,tip:0,nl:0,
-    drone:{pw:1,on:false,down:false,x:0,z:0,y:0,yaw:0,vx:0,vz:0},storm:rg()<D.storm?{t0:D.day*(.42+rg()*.25),len:44+rg()*16,k:0,w:0}:null,wind:rg()*TAU,coach:(career.rvn||0)<2?1:0,cs:{},said:{},seenK:0};
+    drone:{pw:1,on:false,down:false,x:0,z:0,y:0,yaw:0,vx:0,vz:0},storm:rg()<D.storm?{t0:D.day*(.42+rg()*.25),len:44+rg()*16,k:0,w:0}:null,wind:rg()*TAU,bits:D.bits,coach:(career.rvn||0)<2?1:0,cs:{},said:{},seenK:0};
   // start beside the lander, nose toward open ground
   { let b=null; for(let k=0;k<16;k++){ const a=k/16*TAU, x=Math.sin(a)*19, z=Math.cos(a)*19; let c=0; for(let d=14;d<60;d+=6) c+=L.slope(Math.sin(a)*d,Math.cos(a)*d)+L.parts(Math.sin(a)*d,Math.cos(a)*d)[0]*20; if(!b||c<b.c) b={c,a,x,z}; } rv.x=b.x; rv.z=b.z; rv.yaw=b.a; }
   rv.cell=new Uint8Array(55*55); rv.mapc=null; rvReveal(rv.x,rv.z,30);
@@ -3981,8 +3981,9 @@ function rvFaceDraw(s,x,S){
 const rvCarAt=()=>H>W?{x:W/2,y:H*.58,R:Math.min(W*.3,H*.17)}:{x:W/2,y:H*.56,R:H*.27};
 function rvJam(r,q,why){
   q.js++; q.bind=0; q.p=0; q.heat=Math.min(q.heat,.8); r.sk=null; q.kp=null; clank(.9); buzz(120); r.shake=.6;
-  if(q.js>=3){ q.s.dug=2; q.ph='up'; q.quit=true; rvMsg('The bit snapped and the sample is lost.',4); say('Drill bit is broken.','rv_bb',0,'warn'); return; }
-  const n=(q.mt==='frac'?2:1)+(q.js>1?1:0), a=[]; for(let i=0;i<n;i++) a.push(Math.PI/2+1.3+i*(TAU-2.2)/n+Math.random()*.5); q.car={a:0,la:0,p:a.map(b=>({b,h:0,out:0})),tk:0}; rvMsg(why+(q.js===2?' One more jam will snap the bit.':' Spin the carousel to drop the pebble.'),4); say('Drill is jammed. Spin the carousel.','rv_jm',6,'warn');
+  q.jt=(q.jt||0)+1; let snap=false; if(q.js>=3&&r.bits>0){ r.bits--; q.js=0; snap=true; r.t+=5; }
+  if(q.js>=3){ q.s.dug=2; q.ph='up'; q.quit=true; rvMsg('The last bit snapped and the sample is lost.',4); say('Drill bit is broken.','rv_bb',0,'warn'); return; }
+  const n=(q.mt==='frac'?2:1)+(q.js>1?1:0), a=[]; for(let i=0;i<n;i++) a.push(Math.PI/2+1.3+i*(TAU-2.2)/n+Math.random()*.5); q.car={a:0,la:0,p:a.map(b=>({b,h:0,out:0})),tk:0}; rvMsg(snap?'The bit snapped, so a spare went in. '+(r.bits?r.bits+' left.':'That was the last one.'):why+(q.js===2?' One more jam will snap this bit.':' Spin the carousel to drop the pebble.'),4.5); if(snap) say('Drill bit is broken.','rv_bb',0,'warn'); else say('Drill is jammed. Spin the carousel.','rv_jm',6,'warn');
 }
 function rvCarStep(r,q,dt){
   const c=q.car, K=r.keys; c.a+=((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0))*dt*2.4; const w=Math.abs(c.a-c.la)/Math.max(dt,.001); c.la=c.a; c.w=(c.w||0)+(w-(c.w||0))*(1-Math.exp(-dt*12)); const k=Math.floor(c.a/(TAU/12)); if(k!==c.tk){ c.tk=k; tone(260,.03,'square',.05); }
@@ -4005,7 +4006,7 @@ function rvBore(r,dt){
   let tg=0; if(r.sk) tg=clamp(.32+(r.sk.y-r.sk.cy)/230,0,1); if(r.keys.Space||r.keys.ArrowUp||r.keys.KeyW){ q.kp=clamp((q.kp==null?.3:q.kp)+dt*.5,0,1); tg=q.kp; } else if(q.kp!=null){ q.kp=Math.max(0,q.kp-dt*.4); tg=Math.max(tg,q.kp); } q.p+=(tg-q.p)*(1-Math.exp(-dt*7)); const I=rvIdeal(q), b=D.band*(1.15-.35*I.l.h), e=q.p-I.c; q.c=I.c; q.b=b;
   if(q.car){ q.p=0; q.bind=0; q.tq*=Math.exp(-dt*5); q.heat=Math.max(.25,q.heat-dt*.12); rvCarStep(r,q,dt); return; } const on=q.p>.06; let rt=0;
   // torque: the bit starts to bind, the pitch climbs, and only backing off frees it
-  if(q.bind>0){ if(q.p>I.c*.5) q.bind+=dt/D.bind; else q.bind-=dt*2.4; if(q.bind<=0){ q.bind=0; q.nx=(2.3+Math.random()*2.6)/(q.md.k*D.fuss); q.sv=(q.sv||0)+1; tone(520,.07,'triangle',.05); } else if(q.bind>=1){ rvJam(r,q,'The bit caught a pebble.'); return; } }
+  if(q.bind>0){ if(q.p>I.c*.68) q.bind+=dt/D.bind; else q.bind-=dt*2.4; if(q.bind<=0){ q.bind=0; q.nx=(3+Math.random()*3)/(q.md.k*D.fuss); q.sv=(q.sv||0)+1; tone(520,.07,'triangle',.05); } else if(q.bind>=1){ rvJam(r,q,'The bit caught a pebble.'); return; } }
   else if(on&&q.dep<.96&&(q.nx-=dt)<=0){ q.bind=.02; if(!r.said.tq){ r.said.tq=1; say('Torque is climbing. Ease off.','rv_tq',0,'warn'); } }
   { const t=on?.1+q.p*.32+I.l.h*.12+Math.random()*.05:0; q.tq+=(Math.min(1,t+q.bind*.62)-q.tq)*(1-Math.exp(-dt*14)); if((q.tt=(q.tt||0)-dt)<=0){ q.tt=.04; q.tr.push(q.tq); if(q.tr.length>70) q.tr.shift(); } }
   if(on){ if(!q.bind) q.all+=dt; if(Math.abs(e)<=b){ rt=.1*(1.2-.5*I.l.h); if(!q.bind) q.ok+=dt; q.heat+=dt*(.012-.03*(1-I.l.h)); } else if(e<0){ rt=.03*clamp(q.p/I.c,0,1); q.heat-=dt*.05; } else { rt=.062; q.heat+=dt*(.1+e*1.15)*D.heat; } } else q.heat-=dt*.13; q.heat=clamp(q.heat,0,1); q.in=on&&Math.abs(e)<=b; r.pw-=dt*D.drain*(on?.0022+q.p*.0028:0); const ol=I.l; q.dep+=rt*dt; const nl=rvIdeal(q).l; if(nl!==ol){ tone(240,.12,'square',.06); buzz(25); r.shake=.25; }
@@ -4016,7 +4017,7 @@ function rvBore(r,dt){
   if(q.dep>=1){ q.dep=1; q.ph='up'; tone(660,.14,'triangle',.1); }
 }
 function rvBank(r,q){
-  const s=q.s, f=s.f, ac=clamp(q.ok/Math.max(.5,q.all),0,1), ql=clamp((ac*1.12-.11*q.js)*q.md.q,.2,1); s.dug=1; s.las=true; const bad=f.c==='sci'&&r.dirty, proof=f.c==='sci'&&!bad&&s.air&&!!s.lasB, v=f.v*s.q*(.35+.65*ql)*(f.c==='sci'?(bad?.3:proof?1.5:.65):1); r.dirty=true; r.tubes.push({f,q:ql,v,proof,bad,j:s.j}); if(SLIFE[f.id]) setTimeout(()=>{ if(rv===r&&r.st==='go') rvMsg('Stop and tap Scope to check that core for life.',5); },5600); r.card={f,q:ql,v,proof,bad,air:s.air,las:!!s.lasB,t:0}; 
+  const s=q.s, f=s.f, ac=clamp(q.ok/Math.max(.5,q.all),0,1), ql=clamp((ac*1.12-.07*(q.jt||0))*q.md.q,.2,1); s.dug=1; s.las=true; const bad=f.c==='sci'&&r.dirty, proof=f.c==='sci'&&!bad&&s.air&&!!s.lasB, v=f.v*s.q*(.35+.65*ql)*(f.c==='sci'?(bad?.3:proof?1.5:.65):1); r.dirty=true; r.tubes.push({f,q:ql,v,proof,bad,j:s.j}); if(SLIFE[f.id]) setTimeout(()=>{ if(rv===r&&r.st==='go') rvMsg('Stop and tap Scope to check that core for life.',5); },5600); r.card={f,q:ql,v,proof,bad,air:s.air,las:!!s.lasB,t:0}; 
   if(bad){ rvMsg('Germs from Earth got into the sample. It proves nothing now.',4); say('Sample is contaminated.','rv_ct',0,'warn'); } else if(proof) say('Confirmed. That is a real discovery.','rv_pf',0,'crit'); else say('Core is sealed.','rv_co',0,'info'); if(r.tubes.length>=CAP) setTimeout(()=>{ if(rv===r&&r.st==='go'){ rvMsg('All six tubes are full. Head for the lander.',5); } },5200);
 }
 /* ---- scene ---- */
@@ -4164,7 +4165,7 @@ function rvCarHUD(r,q){
   ctx.save(); ctx.rotate(c.a); for(let i=0;i<6;i++){ ctx.save(); ctx.rotate(i*TAU/6); ctx.translate(0,-R*.7); ctx.fillStyle='#1c1a20'; ctx.beginPath(); ctx.arc(0,0,R*.19,0,TAU); ctx.fill(); ctx.fillStyle=i%2?'#c99a4a':'#d9dde4'; ctx.strokeStyle='#2a2830'; ctx.lineWidth=1.5; ctx.beginPath(); for(let k=0;k<12;k++){ const d=R*(k%2?.09:.145), a=k/12*TAU; k?ctx.lineTo(Math.cos(a)*d,Math.sin(a)*d):ctx.moveTo(d,0); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle='#15131a'; ctx.beginPath(); ctx.arc(0,0,R*.05,0,TAU); ctx.fill(); ctx.restore(); }
   ctx.strokeStyle='#2a2830'; ctx.lineWidth=4; for(let i=0;i<3;i++){ ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(i*TAU/3)*R*.34,Math.sin(i*TAU/3)*R*.34); ctx.stroke(); } ctx.fillStyle='#6d717d'; ctx.beginPath(); ctx.arc(0,0,R*.14,0,TAU); ctx.fill(); ctx.stroke(); ctx.restore();
   for(const p of c.p){ if(p.out>.5) continue; const a=p.b+c.a, d=R*.95+(p.out?p.out*R*1.3:0); ctx.save(); ctx.translate(Math.cos(a)*d,Math.sin(a)*d); ctx.rotate(p.b*3+p.out*9); ctx.globalAlpha=p.out?1-p.out*1.6:1; ctx.fillStyle='#b9633a'; ctx.strokeStyle='#ffd9b8'; ctx.lineWidth=2; ctx.beginPath(); for(let k=0;k<7;k++){ const s=R*(.1+.035*Math.sin(k*2.7+p.b)), t=k/7*TAU; k?ctx.lineTo(Math.cos(t)*s,Math.sin(t)*s):ctx.moveTo(s,0); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
-  ctx.restore(); ctx.globalAlpha=1; txt('Jammed',g.x,g.y-R-44,24,'#ff6b7d','center'); txt('Turn the wheel. Rest each pebble over the chute.',g.x,g.y-R-20,H>W?14.5:15,'#fbe9d0','center',1,600);
+  ctx.restore(); ctx.globalAlpha=1; txt('Jammed',g.x,g.y-R-44,24,'#ff6b7d','center'); txt('Turn the wheel. Rest each pebble over the chute.',g.x,g.y-R-20,H>W?14.5:15,'#fbe9d0','center',1,600); txt('Spare bits '+r.bits,g.x+(H>W?0:R*1.9),H>W?g.y+R*1.42+28:g.y,15,r.bits?'#fbe9d0':'#ff6b7d','center',1,600);
 }
 function rvDrawMap(r,F){
   rvMapDraw(); const m=rvMapAt(r), px=F?r.drone.x:r.x, pz=F?r.drone.z:r.z, yw=F?r.drone.yaw:r.yaw, sc=r.big?m.r/215:m.r/95, L=r.L; if(r.big){ ctx.fillStyle='rgba(8,5,10,.72)'; ctx.fillRect(0,0,W,H); } ctx.save(); ctx.beginPath(); ctx.arc(m.x,m.y,m.r,0,TAU); ctx.fillStyle='rgba(20,12,14,.72)'; ctx.fill(); ctx.clip(); ctx.translate(m.x,m.y); if(!r.big){ ctx.rotate(Math.PI+yw); ctx.scale(1,1); ctx.translate(-px*sc,-pz*sc); } else ctx.rotate(0);
