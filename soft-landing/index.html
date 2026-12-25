@@ -1790,7 +1790,7 @@ function renderLoadout(){
     <div class="seedrow"><span class="sub">Seed</span><input id="seedin" value="${G.seed}" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Seed">
       <button class="btn small" data-act="seedrand">New</button></div>
     ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights.${dif()==='easy'?'':' You stop at '+U.len(30)+' and '+U.len(12)+' until mission control says go.'} Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
-    ${w.kind==='rover'?`<p class="sub" style="font-size:16px">${w.id==='jezero'?'The real delta cliff where Perseverance is exploring, built from orbital data and shrunk 8 to 1. ':''}Fly the drone to spot dig sites, drive there, and scan the rock with the laser to find a solid spot. Ease off the drill when torque climbs. Go gently in sand, avoid steep slopes, and be back at the lander before dark.</p><p class="sub" style="font-size:16px">Science finds pay more with proof: a clue from the drone or the air, a laser reading, and a core drilled with a clean bit.</p><button class="btn" data-act="finds">Mars finds</button>`:''}
+    ${w.kind==='rover'?`<p class="sub" style="font-size:16px">${w.id==='jezero'?'The real delta cliff where Perseverance is exploring, built from orbital data and shrunk 8 to 1. ':''}Fly the drone to spot dig sites, drive there, and scan the rock with the laser to find a solid spot. Stay in the green while you drill. Go gently in sand, avoid steep slopes, and be back at the lander before dark.</p><p class="sub" style="font-size:16px">Science finds pay more with proof: a clue from the drone or the air, a laser reading, and a core drilled with a clean bit.</p><button class="btn" data-act="rvhow">How to play</button><button class="btn" data-act="finds">Mars finds</button>`:''}
     ${w.kind==='eva'?`<p class="sub" style="font-size:16px">${w.id==='eva2'?'Debris from a spent rocket stage tore through the station and wrecked a battery. Jump the gaps where handrails are gone. Orange rails break off soon after you grab them. Sparking rails shock you, so wait for a pause.</p><p class="sub" style="font-size:16px">':''}${twoT()?'Pull back and let go to launch the opposite way, in any direction you like. Press GRAB as the ring closes on the button to catch a handrail.':'Pull back and let go to launch the opposite way, in any direction you like. When a handrail turns green, tap to grab it.'} Rails off the main path hold spare oxygen. Short pulls are cheap and easy to catch. Big pulls go farther but burn more oxygen and give you less time to grab. Clip your tether at the blue rings${dif()==='easy'?' (done for you on Easy)':''}. Miss and you will float out and have to thrust back. The tether keeps you close, but it snaps if you miss at full power.</p>`:''}
     ${w.coast?`<p class="sub" style="font-size:16px">x1 is a landing pad and x2 is a drone ship at sea. For x3, lower the booster between the tower’s arms and they catch it. No legs needed.</p>`:''}
     ${career.damage>0?`<p class="sub" style="color:var(--coral)">Hull damage ${career.damage}%. Repair it in the hangar.</p>`:''}
@@ -1940,6 +1940,7 @@ function act(a,d){
     case 'launch': launch(); break;
     case 'resume': togglePause(); break;
     case 'finds': renderFinds(); break;
+    case 'rvhow': renderHow(); break;
     case 'findsx': G.mode='loadout'; renderLoadout(); break;
     case 'newseed': rv=null; stopMineAudio(); newWorldSeed(); G.sel={}; run=null; dock=null; setDockCtl(false); G.paused=false; G.mode='loadout'; setControls(false); $('#pausebtn').hidden=true; renderLoadout(); break;
     case 'clip': evaClip(); break;
@@ -3704,7 +3705,7 @@ const RFIND=[
 ];
 const RFBY=Object.fromEntries(RFIND.map(f=>[f.id,f])), CLUE={shine:'Shiny rock',pale:'Pale patch',streak:'Dark streaks'};
 const RVD={
- easy:{day:480,band:.165,drain:.75,heat:.75,storm:.4,shots:4,rev:.62,bind:1.8,bits:3,tip:41,fuss:.7}, realistic:{day:390,band:.125,drain:1,heat:1,storm:.75,shots:3,rev:.52,bind:1.35,bits:2,tip:36,fuss:1}, hard:{day:330,band:.1,drain:1.25,heat:1.3,storm:1,shots:3,rev:.44,bind:1.05,bits:1,tip:32,fuss:1.25}
+ easy:{day:480,band:.145,mv:.05,drain:.75,heat:.75,storm:.4,shots:4,rev:.62,bind:1.8,bits:3,tip:41,fuss:.7}, realistic:{day:390,band:.105,mv:.08,drain:1,heat:1,storm:.75,shots:3,rev:.52,bind:1.35,bits:2,tip:36,fuss:1}, hard:{day:330,band:.085,mv:.1,drain:1.25,heat:1.3,storm:1,shots:3,rev:.44,bind:1.05,bits:1,tip:32,fuss:1.25}
 };
 const RVMAX=7.4, RVR=205, RVA=TAU*.356, CAP=6, DRV=17, DFLY=.0225;
 const RWH=[[1.125,1.095],[1.247,-.09],[1.125,-1.165],[-1.125,1.095],[-1.247,-.09],[-1.125,-1.165]];
@@ -3783,6 +3784,7 @@ function rvBtns(r){
 }
 function rvDown(ev){
   const r=rv, id=ev.pointerId, x=ev.clientX, y=ev.clientY; if(r.st!=='go') return; try{cv.setPointerCapture(id);}catch(_){}
+  if(r.help){ if(r.help.t>.35){ r.help=null; tone(700,.07,'triangle',.06); } return; } { const h=rvHelpAt(), k=r.mode==='laser'&&!r.las?'drive':r.mode; if(!r.big&&RHOW[k]&&Math.hypot(x-h.x,y-h.y)<h.r+7){ rvHelp(k); return; } }
   if(r.mode==='scope'){ rvScopeDown(ev); return; }
   const m=rvMapAt(r); if(r.mode!=='drill'&&r.mode!=='laser'&&(r.big||Math.hypot(x-m.x,y-m.y)<m.r+6)){ r.big=!r.big; return; }
   for(const b of rvBtns(r)) if(Math.hypot(x-b.x,y-b.y)<b.r+7){ r.bt={id,k:b.k,t:r.t}; rvAct(b.k,b.dim); return; }
@@ -3816,12 +3818,12 @@ const SLIFE={brin:['bug',.65],ice:['bug',.4],orgn:['mat',.6],leop:['mat',.7],cla
 const SWHY={needle:'Crystals. Straight edges and sharp tips grow without any life.',bead:'A mineral bead. Perfectly round, all alone and never changing.',jit:'It only jiggles in place. Water molecules bumping a speck can do that.',germ:'That moves, but it is an Earth germ from the dirty drill bit.'};
 const rvToScope=r=>r.tubes.find(t=>SLIFE[t.f.id]&&!t.looked);
 function rvSlide(t){
-  const rg=mulberry(hashStr(G.seed+'|scope|'+t.j)), L=SLIFE[t.f.id], has=!t.bad&&rg()<L[1], o=[];
+  const rg=mulberry(hashStr(G.seed+'|scope|'+t.j)), L=SLIFE[t.f.id], has=!t.bad&&(!career.sl||rg()<L[1]), o=[];
   const put=(k,extra)=>{ let x=0,y=0; for(let i=0;i<60;i++){ const a=rg()*TAU, d=.18+Math.sqrt(rg())*1.25; x=Math.cos(a)*d; y=Math.sin(a)*d; if(o.every(q=>Math.hypot(q.x-x,q.y-y)>.46)) break; } o.push({k,x,y,z:.12+rg()*.76,a:rg()*TAU,s:.85+rg()*.3,ph:rg()*9,...extra}); };
   if(t.bad) for(let i=0;i<3;i++) put('germ'); else if(has) for(let i=0;i<2;i++) put(L[0]);
   put('needle'); put('bead'); put('jit'); put(rg()<.5?'needle':'bead');
   const g=[]; for(let i=0;i<130;i++) g.push([(rg()-.5)*3.4,(rg()-.5)*3.4,.012+rg()*rg()*.09,rg()*TAU,rg(),rg()]);
-  return {t,o,g,has,px:0,py:0,fc:.5,miss:0,done:null,msg:'Drag to look around. Slide Focus until things turn sharp, then tap anything alive.',T:0,moved:false};
+  return {t,o,g,has,px:0,py:0,fc:.5,miss:0,done:null,msg:'Find anything alive and tap it.',T:0,moved:false};
 }
 function rvScopeOpen(r){
   const t=rvToScope(r); if(!t) return; r.scope=t.slide||(t.slide=rvSlide(t)); r.mode='scope'; r.v=0; r.w=0; r.sk=r.lk=r.bt=null; r.card=null; tone(520,.12,'sine',.07);
@@ -3851,19 +3853,19 @@ function rvScopeUp(ev){
 }
 const rvScopeAt=(o,T)=>o.k==='bug'||o.k==='germ'?[o.x+Math.sin(T*.55+o.ph)*.13,o.y+Math.cos(T*.4+o.ph)*.1]:o.k==='jit'?[o.x+Math.sin(T*23+o.ph)*.009,o.y+Math.cos(T*29+o.ph)*.009]:[o.x,o.y];
 function rvScopeEnd(r,S,b){
-  const t=S.t; t.looked=true;
+  const t=S.t; t.looked=true; career.sl=(career.sl||0)+1;
   if(b){ const bug=b.k==='bug'; t.life=bug?'bugs':'mats'; t.v*=bug?2.5:1.8; t.proof=true; S.done={t:bug?'It is alive':'Fossil life',c:RFBY[t.life].col,s:(bug?'It swims and it is splitting in two.':'Wavy layers, stacked the way microbes grow.')+' Now worth '+fmtM(t.v*r.d.pay)+'.'}; tone(660,.2,'triangle',.1); setTimeout(()=>tone(990,.35,'triangle',.1),180); buzz(120); say('Life detected. Check that twice.','rv_lf',0,'crit'); }
   else if(!S.has){ t.v*=1.15; S.done={t:'Good call',c:'#5dff8a',s:(t.bad?'No Mars life here. The movers were Earth germs.':'No life in this one. An honest no is worth a little extra.')}; tone(720,.2,'triangle',.08); }
   else S.done={t:'Missed it',c:'#ffd23d',s:'There was something on that slide.'};
 }
-function rvDrawSpecimen(o,x,y,u,T){
-  const s=o.s*u; ctx.save(); ctx.translate(x,y); ctx.rotate(o.a); ctx.lineCap='round'; ctx.lineJoin='round';
-  if(o.k==='needle'){ ctx.fillStyle='rgba(214,232,255,.8)'; ctx.strokeStyle='#46566e'; ctx.lineWidth=1.5; for(let i=0;i<5;i++){ const a=(i-2)*.42, l=s*(.13+.05*((i*7)%3)); ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0,-s*.018); ctx.lineTo(l,0); ctx.lineTo(0,s*.018); ctx.lineTo(-s*.02,0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); } }
-  else if(o.k==='bead'){ const g=ctx.createRadialGradient(-s*.03,-s*.03,0,0,0,s*.09); g.addColorStop(0,'#f4efe2'); g.addColorStop(1,'#6d7f86'); ctx.fillStyle=g; ctx.strokeStyle='#2c3338'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0,s*.09,0,TAU); ctx.fill(); ctx.stroke(); }
-  else if(o.k==='jit'){ ctx.fillStyle='#4d6a52'; ctx.strokeStyle='#1d2b20'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.ellipse(0,0,s*.045,s*.035,0,0,TAU); ctx.fill(); ctx.stroke(); }
-  else if(o.k==='bug'||o.k==='germ'){ const germ=o.k==='germ', pinch=.5+.5*Math.sin(T*.8+o.ph); ctx.fillStyle=germ?'rgba(150,200,215,.85)':'rgba(120,205,140,.88)'; ctx.strokeStyle='#17402a'; ctx.lineWidth=1.8; for(const d of [-1,1]){ ctx.beginPath(); ctx.ellipse(d*s*(.045+.03*pinch),Math.sin(T*3+d+o.ph)*s*.008,s*.062,s*.036,0,0,TAU); ctx.fill(); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(s*(.11+.03*pinch),0); for(let i=1;i<=8;i++) ctx.lineTo(s*(.11+.03*pinch+i*.016),Math.sin(T*11-i*1.1)*s*.022*(i/8)); ctx.stroke(); }
-  else { for(let j=0;j<6;j++){ const yy=(j-2.5)*s*.033; ctx.strokeStyle=j%2?'rgba(52,30,22,.92)':'rgba(150,104,66,.9)'; ctx.lineWidth=s*(j%2?.014:.02); ctx.beginPath(); for(let i=0;i<=16;i++){ const xx=(i/16-.5)*s*.42, w=Math.sin(i*.75+o.ph+j*.16)*s*.022+Math.sin(i*1.9+j*.5)*s*.006-Math.exp(-Math.pow((i-9)/3,2))*s*.045; i?ctx.lineTo(xx,yy+w):ctx.moveTo(xx,yy+w); } ctx.stroke(); } }
-  ctx.restore();
+function rvDrawSpecimen(o,x,y,u,T,to){ const c2=to||ctx;
+  const s=o.s*u; c2.save(); c2.translate(x,y); c2.rotate(o.a); c2.lineCap='round'; c2.lineJoin='round';
+  if(o.k==='needle'){ c2.fillStyle='rgba(214,232,255,.8)'; c2.strokeStyle='#46566e'; c2.lineWidth=1.5; for(let i=0;i<5;i++){ const a=(i-2)*.42, l=s*(.13+.05*((i*7)%3)); c2.save(); c2.rotate(a); c2.beginPath(); c2.moveTo(0,-s*.018); c2.lineTo(l,0); c2.lineTo(0,s*.018); c2.lineTo(-s*.02,0); c2.closePath(); c2.fill(); c2.stroke(); c2.restore(); } }
+  else if(o.k==='bead'){ const g=c2.createRadialGradient(-s*.03,-s*.03,0,0,0,s*.09); g.addColorStop(0,'#f4efe2'); g.addColorStop(1,'#6d7f86'); c2.fillStyle=g; c2.strokeStyle='#2c3338'; c2.lineWidth=2; c2.beginPath(); c2.arc(0,0,s*.09,0,TAU); c2.fill(); c2.stroke(); }
+  else if(o.k==='jit'){ c2.fillStyle='#4d6a52'; c2.strokeStyle='#1d2b20'; c2.lineWidth=1.5; c2.beginPath(); c2.ellipse(0,0,s*.045,s*.035,0,0,TAU); c2.fill(); c2.stroke(); }
+  else if(o.k==='bug'||o.k==='germ'){ const germ=o.k==='germ', pinch=.5+.5*Math.sin(T*.8+o.ph); c2.fillStyle=germ?'rgba(150,200,215,.85)':'rgba(120,205,140,.88)'; c2.strokeStyle='#17402a'; c2.lineWidth=1.8; for(const d of [-1,1]){ c2.beginPath(); c2.ellipse(d*s*(.045+.03*pinch),Math.sin(T*3+d+o.ph)*s*.008,s*.062,s*.036,0,0,TAU); c2.fill(); c2.stroke(); } c2.beginPath(); c2.moveTo(s*(.11+.03*pinch),0); for(let i=1;i<=8;i++) c2.lineTo(s*(.11+.03*pinch+i*.016),Math.sin(T*11-i*1.1)*s*.022*(i/8)); c2.stroke(); }
+  else { for(let j=0;j<6;j++){ const yy=(j-2.5)*s*.033; c2.strokeStyle=j%2?'rgba(52,30,22,.92)':'rgba(150,104,66,.9)'; c2.lineWidth=s*(j%2?.014:.02); c2.beginPath(); for(let i=0;i<=16;i++){ const xx=(i/16-.5)*s*.42, w=Math.sin(i*.75+o.ph+j*.16)*s*.022+Math.sin(i*1.9+j*.5)*s*.006-Math.exp(-Math.pow((i-9)/3,2))*s*.045; i?c2.lineTo(xx,yy+w):c2.moveTo(xx,yy+w); } c2.stroke(); } }
+  c2.restore();
 }
 function rvDrawScope(r){
   const S=r.scope, g=rvScopeGeo(), {R,cx,cy}=g; S.T+=GL.dt; ctx.fillStyle='rgba(6,4,9,.9)'; ctx.fillRect(0,0,W,H);
@@ -3875,11 +3877,59 @@ function rvDrawScope(r){
     if(bl<.02){ ctx.globalAlpha=1; rvDrawSpecimen(o,x,y,R,S.T); } else { const d=Math.min(.07,bl*.2)*R; for(let i=0;i<5;i++){ const a=i/5*TAU; ctx.globalAlpha=.2; rvDrawSpecimen(o,x+Math.cos(a)*d,y+Math.sin(a)*d,R*(1+bl*.5),S.T); } }
     ctx.globalAlpha=1; if(o.no||o.hit){ ctx.strokeStyle=o.hit?'#1f8f4a':'#b3263f'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(x,y,R*.19,0,TAU); ctx.stroke(); } }
   ctx.restore(); ctx.globalAlpha=1; ctx.strokeStyle='rgba(251,233,208,.8)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.stroke();
+  if(!S.done) for(const o of S.o){ if(o.no) continue; const p=rvScopeAt(o,S.T), dx=X(p[0])-cx, dy=Y(p[1])-cy, d=Math.hypot(dx,dy); if(d<R*.96) continue; const a=Math.atan2(dy,dx); ctx.save(); ctx.translate(cx+Math.cos(a)*(R-14),cy+Math.sin(a)*(R-14)); ctx.rotate(a); ctx.fillStyle='#1f6fd0'; ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(10,0); ctx.lineTo(-7,-9); ctx.lineTo(-7,9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+  if(g.port){ const y0=g.fy+58, y1=g.by-34, h=y1-y0; if(h>96){ const cw=(W-32)/2, s=Math.min(27,h*.2), T=S.T; [['Alive or fossil','#5dff8a',[['bug','Swims'],['mat','Wavy layers']]],['Not life','#ff8fa0',[['needle','Crystal'],['bead','Bead'],['jit','Jiggles']]]].forEach((q,i)=>{ const X0=12+i*(cw+8); ctx.fillStyle='rgba(30,18,26,.9)'; ctx.strokeStyle=q[1]; ctx.lineWidth=1.5; ctx.beginPath(); ctx.rect(X0,y0,cw,Math.min(h,s*2+64)); ctx.fill(); ctx.stroke(); txt(q[0],X0+cw/2,y0+20,14,q[1],'center'); const n=q[2].length; q[2].forEach((z,j)=>{ const x=X0+cw*(j+.5)/n; rvIcon(z[0],ctx,x,y0+32+s,s*(n>2?.95:1),T); txt(z[1],x,y0+s*2+50,n>2?11.5:12.5,'#fbe9d0','center',1,600); }); }); } }
   if(S.done){ txt(S.done.t,g.mx,g.my+10,24,S.done.c,'center'); txtWrap(S.done.s,g.mx,g.my+34,15.5,'#fbe9d0',g.mw,'center',1,600); }
   else { txtWrap(S.msg,g.mx,g.my,14.5,'#fbe9d0',g.mw,'center',1,600);
     ctx.strokeStyle='rgba(251,233,208,.45)'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.beginPath(); let kx,ky; if(g.port){ ctx.moveTo(g.fx,g.fy); ctx.lineTo(g.fx+g.fw,g.fy); kx=g.fx+g.fw*S.fc; ky=g.fy; } else { ctx.moveTo(g.fx,g.fy-R*.8); ctx.lineTo(g.fx,g.fy+R*.8); kx=g.fx; ky=g.fy+R*1.6*(.5-S.fc); } ctx.stroke(); ctx.fillStyle='#35e0c9'; ctx.beginPath(); ctx.arc(kx,ky,15,0,TAU); ctx.fill(); txt('Focus',g.port?g.fx+g.fw/2:g.fx,g.port?g.fy+34:g.fy+R*.8+30,13,'#fbe9d0','center'); }
   const btn=(b,t,col)=>{ ctx.fillStyle='rgba(16,9,14,.8)'; ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.beginPath(); ctx.rect(b.x-b.w/2,b.y-b.h/2,b.w,b.h); ctx.fill(); ctx.stroke(); txt(t,b.x,b.y+6,16,col,'center'); };
   if(S.done) btn(g.none,'Done','#5dff8a'); else { btn(g.none,'No life here','#ffd23d'); btn(g.close,'Later','#fbe9d0'); }
+}
+/* ---- how-to cards: shown once when a tool is first used, and again from the ? button ---- */
+const RHOW={
+ drive:{t:'Mars rover',s:'Bring samples back to the lander before dark.',r:[['stick','Drag on the left to drive. Go gently in sand and stay off steep slopes.'],['drone','Stop and tap Drone to find places to dig.'],['laser','Tap Laser to scan the rock and mark a spot, then tap Drill.'],['ship','Tap Lift off at the lander to keep your samples.']]},
+ drone:{t:'Flying the drone',s:'Fly over the ground to spot places to dig.',r:[['stick','Drag on the left to fly.'],['turn','Drag on the right to turn.'],['batt','The mark on the battery shows what it needs to get back. Tap Return before then.']]},
+ laser:{t:'Scanning rock',s:'Find solid rock and mark it. You only get a few shots.',r:[['aim','Drag to aim. Tap to fire.'],['frac','Blue is a fracture. It snags the bit a lot.'],['bas','Orange is hard basalt. Slow and hot.'],['reg','Yellow dots are crumbly. The core falls apart.'],['mark','No color is solid rock. Aim there and tap Mark.']]},
+ drill:{t:'Drilling',s:'Stay in the green and the bit never jams.',r:[['pad','Hold the square. Up spins faster, right pushes harder.'],['green','Line both pointers up with the green. It keeps moving.'],['snag','Orange is a snag. Follow it before the torque line hits the top.'],['ham','Double tap to hammer through hard rock. It adds heat.']]},
+ scope:{t:'Looking for life',s:'Something on this slide may be alive. Find it and tap it.',r:[['pan','Drag the slide to look around. Arrows point to things to check.'],['focus','Slide Focus until a shape turns sharp.'],['bug','Alive: it swims and is splitting in two.'],['mat','Fossil life: wavy layers stacked up.'],['fake','Not life: crystals, round beads and specks that only jiggle.'],['none','Checked them all and found nothing? Tap No life here.']]}
+};
+const HSP=k=>({k,x:0,y:0,a:k==='bug'?0:k==='needle'?-.6:.1,s:1,ph:1});
+function rvIcon(k,c,x,y,s,T){
+  const g='#5dff8a', w='#fbe9d0', b='#8fe9ff', o='#ffb03a', L=(col,lw,...p)=>{ c.strokeStyle=col; c.lineWidth=lw; c.beginPath(); p.forEach((q,i)=>i?c.lineTo(x+q[0]*s,y+q[1]*s):c.moveTo(x+q[0]*s,y+q[1]*s)); c.stroke(); }, D=(col,X,Y,r)=>{ c.fillStyle=col; c.beginPath(); c.arc(x+X*s,y+Y*s,r*s,0,TAU); c.fill(); }, O=(col,X,Y,r,lw)=>{ c.strokeStyle=col; c.lineWidth=lw||2; c.beginPath(); c.arc(x+X*s,y+Y*s,r*s,0,TAU); c.stroke(); }, B=(col,X,Y,W2,H2)=>{ c.fillStyle=col; c.fillRect(x+X*s,y+Y*s,W2*s,H2*s); }, m=Math.sin(T*2.2);
+  c.save(); c.lineCap=c.lineJoin='round'; const lens=()=>{ c.fillStyle='#d9b48c'; c.beginPath(); c.arc(x,y,s*.95,0,TAU); c.fill(); O(w,0,0,.95); c.beginPath(); c.arc(x,y,s*.93,0,TAU); c.clip(); }, rock=()=>B('#4a3a30',-.85,-.85,1.7,1.7);
+  if(k==='stick'){ O(w,0,0,.85); D('#35e0c9',m*.35,-.3,.34); }
+  else if(k==='turn'){ L(b,3,[-.7,0],[.7,0]); L(b,3,[-.4,-.3],[-.7,0],[-.4,.3]); L(b,3,[.4,-.3],[.7,0],[.4,.3]); D(w,m*.35,0,.2); }
+  else if(k==='drone'){ const y0=m*.1; B(w,-.22,-.05+y0,.44,.36); L(w,2,[0,-.05+y0],[0,-.5+y0]); L(b,3,[-.85,-.5+y0],[.85,-.5+y0]); L(w,2,[-.2,.3+y0],[-.6,.8+y0]); L(w,2,[.2,.3+y0],[.6,.8+y0]); }
+  else if(k==='laser'){ rock(); L('#ff8fa0',3,[.75,-.75],[0,.15]); O('#fff',0,.15,.22+.12*(1+m),2); }
+  else if(k==='ship'){ L('#ffd23d',3,[-.45,.2],[-.45,-.2],[0,-.7],[.45,-.2],[.45,.2],[-.45,.2]); L('#ffd23d',2.5,[-.45,.2],[-.75,.75]); L('#ffd23d',2.5,[.45,.2],[.75,.75]); D('#ff8a3c',0,.45,.14+.05*m); }
+  else if(k==='batt'){ B('rgba(143,233,255,.25)',-.85,-.2,1.7,.4); B(b,-.85,-.2,.95,.4); L('#fff',3,[-.35,-.42],[-.35,.42]); }
+  else if(k==='aim'){ O(w,0,0,.5); for(let i=0;i<4;i++){ const a=i*TAU/4; L(w,2.5,[Math.cos(a)*.35,Math.sin(a)*.35],[Math.cos(a)*.85,Math.sin(a)*.85]); } D('#ff8fa0',0,0,.09); }
+  else if(k==='frac'){ rock(); L('rgba(90,220,255,.4)',9,[-.7,-.6],[-.1,-.1],[.05,.35],[.7,.6]); L('#c8f8ff',2.5,[-.7,-.6],[-.1,-.1],[.05,.35],[.7,.6]); }
+  else if(k==='bas'){ rock(); L('#ff6a3a',11,[-.62,.45],[-.05,.05],[.62,-.5]); }
+  else if(k==='reg'){ rock(); for(let i=0;i<16;i++) D('#ffe2a0',Math.cos(i*2.4)*.13*Math.sqrt(i+1),Math.sin(i*2.4)*.13*Math.sqrt(i+1),.055); }
+  else if(k==='mark'){ rock(); O(g,0,0,.42,2.5); D(g,0,0,.09); }
+  else if(k==='pad'){ c.strokeStyle=w; c.lineWidth=2; c.strokeRect(x-s*.8,y-s*.8,s*1.6,s*1.6); D('#35e0c9',.35*Math.sin(T*1.4),.35*Math.cos(T*1.1),.24); }
+  else if(k==='green'||k==='snag'){ const col=k==='green'?g:o, p=k==='green'?.15*m:-.4+.1*m; B('rgba(8,6,12,.8)',-.9,-.25,1.8,.5); B(col,p-.28,-.25,.56,.5); c.fillStyle='#fff'; c.beginPath(); c.moveTo(x+p*s,y+s*.25); c.lineTo(x+(p-.2)*s,y+s*.7); c.lineTo(x+(p+.2)*s,y+s*.7); c.fill(); }
+  else if(k==='ham'){ const f=(T%1.4)<.12||((T%1.4)>.24&&(T%1.4)<.36); D('#ffd23d',0,0,f?.5:.28); O('#ffd23d',0,0,f?.85:.5); }
+  else if(k==='focus'){ L('rgba(251,233,208,.5)',5,[-.85,0],[.85,0]); D('#35e0c9',.4*m,0,.28); }
+  else if(k==='pan'){ lens(); D('rgba(90,50,30,.7)',-.4+.2*m,-.2,.12); D('rgba(90,50,30,.7)',.2+.2*m,.35,.16); c.fillStyle='#1f6fd0'; c.beginPath(); c.moveTo(x+s*.88,y); c.lineTo(x+s*.55,y-s*.2); c.lineTo(x+s*.55,y+s*.2); c.fill(); }
+  else if(k==='bug'||k==='mat'||k==='needle'||k==='bead'||k==='jit'){ lens(); const j=k==='jit'?Math.sin(T*23)*.05:0; rvDrawSpecimen(HSP(k),x+(k==='bug'?Math.sin(T*.9)*.18:k==='needle'?-.15:j)*s,y+(k==='needle'?.1:0)*s,s*(k==='mat'?3.2:k==='bug'?3.4:k==='jit'?5:4),T,c); }
+  else if(k==='fake'){ lens(); rvDrawSpecimen(HSP('needle'),x-.6*s,y+.1*s,s*2.6,T,c); rvDrawSpecimen(HSP('bead'),x+.42*s,y-.35*s,s*2.6,T,c); rvDrawSpecimen(HSP('jit'),x+(.3+Math.sin(T*23)*.03)*s,y+.5*s,s*3.2,T,c); }
+  else if(k==='none'){ lens(); L('#7a2f2f',4,[-.4,-.4],[.4,.4]); L('#7a2f2f',4,[.4,-.4],[-.4,.4]); }
+  c.restore();
+}
+const rvHelpAt=()=>({x:W-SA.r-31-50,y:SA.t+29,r:17});
+function rvHelp(k){ const r=rv; r.help={k,t:0}; r.sk=r.lk=r.bt=null; (career.hw=career.hw||{})[k]=1; save(); }
+function rvHelpHUD(r){
+  const h=r.help, Q=RHOW[h.k], big=H>W, w=big?Math.min(W-28,380):Math.min(W-SA.l-SA.r-120,640), cols=big?1:2, cw=(w-32-(cols-1)*18)/cols, ic=big?25:20, fs=big?15.5:13.5; h.t+=GL.dt; const T=h.t; ctx.fillStyle='rgba(6,4,9,.82)'; ctx.fillRect(0,0,W,H);
+  ctx.font='600 '+fs+'px '+FONT; const ln=t=>{ let n=1, c=''; for(const q of t.split(' ')){ const z=c?c+' '+q:q; if(c&&ctx.measureText(z).width>cw-ic*2-16){ n++; c=q; } else c=z; } return n; }, rh=Q.r.map(q=>Math.max(ic*2+12,ln(q[1])*fs*1.2+14)), rows=[]; for(let i=0;i<Q.r.length;i+=cols) rows.push(Math.max(...rh.slice(i,i+cols)));
+  const top=big?92:72, hh=top+rows.reduce((a,b)=>a+b,0)+66, x=(W-w)/2, y=Math.max(SA.t+6,(H-hh)/2); ctx.fillStyle='#160c12'; ctx.strokeStyle='#8fe9ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.rect(x,y,w,hh); ctx.fill(); ctx.stroke(); txt(Q.t,x+16,y+34,24,'#8fe9ff'); txtWrap(Q.s,x+16,y+57,fs,'#ffd23d',w-32,'left',1,600);
+  let Y=y+top; Q.r.forEach((q,i)=>{ const c=i%cols, R0=rows[Math.floor(i/cols)], X=x+16+c*(cw+18); rvIcon(q[0],ctx,X+ic,Y+R0/2,ic,T); const n=ln(q[1]); txtWrap(q[1],X+ic*2+14,Y+R0/2-(n-1)*fs*.6+fs*.35,fs,'#fbe9d0',cw-ic*2-16,'left',1,600); if(c===cols-1||i===Q.r.length-1) Y+=R0; });
+  ctx.fillStyle='#35e0c9'; ctx.fillRect(x+16,y+hh-56,w-32,42); ctx.font='700 17px '+FONT; ctx.textAlign='center'; ctx.fillStyle='#0d0714'; ctx.fillText('Got it',W/2,y+hh-29);
+}
+function renderHow(){
+  G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div></div><h2>How to play</h2><div class="stack">${['drive','drone','laser','drill','scope'].map(k=>`<div class="panel"><h3 style="color:#8fe9ff">${RHOW[k].t}</h3><p class="sub" style="font-size:16px">${RHOW[k].s}</p>${RHOW[k].r.map(q=>`<div class="row" style="gap:12px;margin-top:8px;align-items:center;flex-wrap:nowrap"><canvas data-ic="${q[0]}" width="132" height="132" style="position:static;inset:auto;width:44px;height:44px;flex:none"></canvas><span style="font-size:16px">${q[1]}</span></div>`).join('')}${k==='scope'?'<p class="sub" style="font-size:16px;margin-top:10px">Only science cores can hold life. Try salty water and ice for microbes, and organic molecules, leopard spots, clay and carbonate for fossils. Clean the bit before you drill them.</p>':''}</div>`).join('')}</div></div>`);
+  document.querySelectorAll('canvas[data-ic]').forEach(c=>{ const x=c.getContext('2d'); x.scale(3,3); rvIcon(c.dataset.ic,x,22,22,20,.7); });
 }
 /* ---- map ---- */
 function rvReveal(x,z,R){ const c=rv.cell, i0=Math.floor((x+220)/8), j0=Math.floor((z+220)/8), n=Math.ceil(R/8); let ch=false; for(let j=j0-n;j<=j0+n;j++) for(let i=i0-n;i<=i0+n;i++){ if(i<0||j<0||i>54||j>54||c[j*55+i]) continue; if(Math.hypot(i*8-216-x,j*8-216-z)<R){ c[j*55+i]=1; ch=true; } } if(ch) rv.mapD=true; }
@@ -3895,7 +3945,7 @@ function rvPose(r,x,z,yaw,snap,dt){
   r.tilt=Math.acos(clamp(Math.cos(r.pit)*Math.cos(r.rol),-1,1))*180/Math.PI;
 }
 function stepRover(dt){
-  const r=rv, D=r.D, L=r.L, K=r.keys; if(r.msgT>0) r.msgT-=dt; r.shake=Math.max(0,r.shake-dt*2.5); if(r.st!=='go'){ if(r.st==='done') r.lift=(r.lift||0)+dt; else if(r.tip>0) r.tip=Math.min(1,r.tip+dt*.8); return; }
+  const r=rv, D=r.D, L=r.L, K=r.keys; if(r.st==='go'&&!r.help&&RHOW[r.mode==='drill'?(r.drill.ph==='run'?'drill':''):r.mode]&&!(career.hw||{})[r.mode]) rvHelp(r.mode); if(r.help) return; if(r.msgT>0) r.msgT-=dt; r.shake=Math.max(0,r.shake-dt*2.5); if(r.st!=='go'){ if(r.st==='done') r.lift=(r.lift||0)+dt; else if(r.tip>0) r.tip=Math.min(1,r.tip+dt*.8); return; }
   r.t+=dt; const nt=r.t-D.day, dark=nt>0;
   let sx=0, sy=0; if(r.sk&&r.mode!=='drill'){ const R=60; sx=(r.sk.cx-r.sk.x)/R; sy=-(r.sk.cy-r.sk.y)/R; } sx+=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0); sy+=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0); { const m=Math.hypot(sx,sy); if(m>1){ sx/=m; sy/=m; } if(Math.abs(sx)<.09) sx=0; if(Math.abs(sy)<.09) sy=0; } r.sx=sx; r.sy=sy;
   // storm and wind
@@ -3988,7 +4038,7 @@ function rvJam(r,q,why){
 function rvCarStep(r,q,dt){
   const c=q.car, K=r.keys; c.a+=((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0))*dt*2.4; const w=Math.abs(c.a-c.la)/Math.max(dt,.001); c.la=c.a; c.w=(c.w||0)+(w-(c.w||0))*(1-Math.exp(-dt*12)); const k=Math.floor(c.a/(TAU/12)); if(k!==c.tk){ c.tk=k; tone(260,.03,'square',.05); }
   let left=0; for(const p of c.p){ if(p.out){ p.out+=dt; if(p.out<.5) left++; continue; } left++; if(Math.abs(wrapAng(p.b+c.a-Math.PI/2))<.24&&c.w<1.7){ p.h+=dt; if(p.h>.3){ p.out=.001; clank(.3); tone(740,.1,'triangle',.08); buzz(25); } } else p.h=0; }
-  if(!left){ q.car=null; r.sk=null; q.nx=2+Math.random()*1.5; rvMsg('Clear. Push again.',2.5); }
+  if(!left){ q.car=null; r.sk=null; q.sn=0; q.sk=0; q.nx=2+Math.random()*1.5; rvMsg('Clear. Push again.',2.5); }
 }
 function rvFaceHUD(r){
   const s=r.las, q=r.re, big=H>W, x=s.cx+q.u, z=s.cz+q.v, p=proj(x,r.L.at(x,z)+.05,z), kn=rvSeenAt(s,q.u,q.v), m=SMAT[rvFaceMat(s,q.u,q.v)], hot=r.lt>0, R=26-(hot?6*Math.min(1,r.lt):0), col=kn?m.c:'#fbe9d0';
@@ -3997,7 +4047,7 @@ function rvFaceHUD(r){
   const tx=W/2, ty=H-SA.b-(big?34:24); txt('Shots',tx-34-(big?20:0),ty+5,15,'#ff8fa0','center'); for(let i=0;i<r.D.shots;i++){ ctx.fillStyle=i<s.sh?'#ff8fa0':'rgba(255,143,160,.2)'; ctx.fillRect(tx+(big?-14:0)+i*15,ty-9,8,16); }
 }
 /* ---- drilling ---- */
-const rvIdeal=q=>{ const l=q.ly.find(a=>q.dep<a.y1)||q.ly[q.ly.length-1], t=rv.t; return {l,c:clamp(l.p+.035*Math.sin(t*.9+q.wb),.1,.9),w:clamp(l.w+.035*Math.sin(t*.7+q.wb*2),.1,.9)}; };
+const rvIdeal=q=>{ const l=q.ly.find(a=>q.dep<a.y1)||q.ly[q.ly.length-1], t=rv.t, m=rv.D.mv, k=q.sk||0, c=(q.gp==null?l.p:q.gp)+m*(.65*Math.sin(t*1.1+q.wb)+.35*Math.sin(t*2.3+q.wb*3)), w=(q.gw==null?l.w:q.gw)+m*(.65*Math.sin(t*.9+q.wb*2)+.35*Math.sin(t*1.9+q.wb)); return {l,c:clamp(lerp(c,c*.4,k),.12,.88),w:clamp(w+k*.24*(q.sd||1),.12,.88)}; };
 /* thumb pad: right pushes harder, up spins faster */
 const rvPad=()=>{ const S=H>W?Math.min(W*.53,H*.27,230):Math.min(H*.5,210); return {x:W-SA.r-18-S,y:H-SA.b-(H>W?26:16)-S,S}; };
 function rvHammer(r){ const q=r.drill; if(!q||q.ph!=='run'||q.car||q.hcd>0||q.ham>0) return; q.ham=.75; q.hcd=1.7; q.hx=(q.hx||0)+1; buzz(60); clank(.35); }
@@ -4010,13 +4060,13 @@ function rvBore(r,dt){
   { const m=dt*.6; q.kx=clamp((q.kx==null?.4:q.kx)+((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0))*m,.03,1); q.ky=clamp((q.ky==null?.4:q.ky)+((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0))*m,.03,1); if(K.Space&&!q.car){ tg=q.kx; tw=q.ky; if(!q.ks&&r.t-(q.kt||-9)<.4) rvHammer(r); if(!q.ks) q.kt=r.t; } q.ks=!!K.Space; }
   q.p+=(tg-q.p)*(1-Math.exp(-dt*9)); q.w+=(tw-q.w)*(1-Math.exp(-dt*9)); const I=rvIdeal(q), b=D.band, e=q.p-I.c, ew=q.w-I.w, over=Math.max(0,Math.abs(e)-b)+Math.max(0,Math.abs(ew)-b); q.c=I.c; q.cw=I.w; q.b=b; q.ip=Math.abs(e)<=b; q.iw=Math.abs(ew)<=b; q.off=over; q.ham=Math.max(0,q.ham-dt); q.hcd=Math.max(0,q.hcd-dt);
   if(q.car){ q.p=0; q.w=0; q.ham=0; q.bind=0; q.tq*=Math.exp(-dt*5); q.heat=Math.max(.25,q.heat-dt*.12); rvCarStep(r,q,dt); return; } const on=q.p>.06; let rt=0;
-  // torque: the bit starts to bind, the pitch climbs, and only backing off frees it
-  if(q.bind>0){ if(q.p>I.c*.68) q.bind+=dt/D.bind; else q.bind-=dt*2.4; if(q.bind<=0){ q.bind=0; q.nx=(3+Math.random()*3)/(q.md.k*D.fuss); q.sv=(q.sv||0)+1; tone(520,.07,'triangle',.05); } else if(q.bind>=1){ rvJam(r,q,'The bit caught a pebble.'); return; } }
-  else if(on&&q.dep<.96&&(q.nx-=dt*(ew<-b?1.7:1)*(e>b?1.4:1))<=0){ q.bind=.02; if(!r.said.tq){ r.said.tq=1; say('Torque is climbing. Ease off.','rv_tq',0,'warn'); } }
+  // a snag pulls the green away for a moment. Torque only builds while you are outside the green, so good drilling never jams
+  { const l=I.l, f=1-Math.exp(-dt*4); q.gp=q.gp==null?l.p:q.gp+(l.p-q.gp)*f; q.gw=q.gw==null?l.w:q.gw+(l.w-q.gw)*f; q.sk=(q.sk||0)+((q.sn>0?1:0)-(q.sk||0))*(1-Math.exp(-dt*5)); if(q.sn>0){ q.sn-=dt; if(q.sn<=0){ q.gr=.5; q.nx=(2.6+Math.random()*2.8)/(q.md.k*D.fuss); } } else if(on&&q.dep<.93&&(q.nx-=dt)<=0){ q.sn=1.5+Math.random()*.9; q.sd=q.cw>.5?-1:1; q.gr=.6; tone(190,.1,'square',.06); buzz(30); r.shake=Math.max(r.shake,.2); if(r.coach&&!r.said.sg){ r.said.sg=1; rvMsg('Snag. Follow the green before the torque builds.',4); } } q.gr=Math.max(0,(q.gr||0)-dt); }
+  { const st=Math.max(0,e-b)+Math.max(0,Math.abs(ew)-b); if(on&&st>0&&!(q.ham>0)) q.bind+=dt*Math.min(1.5,.4+st*4)*(q.sn>0?1.2:.8)/D.bind; else q.bind-=dt*(on?1.5:2.4); q.bind=Math.max(0,q.bind); if(q.bind>.35&&!r.said.tq){ r.said.tq=1; say('Torque is climbing. Ease off.','rv_tq',0,'warn'); } if(q.bind>=1){ rvJam(r,q,'The bit caught a pebble.'); return; } }
   { const t=on?.12+q.p*.26+I.l.h*.1+(Math.random()-.5)*(over>0?.1+Math.min(.22,over*.8):.015)+(q.ham>0?.2*Math.random():0):0; q.tq+=(clamp(t+q.bind*.62,0,1)-q.tq)*(1-Math.exp(-dt*(over>0?30:14))); if((q.tt=(q.tt||0)-dt)<=0){ q.tt=.04; q.tr.push(q.tq); if(q.tr.length>70) q.tr.shift(); } }
   const good=q.ip&&q.iw;
   if(q.ham>0){ rt=.12+.17*I.l.h; q.heat+=dt*(.26+.12*q.p)*D.heat; r.shake=Math.max(r.shake,.3); if(I.l.h<.36||q.mt==='reg') q.cr+=dt*.09; }
-  else if(on){ if(!q.bind) q.all+=dt; if(good){ rt=.1*(1.2-.5*I.l.h); if(!q.bind) q.ok+=dt; q.heat+=dt*(.012-.045*(1-I.l.h)); } else { rt=Math.max(.012,.062*(1-over*1.7))*clamp(q.p/I.c,.2,1); q.heat+=dt*((Math.max(0,e-b)*.95+Math.max(0,ew-b)*1.05)*D.heat+(e>b||ew>b?.04:-.05)); } } else q.heat-=dt*.13; q.heat=clamp(q.heat,0,1); q.in=on&&good; r.pw-=dt*D.drain*(on?.0022+q.p*.0028:0); const ol=I.l; q.dep+=rt*dt; const nl=rvIdeal(q).l; if(nl!==ol){ tone(240,.12,'square',.06); buzz(25); r.shake=.25; if(r.coach&&nl.h>.6&&!r.said.hm){ r.said.hm=1; rvMsg('Hard layer. Double tap the pad to hammer through. It adds a lot of heat.',5); } }
+  else if(on){ if(!q.gr) q.all+=dt; if(good){ rt=.1*(1.2-.5*I.l.h); if(!q.gr) q.ok+=dt; q.heat+=dt*(.012-.045*(1-I.l.h)); } else { rt=Math.max(.012,.062*(1-over*1.7))*clamp(q.p/I.c,.2,1); q.heat+=dt*((Math.max(0,e-b)*.95+Math.max(0,ew-b)*1.05)*D.heat+(e>b||ew>b?.04:-.05)); } } else q.heat-=dt*.13; q.heat=clamp(q.heat,0,1); q.in=on&&good; r.pw-=dt*D.drain*(on?.0022+q.p*.0028:0); const ol=I.l; q.dep+=rt*dt; const nl=rvIdeal(q).l; if(nl!==ol){ q.gr=.6; tone(240,.12,'square',.06); buzz(25); r.shake=.25; if(r.coach&&nl.h>.6&&!r.said.hm){ r.said.hm=1; rvMsg('Hard layer. Double tap the pad to hammer through. It adds a lot of heat.',5); } }
   if(on&&AC&&cfg.sound==='on'&&noiseBuf&&(q.hs=(q.hs||0)-dt)<=0){ q.hs=q.ham>0?.05:q.in?.075:.055+Math.random()*.09; try{ const hz=62+q.w*85+q.bind*q.bind*60+q.bind*150; if(q.ham>0){ mNoise(AC.currentTime,.05,'bandpass',900,1.2,.2); tone(70,.05,'square',.06); } else if(q.in){ mNoise(AC.currentTime,.1,'bandpass',380+q.w*500,3,.035); tone(hz,.11,'triangle',.06); tone(hz*1.5,.11,'triangle',.022); } else { mNoise(AC.currentTime,.06,'bandpass',600+Math.random()*1500,1.6,.07+q.p*.06); tone(hz*(.86+Math.random()*.28),.06,'sawtooth',.03+q.bind*.02); } }catch(x){} }
   if(on&&(q.pf=(q.pf||0)-dt)<=0){ q.pf=.05; const a=Math.random()*TAU, h=q.heat>.8?1:0; emit(q.s.x+Math.cos(a)*.08,q.s.y+.06,q.s.z+Math.sin(a)*.08,Math.cos(a)*.7,.6+Math.random()*.6,Math.sin(a)*.7,.5,h?.9:.2,h?.4:.13,h?.1:.08); }
   if(q.heat>=1){ rvJam(r,q,'Overheated.'); return; }
@@ -4131,7 +4181,8 @@ function updateRover(){
 }
 /* ---- display ---- */
 function rvBar(x,y,w,v,col,t){ ctx.fillStyle='rgba(8,6,12,.5)'; ctx.fillRect(x,y,w,7); ctx.fillStyle=col; ctx.fillRect(x,y,w*clamp(v,0,1),7); if(t!=null){ ctx.fillStyle='#fff'; ctx.fillRect(x+w*clamp(t,0,1)-1,y-2,2,11); } }
-function drawRoverHUD(){
+function drawRoverHUD(){ rvHUD(); const r=rv; if(r.st!=='go'||G.mode==='results') return; if(r.help){ rvHelpHUD(r); return; } if(!r.big&&RHOW[r.mode]){ const h=rvHelpAt(); ctx.fillStyle='rgba(16,9,14,.62)'; ctx.strokeStyle='#8fe9ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(h.x,h.y,h.r,0,TAU); ctx.fill(); ctx.stroke(); txt('?',h.x,h.y+6,18,'#8fe9ff','center'); } }
+function rvHUD(){
   const r=rv, L=r.L, O=GL.rvO, D=r.D, d=r.drone, lx=SA.l+16, big=H>W; let ty=SA.t+32; if(r.st!=='go'||G.mode==='results') return; ctx.lineCap='round'; const left=D.day-r.t, F=r.mode==='drone';
   txt(left>0?'Dark in '+clockStr(left):'It is dark',lx,ty,18,left<30?'#ff6b7d':left<90?'#ffd23d':'#fbe9d0'); ty+=11; const bar=(n,v,c,t)=>{ rvBar(lx,ty,92,v,c,t); txt(n,lx+100,ty+8,13,'#fbe9d0','left',.9,600); ty+=17; };
   bar('Rover',r.pw,r.pw<.2?'#ff6b7d':'#5dff8a'); bar(d.down?'Drone down':'Drone',d.pw,'#8fe9ff',F?Math.hypot(d.x-r.x,d.z-r.z)/DRV*DFLY:null); if(r.wear>.12) bar('Wheels',1-r.wear,r.wear>.7?'#ff6b7d':'#ffb86b');
@@ -4155,7 +4206,7 @@ function drawRoverHUD(){
 function rvCard(c){ const w=Math.min(W-32,360), x=(W-w)/2, y=H>W?H*.2+66:SA.t+20, a=clamp(Math.min(c.t*3,(7-c.t)*2),0,1); ctx.globalAlpha=a*.86; ctx.fillStyle='#160c12'; ctx.strokeStyle=c.f.col; ctx.lineWidth=2; const h=c.f.c==='sci'?218:158; ctx.beginPath(); ctx.rect(x,y,w,h); ctx.fill(); ctx.stroke(); ctx.globalAlpha=1; txt(c.f.n,x+16,y+32,23,c.f.col,'left',a); txt(c.f.tag,x+w-16,y+30,14,c.f.tag==='Real'?'#5dff8a':'#ffd23d','right',a); txt('Core quality '+Math.round(c.q*100)+'%, worth '+fmtM(c.v*rv.d.pay),x+16,y+54,15,'#fbe9d0','left',a,600); let yy=y+78; if(c.f.c==='sci'){ const e=[['Clue in the air or from the drone',c.air],['Laser reading',c.las],['Clean core',!c.bad]]; e.forEach(q=>{ txt((q[1]?'✓ ':'✕ ')+q[0],x+16,yy,14,q[1]?'#5dff8a':'#ff8fa0','left',a,600); yy+=18; }); yy+=6; } txtWrap(c.f.f,x+16,yy+2,14.5,'#fbe9d0',w-32,'left',a*.92,500); }
 function rvDrillHUD(r){
   const q=r.drill, big=H>W; if(q.ph==='arm'){ txt('Arm going down',W/2,H*.78,18,'#fbe9d0','center'); return; } if(q.ph==='up') return; if(q.car){ rvCarHUD(r,q); return; }
-  const P=rvPad(), S=P.S, X=P.x, Y=P.y, c=q.c==null?.5:q.c, cw=q.cw==null?.5:q.cw, b=q.b||.1, on=q.p>.04, L=rvIdeal(q).l, i=q.ly.indexOf(L), show=q.kn||r.dk!=='hard', B=15, gap=7, dx=X+q.p*S, dy=Y+(1-q.w)*S, ok='#5dff8a', dim='rgba(93,255,138,.6)', bg='rgba(8,6,12,.66)';
+  const P=rvPad(), S=P.S, X=P.x, Y=P.y, c=q.c==null?.5:q.c, cw=q.cw==null?.5:q.cw, b=q.b||.1, on=q.p>.04, L=rvIdeal(q).l, i=q.ly.indexOf(L), show=q.kn||r.dk!=='hard', B=15, gap=7, dx=X+q.p*S, dy=Y+(1-q.w)*S, ok='#5dff8a', dim=q.sn>0?'#ffb03a':'rgba(93,255,138,.6)', bg='rgba(8,6,12,.66)';
   // pad
   ctx.fillStyle='rgba(8,10,16,.5)'; ctx.fillRect(X,Y,S,S); ctx.strokeStyle='rgba(143,233,255,.13)'; ctx.lineWidth=1; ctx.beginPath(); for(let k=1;k<6;k++){ ctx.moveTo(X+S*k/6,Y); ctx.lineTo(X+S*k/6,Y+S); ctx.moveTo(X,Y+S*k/6); ctx.lineTo(X+S,Y+S*k/6); } ctx.stroke(); ctx.strokeStyle=q.ham>0?'#ffd23d':q.in?ok:'rgba(251,233,208,.55)'; ctx.lineWidth=q.in||q.ham>0?4:2; ctx.strokeRect(X,Y,S,S);
   // gauges: weight on bit along the top, rotation down the left
@@ -4166,13 +4217,13 @@ function rvDrillHUD(r){
   if(on){ ctx.fillStyle=q.ham>0?'#ffd23d':q.in?ok:'#fbe9d0'; ctx.beginPath(); ctx.arc(dx,dy,q.ham>0?20+Math.random()*7:13,0,TAU); ctx.globalAlpha=.85; ctx.fill(); ctx.globalAlpha=1; }
   txt('Weight on bit '+Math.round(q.p*100)+'%',X,gy-9,13,q.ip&&on?ok:'#fbe9d0','left',1,600); ctx.save(); ctx.translate(gx-8,Y+S); ctx.rotate(-Math.PI/2); txt('Rotation '+Math.round(q.w*100)+'%',0,0,13,q.iw&&on?ok:'#fbe9d0','left',1,600); ctx.restore();
   // telemetry: torque trace, bit heat and hammer level (NASA's drill runs on levels 0 to 20)
-  { const th=big?50:36, TY=gy-28-th, hot=q.bind>.12, lv=q.ham>0?20:on?Math.round(2+L.h*12):0; ctx.fillStyle=bg; ctx.fillRect(X-6,TY-22,S+12,th+26); txt('Torque',X,TY-7,12.5,hot?'#ffb03a':'#fbe9d0','left',1,600); txt('Hammer '+lv+'/20',X+S,TY-7,12.5,q.ham>0?'#ffd23d':'#fbe9d0','right',1,600);
+  { const th=big?50:36, TY=gy-28-th, hot=q.bind>.12, lv=q.ham>0?20:on?Math.round(2+L.h*12):0; ctx.fillStyle=bg; ctx.fillRect(X-6,TY-22,S+12,th+26); txt(q.sn>0?'Snag':'Torque',X,TY-7,12.5,hot||q.sn>0?'#ffb03a':'#fbe9d0','left',1,600); txt('Hammer '+lv+'/20',X+S,TY-7,12.5,q.ham>0?'#ffd23d':'#fbe9d0','right',1,600);
     ctx.strokeStyle='rgba(255,107,125,.8)'; ctx.lineWidth=1.5; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(X,TY+th*.12); ctx.lineTo(X+S,TY+th*.12); ctx.stroke(); ctx.setLineDash([]); ctx.strokeStyle=q.bind>.55?'#ff6b7d':hot?'#ffb03a':q.in?ok:'#8fe9ff'; ctx.lineWidth=2.4; ctx.lineJoin='round'; ctx.beginPath(); q.tr.forEach((v,k)=>{ const a=X+k/69*S, z=TY+th*(1-v*.88); k?ctx.lineTo(a,z):ctx.moveTo(a,z); }); ctx.stroke(); }
   if(q.bind>.1){ const a=clamp(q.bind,0,1)*.55, G2=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.62); G2.addColorStop(0,'rgba(255,60,50,0)'); G2.addColorStop(1,'rgba(255,60,50,'+a+')'); ctx.fillStyle=G2; ctx.fillRect(0,0,W,H); }
   // core so far, and heat beside it
   const y=big?Y-60:SA.t+134, h=big?H-SA.b-112-y:H*.33, x=SA.l+18, LW=26; q.ly.forEach(l=>{ const kn=q.dep>=l.y0||q.kn; ctx.fillStyle=kn?`hsl(${24-l.h*8},${46-l.h*24}%,${58-l.h*36}%)`:'#3a2a24'; ctx.fillRect(x,y+h*l.y0,LW,h*(l.y1-l.y0)-1.5); txt(kn?(l.h<.35?'Soft':l.h<.62?'Firm':'Hard'):'?',x+LW+26,y+h*(l.y0+l.y1)/2+5,13,l===L?'#ffd23d':'#fbe9d0','left',.95,600); }); ctx.strokeStyle='#e8ecf4'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(x+LW/2,y-10); ctx.lineTo(x+LW/2,y+h*q.dep); ctx.stroke(); txt(Math.round(q.dep*100)+'%',x+LW/2,y-16,13,'#fbe9d0','center');
   { const hx=x+LW+6; ctx.fillStyle=bg; ctx.fillRect(hx,y,12,h); ctx.fillStyle=q.heat>.75?'#ff4f4f':q.heat>.45?'#ffb03a':'#ffd98a'; ctx.fillRect(hx+2,y+h*(1-q.heat),8,h*q.heat); txt('Heat',hx+4,y+h+17,12.5,q.heat>.75?'#ff6b7d':'#fbe9d0','center',1,600); }
-  if(r.coach&&r.msgT<=0){ const t=q.bind>.1?'Ease off':!on?'Hold the pad':!q.ip?(q.p<c?'Push harder':'Push less'):!q.iw?(q.w<cw?'Spin faster':'Spin slower'):''; if(t) txt(t,W/2,big?H*.34:SA.t+90,20,q.bind>.1?'#ff6b7d':'#ffd23d','center'); }
+  if(r.coach&&r.msgT<=0){ const t=!on?'Hold the pad':!q.ip?(q.p<c?'Push harder':'Push less'):!q.iw?(q.w<cw?'Spin faster':'Spin slower'):''; if(t) txt(t,W/2,big?H*.34:SA.t+90,20,q.bind>.1?'#ff6b7d':'#ffd23d','center'); }
 }
 function rvCarHUD(r,q){
   const g=rvCarAt(), c=q.car, R=g.R; ctx.fillStyle='rgba(8,5,10,.5)'; ctx.fillRect(0,0,W,H); ctx.save(); ctx.translate(g.x,g.y);
