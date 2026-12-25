@@ -3698,7 +3698,9 @@ const RFIND=[
  {id:'carb',n:'Carbonates',tag:'Real',c:'sci',v:5.2,h:[.4,.6,.5],m:0,clue:'pale',at:'channel',las:'Carbonate',col:'#d9e3c4',f:'Perseverance found carbonates in Jezero Crater. They form in water and are good at preserving traces of life.'},
  {id:'orgn',n:'Organic molecules',tag:'Real',c:'sci',v:8,h:[.3,.5,.7],m:.7,clue:'streak',at:'channel',las:'Carbon',col:'#c9a98c',f:'Curiosity found carbon-based molecules in mudstone about 3 billion years old. Life can make them, but so can ordinary chemistry.'},
  {id:'brin',n:'Salty water',tag:'Possible',c:'sci',v:10,h:[.2,.65,.15],m:.5,clue:'streak',at:'crater',las:'Salt and hydrogen',col:'#6fd0e8',f:'Salt can keep water liquid far below its normal freezing point. Thin brines may form on Mars, but none has been confirmed.'},
- {id:'leop',n:'Leopard spots',tag:'Possible',c:'sci',v:12,h:[.45,.7,.55],m:1,clue:'streak',at:'channel',las:'Carbon, iron and phosphorus',col:'#d8a07a',f:'Perseverance found a rock with spots like these in 2024. Microbes may have made them, but chemistry alone could too.'}
+ {id:'leop',n:'Leopard spots',tag:'Possible',c:'sci',v:12,h:[.45,.7,.55],m:1,clue:'streak',at:'channel',las:'Carbon, iron and phosphorus',col:'#d8a07a',f:'Perseverance found a rock with spots like these in 2024. Microbes may have made them, but chemistry alone could too.'},
+ {id:'mats',n:'Fossil microbe mat',tag:'Fiction',c:'sci',scope:true,col:'#c9a0ff',f:'On Earth, layered mats like this are some of the oldest signs of life, about 3.5 billion years old. None has been found on Mars.'},
+ {id:'bugs',n:'Living microbes',tag:'Fiction',c:'sci',scope:true,col:'#9dffb0',f:'Nothing alive has ever been found on Mars. This is a what-if. A real claim would need samples checked in labs on Earth.'}
 ];
 const RFBY=Object.fromEntries(RFIND.map(f=>[f.id,f])), CLUE={shine:'Shiny rock',pale:'Pale patch',streak:'Dark streaks'};
 const RVD={
@@ -3753,7 +3755,7 @@ function startRover(){
   const yaw=Math.PI/2-RVA+Math.PI; rv={L,D,dk,d:DIFF[dk],t:0,x:0,z:0,yaw:RVA*-1+Math.PI,v:0,w:0,sink:0,stuck:false,pw:1,wear:0,tubes:[],mode:'drive',dirty:false,st:'go',cy:0,cp:0,cyT:9,lk:null,sk:null,bt:null,mast:false,big:false,sx:0,sy:0,odo:0,meth:0,pk:0,near:null,nd:1e9,rad:0,rp:0,tilt:0,tipT:0,drill:null,las:null,lt:0,msg:'',msgT:0,shake:0,keys:{},up:new THREE.Vector3(0,1,0),wy:[0,0,0,0,0,0],roll:0,arm:0,tip:0,nl:0,
     drone:{pw:1,on:false,down:false,x:0,z:0,y:0,yaw:0,vx:0,vz:0},storm:rg()<D.storm?{t0:D.day*(.42+rg()*.25),len:44+rg()*16,k:0,w:0}:null,wind:rg()*TAU,coach:(career.rvn||0)<2?1:0,cs:{},said:{},seenK:0};
   // start beside the lander, nose toward open ground
-  { let b=null; for(let k=0;k<16;k++){ const a=k/16*TAU, x=Math.sin(a)*12, z=Math.cos(a)*12; let c=0; for(let d=14;d<60;d+=6) c+=L.slope(Math.sin(a)*d,Math.cos(a)*d)+L.parts(Math.sin(a)*d,Math.cos(a)*d)[0]*20; if(!b||c<b.c) b={c,a,x,z}; } rv.x=b.x; rv.z=b.z; rv.yaw=b.a; }
+  { let b=null; for(let k=0;k<16;k++){ const a=k/16*TAU, x=Math.sin(a)*19, z=Math.cos(a)*19; let c=0; for(let d=14;d<60;d+=6) c+=L.slope(Math.sin(a)*d,Math.cos(a)*d)+L.parts(Math.sin(a)*d,Math.cos(a)*d)[0]*20; if(!b||c<b.c) b={c,a,x,z}; } rv.x=b.x; rv.z=b.z; rv.yaw=b.a; }
   rv.cell=new Uint8Array(55*55); rv.mapc=null; rvReveal(rv.x,rv.z,30);
   run={world:G.world,state:'fly',result:null,particles:[],L:{x:0,y:0,th:0,thr:0,vx:0,vy:0},mode:'rover',tutorial:false,T:null,d:DIFF[dk],endT:0,after:''};
   G.tutorial=false; G.mode='rover'; G.paused=false; mine=null; dock=null; eva=null; setControls(false); setDockCtl(false); $('#pausebtn').hidden=false; $('#banner').hidden=true; showUiScreen(''); GL.key=null;
@@ -3761,8 +3763,8 @@ function startRover(){
 }
 function rvEnd(ok,why){
   const r=rv; if(r.st!=='go') return; r.st=ok?'done':'lost'; r.lk=r.sk=r.bt=null; $('#pausebtn').hidden=true; showUiScreen('');
-  if(ok){ const pay=r.tubes.reduce((a,t)=>a+t.v,0)*r.d.pay, pv=r.tubes.filter(t=>t.proof); const F=career.finds=career.finds||{}, nw=[]; r.tubes.forEach(t=>{ if(t.bad||(t.f.c==='sci'&&!t.proof)) return; if(!F[t.f.id]) nw.push(t.f.id); F[t.f.id]=(F[t.f.id]||0)+1; }); career.rvn=(career.rvn||0)+1;
-    run.result={ok:true,kind:'rover',payout:round1(pay),raw:pay,n:r.tubes.length,proof:pv.length,time:r.t,tubes:r.tubes.map(t=>({n:t.f.n,id:t.f.id,v:round1(t.v*r.d.pay),q:t.q,proof:t.proof,bad:t.bad,sci:t.f.c==='sci'})),fresh2:nw,left:r.D.day-r.t}; r.lift=0; run.endT=4.6; tone(660,.15,'triangle',.1); setTimeout(()=>tone(880,.3,'triangle',.1),140); say('Samples are aboard. Lifting off.','rv_up',0,'crit'); }
+  if(ok){ const pay=r.tubes.reduce((a,t)=>a+t.v,0)*r.d.pay, pv=r.tubes.filter(t=>t.proof); const F=career.finds=career.finds||{}, nw=[]; r.tubes.forEach(t=>{ if(t.bad||(t.f.c==='sci'&&!t.proof)) return; if(!F[t.f.id]) nw.push(t.f.id); F[t.f.id]=(F[t.f.id]||0)+1; if(t.life){ if(!F[t.life]) nw.push(t.life); F[t.life]=(F[t.life]||0)+1; } }); career.rvn=(career.rvn||0)+1;
+    run.result={ok:true,kind:'rover',payout:round1(pay),raw:pay,n:r.tubes.length,proof:pv.length,time:r.t,tubes:r.tubes.map(t=>({n:t.f.n+(t.life==='bugs'?', alive':t.life?', fossils':''),id:t.f.id,v:round1(t.v*r.d.pay),q:t.q,proof:t.proof,bad:t.bad,sci:t.f.c==='sci'})),fresh2:nw,left:r.D.day-r.t}; r.lift=0; run.endT=4.6; tone(660,.15,'triangle',.1); setTimeout(()=>tone(880,.3,'triangle',.1),140); say('Samples are aboard. Lifting off.','rv_up',0,'crit'); }
   else { run.result={ok:false,kind:'rover',reason:why,cost:round1(run.world.crash*r.d.crash),noDmg:true}; run.endT=3.2; tone(120,.6,'sawtooth',.1); buzz(200); } run.after='results';
 }
 /* ---- controls ---- */
@@ -3773,24 +3775,26 @@ function rvBtns(r){
   const o=[], add=(k,t,big,col,dim)=>o.push({k,t,big,col,dim});
   if(r.mode==='drive'){ const s=rvMine(r), l=rvLas(r), dr=r.drone;
     if(rvHome(r)&&r.tubes.length) add('home','Lift off',1,'#5dff8a'); else if(s&&r.tubes.length<CAP) add('drill','Drill',1,'#ffd23d'); else if(dr.down){ if(Math.hypot(dr.x-r.x,dr.z-r.z)<7) add('pick','Pick up',1,'#8fe9ff'); } 
-    if(l) add('laser','Laser',!s,'#ff8fa0'); if(s&&r.dirty) add('clean','Clean',0,'#8fe9ff'); if(!dr.down&&Math.abs(r.v)<.5) add('drone','Drone',!s&&!l&&!(rvHome(r)&&r.tubes.length),'#8fe9ff',dr.pw<.2||(r.storm&&r.storm.k>.25)); add('mast',r.mast?'Chase':'Mast',0,'#fbe9d0'); }
+    if(l) add('laser','Laser',!s,'#ff8fa0'); if(s&&r.dirty) add('clean','Clean',0,'#8fe9ff'); if(!dr.down&&Math.abs(r.v)<.5) add('drone','Drone',!s&&!l&&!(rvHome(r)&&r.tubes.length),'#8fe9ff',dr.pw<.2||(r.storm&&r.storm.k>.25)); if(Math.abs(r.v)<.5&&rvToScope(r)) add('scope','Scope',0,'#c9a0ff'); add('mast',r.mast?'Chase':'Mast',0,'#fbe9d0'); }
   else if(r.mode==='drone') add('back','Return',1,'#5dff8a'); else if(r.mode==='drill'&&r.drill.ph==='run') add('stop','Stop',0,'#ff8fa0');
   if(r.mode==='drill'){ o.forEach(b=>{ b.r=29; b.x=SA.l+18+29; b.y=H-SA.b-22-29; }); return o; }
   let y=H-SA.b-22; const X=W-SA.r-14; o.sort((a,b)=>b.big-a.big); for(const b of o){ b.r=b.big?39:29; b.x=X-39; b.y=y-b.r; y-=b.r*2+10; } return o;
 }
 function rvDown(ev){
   const r=rv, id=ev.pointerId, x=ev.clientX, y=ev.clientY; if(r.st!=='go') return; try{cv.setPointerCapture(id);}catch(_){}
+  if(r.mode==='scope'){ rvScopeDown(ev); return; }
   const m=rvMapAt(r); if(r.mode!=='drill'&&(r.big||Math.hypot(x-m.x,y-m.y)<m.r+6)){ r.big=!r.big; return; }
   for(const b of rvBtns(r)) if(Math.hypot(x-b.x,y-b.y)<b.r+7){ r.bt={id,k:b.k,t:r.t}; rvAct(b.k,b.dim); return; }
   if(r.mode==='drill'){ if(!r.sk) r.sk={id,x,y,cx:x,cy:y}; return; }
   if(x<W*.5&&!r.sk){ r.sk={id,x,y,cx:x,cy:y}; return; } if(!r.lk) r.lk={id,x,y};
 }
-function rvMove(ev){ const r=rv, id=ev.pointerId, x=ev.clientX, y=ev.clientY; if(r.sk&&r.sk.id===id){ r.sk.cx=x; r.sk.cy=y; } if(r.lk&&r.lk.id===id){ const dx=x-r.lk.x, dy=y-r.lk.y; if(r.mode==='drone') r.drone.yaw-=dx*.006; else { r.cy-=dx*.006; r.cyT=0; } r.cp=clamp(r.cp+dy*.004,-.35,.75); r.lk.x=x; r.lk.y=y; } }
-function rvUp(ev){ const r=rv, id=ev.pointerId; for(const k of ['sk','lk','bt']) if(r[k]&&r[k].id===id) r[k]=null; }
+function rvMove(ev){ const r=rv, id=ev.pointerId, x=ev.clientX, y=ev.clientY; if(r.mode==='scope'){ rvScopeMove(ev); return; } if(r.sk&&r.sk.id===id){ r.sk.cx=x; r.sk.cy=y; } if(r.lk&&r.lk.id===id){ const dx=x-r.lk.x, dy=y-r.lk.y; if(r.mode==='drone') r.drone.yaw-=dx*.006; else { r.cy-=dx*.006; r.cyT=0; } r.cp=clamp(r.cp+dy*.004,-.35,.75); r.lk.x=x; r.lk.y=y; } }
+function rvUp(ev){ const r=rv, id=ev.pointerId; if(r.mode==='scope'){ rvScopeUp(ev); return; } for(const k of ['sk','lk','bt']) if(r[k]&&r[k].id===id) r[k]=null; }
 addEventListener('keydown',ev=>{ if(G.mode==='rover'&&rv&&!ev.repeat){ rv.keys[ev.code]=1; const k={KeyE:0,KeyF:1,KeyR:2,KeyQ:3}[ev.code]; if(k!=null&&rv.st==='go'){ const b=rvBtns(rv)[k]; if(b) rvAct(b.k,b.dim); } } }); addEventListener('keyup',ev=>{ if(rv) rv.keys[ev.code]=0; });
 function rvAct(k,dim){
   const r=rv, d=r.drone; if(G.paused||r.st!=='go') return; const no=t=>{ tone(150,.12,'square',.06); rvMsg(t,3); };
-  if(k==='mast'){ r.mast=!r.mast; r.cy=0; r.cp=0; tone(500,.05,'square',.04); }
+  if(k==='scope'){ rvScopeOpen(r); }
+  else if(k==='mast'){ r.mast=!r.mast; r.cy=0; r.cp=0; tone(500,.05,'square',.04); }
   else if(k==='drone'){ if(r.storm&&r.storm.k>.25) return no('Too much wind to fly.'); if(d.pw<.2) return no('The drone is still charging.'); r.mode='drone'; r.cs.dr=1; d.on=true; d.x=r.x+Math.sin(r.yaw)*2.5; d.z=r.z+Math.cos(r.yaw)*2.5; d.y=r.L.at(d.x,d.z)+.3; d.yaw=r.yaw; d.vx=d.vz=0; r.cp=0; r.sk=null; if(r.coach) rvMsg('Drag on the left to fly and on the right to turn. Fly over the ground to spot dig sites.',5); say('Drone is up.','rv_dr',20,'info'); }
   else if(k==='back'){ const L=Math.hypot(d.x-r.x,d.z-r.z), need=L/DRV*DFLY; r.mode='drive'; r.sk=null; d.on=false; if(need>d.pw+.004){ const f=d.pw/need; d.x=lerp(d.x,r.x,f); d.z=lerp(d.z,r.z,f); d.pw=0; rvDrop('The drone ran flat on the way back. Drive over and pick it up.'); } else { d.pw=Math.max(0,d.pw-need); tone(620,.1,'triangle',.07); } }
   else if(k==='pick'){ d.down=false; tone(720,.14,'triangle',.09); rvMsg('Drone is back aboard and charging.',3); }
@@ -3803,6 +3807,76 @@ function rvAct(k,dim){
   else if(k==='home') rvEnd(true);
 }
 function rvDrop(t){ const d=rv.drone; d.on=false; d.down=true; d.y=rv.L.at(d.x,d.z); rvMsg(t,5); tone(200,.4,'sawtooth',.06); buzz(80); say('We lost power on the drone.','rv_dl',0,'warn'); }
+/* ---- microscope: tell life apart from rock that only looks like it ---- */
+const SLIFE={brin:['bug',.65],ice:['bug',.4],orgn:['mat',.6],leop:['mat',.7],clay:['mat',.4],carb:['mat',.4]};
+const SWHY={needle:'Crystals. Straight edges and sharp tips grow without any life.',bead:'A mineral bead. Perfectly round, all alone and never changing.',jit:'It only jiggles in place. Water molecules bumping a speck can do that.',germ:'That moves, but it is an Earth germ from the dirty drill bit.'};
+const rvToScope=r=>r.tubes.find(t=>SLIFE[t.f.id]&&!t.looked);
+function rvSlide(t){
+  const rg=mulberry(hashStr(G.seed+'|scope|'+t.j)), L=SLIFE[t.f.id], has=!t.bad&&rg()<L[1], o=[];
+  const put=(k,extra)=>{ let x=0,y=0; for(let i=0;i<60;i++){ const a=rg()*TAU, d=.18+Math.sqrt(rg())*1.25; x=Math.cos(a)*d; y=Math.sin(a)*d; if(o.every(q=>Math.hypot(q.x-x,q.y-y)>.46)) break; } o.push({k,x,y,z:.12+rg()*.76,a:rg()*TAU,s:.85+rg()*.3,ph:rg()*9,...extra}); };
+  if(t.bad) for(let i=0;i<3;i++) put('germ'); else if(has) for(let i=0;i<2;i++) put(L[0]);
+  put('needle'); put('bead'); put('jit'); put(rg()<.5?'needle':'bead');
+  const g=[]; for(let i=0;i<130;i++) g.push([(rg()-.5)*3.4,(rg()-.5)*3.4,.012+rg()*rg()*.09,rg()*TAU,rg(),rg()]);
+  return {t,o,g,has,px:0,py:0,fc:.5,miss:0,done:null,msg:'Drag to look around. Slide Focus until things turn sharp, then tap anything alive.',T:0,moved:false};
+}
+function rvScopeOpen(r){
+  const t=rvToScope(r); if(!t) return; r.scope=t.slide||(t.slide=rvSlide(t)); r.mode='scope'; r.v=0; r.w=0; r.sk=r.lk=r.bt=null; r.card=null; tone(520,.12,'sine',.07);
+}
+function rvScopeGeo(){ const R=Math.min(W*.43,H*(H>W?.26:.34)); const cx=H>W?W/2:W*.36, cy=H>W?SA.t+112+R:H*.5; const fx=H>W?SA.l+40:cx+R+40, fy=H>W?cy+R+78:cy, fw=H>W?W-SA.l-SA.r-80:0; const by=H-SA.b-44, P=H>W; return {R,cx,cy,fx,fy,fw,port:P,by, mx:P?cx:W*.78, my:P?cy+R+24:H*.4+112, mw:P?Math.min(W-40,420):Math.min(250,W*.34),
+  none:{x:H>W?W*.29:W*.78,y:H>W?by:H*.4,w:Math.min(170,W*.42),h:48}, close:{x:H>W?W*.74:W*.78,y:H>W?by:H*.4+64,w:Math.min(140,W*.38),h:48}}; }
+const inBox=(b,x,y)=>Math.abs(x-b.x)<b.w/2+4&&Math.abs(y-b.y)<b.h/2+6;
+function rvScopeFocus(S,g,x,y){ S.fc=g.port?clamp((x-g.fx)/g.fw,0,1):clamp(.5-(y-g.fy)/(g.R*1.6),0,1); }
+function rvScopeDown(ev){
+  const r=rv, S=r.scope, g=rvScopeGeo(), id=ev.pointerId, x=ev.clientX, y=ev.clientY;
+  if(inBox(g.close,x,y)||(S.done&&inBox(g.none,x,y))){ r.mode='drive'; r.scope=null; r.sk=null; tone(400,.08,'square',.04); return; }
+  if(S.done) return;
+  if(inBox(g.none,x,y)){ rvScopeEnd(r,S,null); return; }
+  const onF=g.port?Math.abs(y-g.fy)<34:(Math.abs(x-g.fx)<34&&Math.abs(y-g.fy)<g.R);
+  if(onF){ r.lk={id,f:1}; rvScopeFocus(S,g,x,y); } else if(Math.hypot(x-g.cx,y-g.cy)<g.R) r.lk={id,x,y,x0:x,y0:y,d:0};
+}
+function rvScopeMove(ev){
+  const r=rv, S=r.scope, q=r.lk; if(!q||q.id!==ev.pointerId) return; const g=rvScopeGeo(), x=ev.clientX, y=ev.clientY;
+  if(q.f){ rvScopeFocus(S,g,x,y); return; } q.d=Math.max(q.d,Math.hypot(x-q.x0,y-q.y0)); if(q.d>9){ S.px=clamp(S.px-(x-q.x)/g.R,-1,1); S.py=clamp(S.py-(y-q.y)/g.R,-1,1); } q.x=x; q.y=y;
+}
+function rvScopeUp(ev){
+  const r=rv, S=r.scope, q=r.lk; if(!q||q.id!==ev.pointerId) return; r.lk=null; if(q.f||q.d>9||S.done) return; const g=rvScopeGeo();
+  const x=(q.x0-g.cx)/g.R+S.px, y=(q.y0-g.cy)/g.R+S.py; let b=null, bd=.24; for(const o of S.o){ const p=rvScopeAt(o,S.T), d=Math.hypot(p[0]-x,p[1]-y); if(d<bd){ bd=d; b=o; } }
+  if(!b){ S.msg='Nothing there but grit.'; return; } if(b.no) return; if(Math.abs(b.z-S.fc)>.13){ S.msg='Too blurry to judge. Focus on it first.'; tone(200,.1,'square',.05); return; }
+  if(b.k==='mat'||b.k==='bug'){ b.hit=true; rvScopeEnd(r,S,b); return; }
+  b.no=true; S.miss++; S.msg=SWHY[b.k]; tone(150,.2,'square',.07); buzz(40); if(S.miss>=3){ S.done={t:'Slide used up',c:'#ff8fa0',s:'Three wrong calls. The team will not trust this one.'}; S.t.looked=true; }
+}
+const rvScopeAt=(o,T)=>o.k==='bug'||o.k==='germ'?[o.x+Math.sin(T*.55+o.ph)*.13,o.y+Math.cos(T*.4+o.ph)*.1]:o.k==='jit'?[o.x+Math.sin(T*23+o.ph)*.009,o.y+Math.cos(T*29+o.ph)*.009]:[o.x,o.y];
+function rvScopeEnd(r,S,b){
+  const t=S.t; t.looked=true;
+  if(b){ const bug=b.k==='bug'; t.life=bug?'bugs':'mats'; t.v*=bug?2.5:1.8; t.proof=true; S.done={t:bug?'It is alive':'Fossil life',c:RFBY[t.life].col,s:(bug?'It swims and it is splitting in two.':'Wavy layers, stacked the way microbes grow.')+' Now worth '+fmtM(t.v*r.d.pay)+'.'}; tone(660,.2,'triangle',.1); setTimeout(()=>tone(990,.35,'triangle',.1),180); buzz(120); say('Life detected. Check that twice.','rv_lf',0,'crit'); }
+  else if(!S.has){ t.v*=1.15; S.done={t:'Good call',c:'#5dff8a',s:(t.bad?'No Mars life here. The movers were Earth germs.':'No life in this one. An honest no is worth a little extra.')}; tone(720,.2,'triangle',.08); }
+  else S.done={t:'Missed it',c:'#ffd23d',s:'There was something on that slide.'};
+}
+function rvDrawSpecimen(o,x,y,u,T){
+  const s=o.s*u; ctx.save(); ctx.translate(x,y); ctx.rotate(o.a); ctx.lineCap='round'; ctx.lineJoin='round';
+  if(o.k==='needle'){ ctx.fillStyle='rgba(214,232,255,.8)'; ctx.strokeStyle='#46566e'; ctx.lineWidth=1.5; for(let i=0;i<5;i++){ const a=(i-2)*.42, l=s*(.13+.05*((i*7)%3)); ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0,-s*.018); ctx.lineTo(l,0); ctx.lineTo(0,s*.018); ctx.lineTo(-s*.02,0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); } }
+  else if(o.k==='bead'){ const g=ctx.createRadialGradient(-s*.03,-s*.03,0,0,0,s*.09); g.addColorStop(0,'#f4efe2'); g.addColorStop(1,'#6d7f86'); ctx.fillStyle=g; ctx.strokeStyle='#2c3338'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0,s*.09,0,TAU); ctx.fill(); ctx.stroke(); }
+  else if(o.k==='jit'){ ctx.fillStyle='#4d6a52'; ctx.strokeStyle='#1d2b20'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.ellipse(0,0,s*.045,s*.035,0,0,TAU); ctx.fill(); ctx.stroke(); }
+  else if(o.k==='bug'||o.k==='germ'){ const germ=o.k==='germ', pinch=.5+.5*Math.sin(T*.8+o.ph); ctx.fillStyle=germ?'rgba(150,200,215,.85)':'rgba(120,205,140,.88)'; ctx.strokeStyle='#17402a'; ctx.lineWidth=1.8; for(const d of [-1,1]){ ctx.beginPath(); ctx.ellipse(d*s*(.045+.03*pinch),Math.sin(T*3+d+o.ph)*s*.008,s*.062,s*.036,0,0,TAU); ctx.fill(); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(s*(.11+.03*pinch),0); for(let i=1;i<=8;i++) ctx.lineTo(s*(.11+.03*pinch+i*.016),Math.sin(T*11-i*1.1)*s*.022*(i/8)); ctx.stroke(); }
+  else { for(let j=0;j<6;j++){ const yy=(j-2.5)*s*.033; ctx.strokeStyle=j%2?'rgba(52,30,22,.92)':'rgba(150,104,66,.9)'; ctx.lineWidth=s*(j%2?.014:.02); ctx.beginPath(); for(let i=0;i<=16;i++){ const xx=(i/16-.5)*s*.42, w=Math.sin(i*.75+o.ph+j*.16)*s*.022+Math.sin(i*1.9+j*.5)*s*.006-Math.exp(-Math.pow((i-9)/3,2))*s*.045; i?ctx.lineTo(xx,yy+w):ctx.moveTo(xx,yy+w); } ctx.stroke(); } }
+  ctx.restore();
+}
+function rvDrawScope(r){
+  const S=r.scope, g=rvScopeGeo(), {R,cx,cy}=g; S.T+=GL.dt; ctx.fillStyle='rgba(6,4,9,.9)'; ctx.fillRect(0,0,W,H);
+  txt('Microscope · '+S.t.f.n,cx,cy-R-34,19,S.t.f.col,'center'); txt('Dark in '+clockStr(Math.max(0,r.D.day-r.t))+'  ·  Wrong calls left '+(3-S.miss),cx,cy-R-14,13.5,r.D.day-r.t<60?'#ff6b7d':'#fbe9d0','center',.9,600);
+  ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.clip(); const bg=ctx.createRadialGradient(cx,cy,0,cx,cy,R); bg.addColorStop(0,'#e7c9a4'); bg.addColorStop(1,'#8d6449'); ctx.fillStyle=bg; ctx.fillRect(cx-R,cy-R,R*2,R*2);
+  const X=v=>cx+(v-S.px)*R, Y=v=>cy+(v-S.py)*R;
+  for(const q of S.g){ const x=X(q[0]), y=Y(q[1]), s=q[2]*R; if(x<cx-R-s||x>cx+R+s||y<cy-R-s||y>cy+R+s) continue; ctx.globalAlpha=.22+q[4]*.3; ctx.fillStyle=q[5]<.5?'#6e3f2a':q[5]<.8?'#b9784c':'#4a3230'; ctx.beginPath(); for(let i=0;i<6;i++){ const a=q[3]+i/6*TAU, d=s*(.7+.3*Math.sin(i*2.3+q[3]*5)); i?ctx.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d):ctx.moveTo(x+Math.cos(a)*d,y+Math.sin(a)*d); } ctx.fill(); }
+  for(const o of S.o){ const p=rvScopeAt(o,S.T), x=X(p[0]), y=Y(p[1]); if(Math.hypot(x-cx,y-cy)>R*1.4) continue; const bl=Math.max(0,Math.abs(o.z-S.fc)-.07);
+    if(bl<.02){ ctx.globalAlpha=1; rvDrawSpecimen(o,x,y,R,S.T); } else { const d=Math.min(.07,bl*.2)*R; for(let i=0;i<5;i++){ const a=i/5*TAU; ctx.globalAlpha=.2; rvDrawSpecimen(o,x+Math.cos(a)*d,y+Math.sin(a)*d,R*(1+bl*.5),S.T); } }
+    ctx.globalAlpha=1; if(o.no||o.hit){ ctx.strokeStyle=o.hit?'#1f8f4a':'#b3263f'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(x,y,R*.19,0,TAU); ctx.stroke(); } }
+  ctx.restore(); ctx.globalAlpha=1; ctx.strokeStyle='rgba(251,233,208,.8)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.stroke();
+  if(S.done){ txt(S.done.t,g.mx,g.my+10,24,S.done.c,'center'); txtWrap(S.done.s,g.mx,g.my+34,15.5,'#fbe9d0',g.mw,'center',1,600); }
+  else { txtWrap(S.msg,g.mx,g.my,14.5,'#fbe9d0',g.mw,'center',1,600);
+    ctx.strokeStyle='rgba(251,233,208,.45)'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.beginPath(); let kx,ky; if(g.port){ ctx.moveTo(g.fx,g.fy); ctx.lineTo(g.fx+g.fw,g.fy); kx=g.fx+g.fw*S.fc; ky=g.fy; } else { ctx.moveTo(g.fx,g.fy-R*.8); ctx.lineTo(g.fx,g.fy+R*.8); kx=g.fx; ky=g.fy+R*1.6*(.5-S.fc); } ctx.stroke(); ctx.fillStyle='#35e0c9'; ctx.beginPath(); ctx.arc(kx,ky,15,0,TAU); ctx.fill(); txt('Focus',g.port?g.fx+g.fw/2:g.fx,g.port?g.fy+34:g.fy+R*.8+30,13,'#fbe9d0','center'); }
+  const btn=(b,t,col)=>{ ctx.fillStyle='rgba(16,9,14,.8)'; ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.beginPath(); ctx.rect(b.x-b.w/2,b.y-b.h/2,b.w,b.h); ctx.fill(); ctx.stroke(); txt(t,b.x,b.y+6,16,col,'center'); };
+  if(S.done) btn(g.none,'Done','#5dff8a'); else { btn(g.none,'No life here','#ffd23d'); btn(g.close,'Later','#fbe9d0'); }
+}
 /* ---- map ---- */
 function rvReveal(x,z,R){ const c=rv.cell, i0=Math.floor((x+220)/8), j0=Math.floor((z+220)/8), n=Math.ceil(R/8); let ch=false; for(let j=j0-n;j<=j0+n;j++) for(let i=i0-n;i<=i0+n;i++){ if(i<0||j<0||i>54||j>54||c[j*55+i]) continue; if(Math.hypot(i*8-216-x,j*8-216-z)<R){ c[j*55+i]=1; ch=true; } } if(ch) rv.mapD=true; }
 function rvMapDraw(){
@@ -3884,7 +3958,7 @@ function rvBore(r,dt){
   if(q.dep>=1){ q.dep=1; q.ph='up'; tone(660,.14,'triangle',.1); }
 }
 function rvBank(r,q){
-  const s=q.s, f=s.f, ac=clamp(q.ok/Math.max(.5,q.all),0,1), ql=clamp(ac*1.12-.13*q.js,.2,1); s.dug=1; s.las=true; const bad=f.c==='sci'&&r.dirty, proof=f.c==='sci'&&!bad&&s.air&&!!s.lasB, v=f.v*s.q*(.35+.65*ql)*(f.c==='sci'?(bad?.3:proof?1.5:.65):1); r.dirty=true; r.tubes.push({f,q:ql,v,proof,bad}); r.card={f,q:ql,v,proof,bad,air:s.air,las:!!s.lasB,t:0}; 
+  const s=q.s, f=s.f, ac=clamp(q.ok/Math.max(.5,q.all),0,1), ql=clamp(ac*1.12-.13*q.js,.2,1); s.dug=1; s.las=true; const bad=f.c==='sci'&&r.dirty, proof=f.c==='sci'&&!bad&&s.air&&!!s.lasB, v=f.v*s.q*(.35+.65*ql)*(f.c==='sci'?(bad?.3:proof?1.5:.65):1); r.dirty=true; r.tubes.push({f,q:ql,v,proof,bad,j:s.j}); if(SLIFE[f.id]) setTimeout(()=>{ if(rv===r&&r.st==='go') rvMsg('Stop and tap Scope to check that core for life.',5); },5600); r.card={f,q:ql,v,proof,bad,air:s.air,las:!!s.lasB,t:0}; 
   if(bad){ rvMsg('Germs from Earth got into the sample. It proves nothing now.',4); say('Sample is contaminated.','rv_ct',0,'warn'); } else if(proof) say('Confirmed. That is a real discovery.','rv_pf',0,'crit'); else say('Core is sealed.','rv_co',0,'info'); if(r.tubes.length>=CAP) setTimeout(()=>{ if(rv===r&&r.st==='go'){ rvMsg('All six tubes are full. Head for the lander.',5); } },5200);
 }
 /* ---- scene ---- */
@@ -3976,7 +4050,7 @@ function updateRover(){
   else if(r.mode==='drone'){ const e=Math.sin(d.yaw), w=Math.cos(d.yaw), D=big?8.6:7; tx=d.x-e*D; tz=d.z-w*D; ty=d.y+3.1+r.cp*3; lx=d.x+e*11; lz=d.z+w*11; ly=d.y-6.2-r.cp*7; k=5; }
   else if(r.mode==='drill'){ const s=q.s, a=r.yaw+(big?.95:1.0), D=big?3.5:3.1; tx=s.x+Math.sin(a)*D; tz=s.z+Math.cos(a)*D; ty=Math.max(L.at(tx,tz)+.7,s.y+1.35); lx=s.x-Math.sin(r.yaw)*.45; lz=s.z-Math.cos(r.yaw)*.45; ly=s.y+(big?.1:.42); k=2.6; }
   else if(r.mast){ R.head.getWorldPosition(f); tx=f.x; ty=f.y+.35; tz=f.z; const v=r.mode==='laser'&&r.las?[r.las.x,r.las.y+.2,r.las.z]:[tx+S*12,ty-2.2+Math.sin(r.ps)*9-r.cp*9,tz+C*12]; lx=v[0]; ly=v[1]; lz=v[2]; k=30; }
-  else { const D=(big?9.4:7.6)+Math.abs(r.v)*.22, up=(big?3.7:2.9)+r.cp*6; tx=r.x-S*D; tz=r.z-C*D; ty=r.y+up; for(let e=.25;e<=1;e+=.25) ty=Math.max(ty,L.at(lerp(r.x,tx,e),lerp(r.z,tz,e))+.9+e*.5); lx=r.x+S*3.4; lz=r.z+C*3.4; ly=r.y+1.15-r.cp*1.6; if(r.mode==='laser'&&r.las){ lx=lerp(lx,r.las.x,.35); lz=lerp(lz,r.las.z,.35); } k=5.5; }
+  else { let D=(big?9.4:7.6)+Math.abs(r.v)*.22; const D0=D, up=(big?3.7:2.9)+r.cp*6; while(D>6.5&&Math.hypot(r.x-S*D,r.z-C*D)<8) D-=.4; tx=r.x-S*D; tz=r.z-C*D; ty=r.y+up+(D0-D)*.45; if(Math.hypot(tx,tz)<7.5) ty=Math.max(ty,L.y0+12.5); for(let e=.25;e<=1;e+=.25) ty=Math.max(ty,L.at(lerp(r.x,tx,e),lerp(r.z,tz,e))+.9+e*.5); lx=r.x+S*3.4; lz=r.z+C*3.4; ly=r.y+1.15-r.cp*1.6; if(r.mode==='laser'&&r.las){ lx=lerp(lx,r.las.x,.35); lz=lerp(lz,r.las.z,.35); } k=5.5; }
   const key=r.st+r.mode+r.mast+(r.st==='done'?1:0); if(O.key!==key){ const cut=(O.key&&(r.mode==='drone'||O.key.includes('drone')||r.mast||O.key.includes('true')||r.st==='done')); O.key=key; if(cut) O.init=0; } O.cam.lerp(O.a.set(tx,ty,tz),ease(k)); O.look.lerp(O.a.set(lx,ly,lz),ease(k*1.3)); c.position.copy(O.cam); { const m=L.at(c.position.x,c.position.z)+.5; if(c.position.y<m&&Math.hypot(c.position.x,c.position.z)<214) c.position.y=m; } if(r.shake>0){ c.position.x+=(Math.random()-.5)*r.shake*.12; c.position.y+=(Math.random()-.5)*r.shake*.12; } if(r.mode==='drill'&&q.ph==='run'&&q.p>.06){ c.position.y+=(Math.random()-.5)*.006; } c.up.set(0,1,0); c.lookAt(O.look); c.updateMatrixWorld(true); O.init=1; O.far.position.copy(c.position);
   const fx=r.mode==='drone'?d.x:r.x, fz=r.mode==='drone'?d.z:r.z, fy=r.mode==='drone'?L.at(d.x,d.z):r.y; O.sl.target.position.set(fx+Q.x*-3,fy,fz+Q.z*-3); O.sl.position.copy(O.sl.target.position).addScaledVector(O.a.set(Q.x,Math.max(Q.y,.08),Q.z).normalize(),80);
   // laser
@@ -3991,6 +4065,7 @@ function drawRoverHUD(){
   txt(left>0?'Dark in '+clockStr(left):'It is dark',lx,ty,18,left<30?'#ff6b7d':left<90?'#ffd23d':'#fbe9d0'); ty+=11; const bar=(n,v,c,t)=>{ rvBar(lx,ty,92,v,c,t); txt(n,lx+100,ty+8,13,'#fbe9d0','left',.9,600); ty+=17; };
   bar('Rover',r.pw,r.pw<.2?'#ff6b7d':'#5dff8a'); bar(d.down?'Drone down':'Drone',d.pw,'#8fe9ff',F?Math.hypot(d.x-r.x,d.z-r.z)/DRV*DFLY:null); if(r.wear>.12) bar('Wheels',1-r.wear,r.wear>.7?'#ff6b7d':'#ffb86b');
   ty+=4; for(let i=0;i<CAP;i++){ const t=r.tubes[i]; ctx.fillStyle=t?t.f.col:'rgba(8,6,12,.45)'; ctx.strokeStyle='rgba(251,233,208,.75)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.rect(lx+i*15,ty,9,20); ctx.fill(); ctx.stroke(); if(t&&t.proof) txt('★',lx+i*15+4.5,ty+34,12,'#ffd23d','center'); }
+  if(r.mode==='scope'){ rvDrawScope(r); return; }
   if(r.mode==='drill'){ rvDrillHUD(r); } else {
     // markers in the world
     const mk=(x,y,z,n,col,sub,near)=>{ const s=proj(x,y,z); if(s.z>1||s.x<-30||s.x>W+30||s.y<70||s.y>H) return false; const a=near?1:.85; ctx.globalAlpha=a; ctx.strokeStyle='rgba(13,7,34,.8)'; ctx.fillStyle=col; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(s.x,s.y); ctx.lineTo(s.x-7,s.y-12); ctx.lineTo(s.x,s.y-20); ctx.lineTo(s.x+7,s.y-12); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.globalAlpha=1; txt(n,s.x,s.y-43,near?16:14,col,'center',a); txt(sub,s.x,s.y-27,12,'#fbe9d0','center',a*.9,600); return true; };
@@ -4023,7 +4098,7 @@ function rvDrawMap(r,F){
   ctx.restore(); ctx.strokeStyle='rgba(251,233,208,.7)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(m.x,m.y,m.r,0,TAU); ctx.stroke(); if(r.big){ txtWrap(L.jz?'Real orbital photo, north up. The drone lights up what you have checked. Red is steep. Tap to close.':'Pale ground is soft sand. Red is steep. Gold is the lander. Tap to close.',W/2,m.y+m.r+(H>W?34:16),15,'#fbe9d0',W-60,'center',1,600); for(const s of L.sites) if(s.seen&&!s.dug) txt(s.las?s.f.n:CLUE[s.f.clue],m.x+s.x*sc,m.y+s.z*sc-9,12,s.las?s.f.col:'#ffe9a0','center',1,600); }
 }
 function renderFinds(){
-  const F=career.finds||{}, n=RFIND.filter(f=>F[f.id]).length; G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div><span class="chip">${n} of ${RFIND.length}</span></div><h2>Mars finds</h2><p class="sub">Bring ore back to add it. Science finds also need proof: a clue, a laser reading and a clean core.</p><div class="stack">${RFIND.map(f=>F[f.id]?`<div class="panel" style="border-color:${f.col}"><div class="row"><h3 class="grow" style="color:${f.col}">${f.n}</h3><span class="chip" style="color:${f.tag==='Real'?'#5dff8a':'#ffd23d'}">${f.tag}</span></div><p style="font-size:16px">${f.f}</p></div>`:`<div class="crow off"><span><b>Not found yet</b><small>${f.c==='sci'?'Science':'Ore'}. From the air: ${CLUE[f.clue].toLowerCase()}</small></span><span class="px">${f.tag}</span></div>`).join('')}</div></div>`);
+  const F=career.finds||{}, n=RFIND.filter(f=>F[f.id]).length; G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div><span class="chip">${n} of ${RFIND.length}</span></div><h2>Mars finds</h2><p class="sub">Bring ore back to add it. Science finds also need proof: a clue, a laser reading and a clean core.</p><div class="stack">${RFIND.map(f=>F[f.id]?`<div class="panel" style="border-color:${f.col}"><div class="row"><h3 class="grow" style="color:${f.col}">${f.n}</h3><span class="chip" style="color:${f.tag==='Real'?'#5dff8a':f.tag==='Fiction'?'#c9a0ff':'#ffd23d'}">${f.tag}</span></div><p style="font-size:16px">${f.f}</p></div>`:`<div class="crow off"><span><b>Not found yet</b><small>${f.scope?'Look at science cores through the microscope':(f.c==='sci'?'Science':'Ore')+'. From the air: '+CLUE[f.clue].toLowerCase()}</small></span><span class="px">${f.tag}</span></div>`).join('')}</div></div>`);
 }
 
 /* ---------- main loop ---------- */
