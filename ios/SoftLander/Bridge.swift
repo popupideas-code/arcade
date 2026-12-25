@@ -14,6 +14,7 @@ enum Bridge {
             "key": gameKey,
             "backup": UserDefaults.standard.string(forKey: backupKey) ?? NSNull(),
             "only": TestBuild.worlds ?? NSNull(),
+            "open": TestBuild.opensAllWorlds,
             "fps": TestBuild.showsFrameRate,
             "auto": TestBuild.autoStart ?? NSNull(),
         ]
@@ -43,6 +44,7 @@ enum Bridge {
 
       window.SL_BRAND = {name:'ExoFall', logo:'brand/logo.webp'};
       if (S.only) window.SL_ONLY = S.only;
+      if (S.open) window.SL_OPEN = true;
 
       if (S.fps) addEventListener('DOMContentLoaded', () => {
         const el = document.createElement('div');
@@ -60,8 +62,9 @@ enum Bridge {
       if (S.auto) {
         try { localStorage.setItem(S.key, JSON.stringify({v6:1, v7:1, seen:true, seenMine:true, seenAscent:true})); } catch (e) {}
         const steps = S.auto === 'title' ? [] : ['[data-act=play]', `[data-act=pick][data-id=${S.auto}]`, '[data-act=launch]'];
+        const tabs = ['mine', 'dock', 'rescue'];
         addEventListener('load', () => {
-          const next = () => { const s = steps[0]; if (!s) { send({kind:'auto'}); return; } const b = document.querySelector(s); if (b) { b.click(); steps.shift(); } setTimeout(next, 700); };
+          const next = () => { const s = steps[0]; if (!s) { send({kind:'auto'}); return; } const b = document.querySelector(s); if (b) { b.click(); steps.shift(); } else if (s.includes('pick') && tabs.length) { const t = document.querySelector(`.tabs [data-v=${tabs.shift()}]`); if (t) t.click(); } setTimeout(next, 700); };
           setTimeout(next, 1500);
         });
       }

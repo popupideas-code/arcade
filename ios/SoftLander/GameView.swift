@@ -17,7 +17,7 @@ struct GameView: UIViewRepresentable {
             WKUserScript(source: Bridge.script(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.add(context.coordinator, name: Bridge.channel)
 
-        let view = WKWebView(frame: .zero, configuration: config)
+        let view = GameWebView(frame: .zero, configuration: config)
         view.isOpaque = false
         view.backgroundColor = .black
         view.scrollView.isScrollEnabled = false
@@ -75,6 +75,7 @@ struct GameView: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             log.notice("game loaded")
             sendHeat()
+            (webView as? GameWebView)?.sendInsets()
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -102,5 +103,21 @@ struct GameView: UIViewRepresentable {
                      initiatedByFrame frame: WKFrameInfo, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
             decisionHandler(.grant)
         }
+    }
+}
+
+/// Tells the game where the Dynamic Island and home bar are. The page fills the whole screen, so its own safe areas read as zero.
+final class GameWebView: WKWebView {
+    private var sent = UIEdgeInsets.zero
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if let now = window?.safeAreaInsets, now != sent { sendInsets() }
+    }
+
+    func sendInsets() {
+        guard let i = window?.safeAreaInsets else { return }
+        sent = i
+        evaluateJavaScript("window.SL_INSETS={t:\(i.top),r:\(i.right),b:\(i.bottom),l:\(i.left)};dispatchEvent(new Event('resize'))")
     }
 }
