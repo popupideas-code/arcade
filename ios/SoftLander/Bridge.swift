@@ -61,7 +61,7 @@ enum Bridge {
         try { localStorage.setItem(S.key, JSON.stringify({v6:1, v7:1, seen:true, seenMine:true, seenAscent:true})); } catch (e) {}
         const steps = S.auto === 'title' ? [] : ['[data-act=play]', `[data-act=pick][data-id=${S.auto}]`, '[data-act=launch]'];
         addEventListener('load', () => {
-          const next = () => { const s = steps[0]; if (!s) return; const b = document.querySelector(s); if (b) { b.click(); steps.shift(); } setTimeout(next, 700); };
+          const next = () => { const s = steps[0]; if (!s) { send({kind:'auto'}); return; } const b = document.querySelector(s); if (b) { b.click(); steps.shift(); } setTimeout(next, 700); };
           setTimeout(next, 1500);
         });
       }

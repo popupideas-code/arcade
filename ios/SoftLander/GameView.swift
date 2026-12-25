@@ -53,6 +53,7 @@ struct GameView: UIViewRepresentable {
             case "save": if let value = body["value"] as? String { Bridge.save(value) }
             case "buzz": haptics.buzz(milliseconds: body["ms"] as? Double ?? 0)
             case "engine": haptics.engine(level: body["level"] as? Double ?? 0)
+            case "auto": log.notice("auto: started")
             case "log": log.error("page: \(body["text"] as? String ?? "", privacy: .public)")
             default: break
             }

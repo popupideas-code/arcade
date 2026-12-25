@@ -34,11 +34,11 @@ jobs:
           xcrun simctl install "$id" /tmp/sim/Build/Products/Debug-iphonesimulator/SoftLander.app
           # The simulator draws slowly here, so a screenshot can take a few minutes.
           SIMCTL_CHILD_SL_AUTO=${{ matrix.mission }} xcrun simctl launch "$id" com.popupideas.exofall
-          sleep 12
-          xcrun simctl io "$id" screenshot "shots/${{ matrix.mission }}.png"
+          for n in 1 2 3; do sleep 45; xcrun simctl io "$id" screenshot "shots/${{ matrix.mission }}-$n.png"; done
           xcrun simctl terminate "$id" com.popupideas.exofall
           xcrun simctl spawn "$id" log show --last 20m --predicate 'subsystem == "com.popupideas.exofall"' --style compact | tee shots/log.txt
           grep -c 'game loaded' shots/log.txt
+          grep -c 'auto: started' shots/log.txt
           ! grep -E 'page:|load failed|page stopped' shots/log.txt
       - uses: actions/upload-artifact@v4
         if: always()
