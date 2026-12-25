@@ -5,11 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="dark">
 <title>Soft Landing</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="preload" href="lib/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
+<script src="lib/three.min.js"></script>
 <style>
+@font-face{font-family:'Big Shoulders Display';font-weight:100 900;font-display:swap;src:url(lib/big-shoulders.woff2) format('woff2')}
 :root{
   --night:#12091f;--coral:#ff4f6d;--teal:#35e0c9;--amber:#ff9a3c;--gold:#ffd23d;--green:#5dff8a;--ink:#fbe9d0;
   --dim:rgba(251,233,208,.62);--line:rgba(251,233,208,.22);
@@ -135,6 +134,11 @@ button.srow{background:transparent;border:0;color:var(--ink);font-family:var(--f
 .screen.pass .panel{pointer-events:auto}
 .panel.strip{padding:10px 12px;gap:7px;background:rgba(18,9,31,.84)}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (max-height:480px) and (orientation:landscape){
+  .screen.title{flex-direction:row;align-items:flex-end}
+  .screen.title>.stack{flex:1;min-width:0}
+  .screen.title>.grow,.screen.title>div:first-child{display:none}
+}
 .btn,.up,.card,.sw,.seg button,.tabs button,#pausebtn,button.srow{touch-action:manipulation}
 .uprow{display:flex;gap:8px;align-items:stretch}
 .uprow .up{flex:1}
@@ -184,6 +188,10 @@ h3{font-size:22px;margin-top:8px}
 <script>
 (() => {
 'use strict';
+/* ---------- app hooks (set by the iOS app, absent on the web) ----------
+   SLNative.engine(0..1) drives the engine rumble. SL_ONLY limits the game to a list of world ids for test builds. */
+const NATIVE = window.SLNative||null, ONLY = window.SL_ONLY||null;
+
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
 const clamp = (v,a,b) => v<a?a:v>b?b:v;
@@ -1708,10 +1716,10 @@ function planetSvg(w){
 function renderTitle(){
   G.chal=null;
   G.mode='title';
-  showUiScreen(`<div class="screen clear"><div style="height:2vh"></div>
+  showUiScreen(`<div class="screen clear title"><div style="height:2vh"></div>
     <div class="stack"><div class="logo">Soft<br><i>Landing</i></div><p class="sub">Real gravity. One engine. Touch down without breaking anything.</p></div>
     <div class="grow"></div>
-    <div class="stack"><button class="btn primary big" data-act="play">Play</button><button class="btn" data-act="daily">Daily challenge</button><button class="btn" data-act="settings" data-back="title">Settings</button></div></div>`);
+    <div class="stack"><button class="btn primary big" data-act="play">Play</button>${ONLY?'':'<button class="btn" data-act="daily">Daily challenge</button>'}<button class="btn" data-act="settings" data-back="title">Settings</button></div></div>`);
 }
 function renderDaily(){
   const w=dailyWorld(); G.chal={w}; G.world=w; G.sel={}; G.mode='loadout'; const q=dailyRec(), left=DAILY_TRIES-q.tries;
@@ -1766,14 +1774,14 @@ function renderCareer(){
 function bestFor(w){ if(w.kind==='jet') return ((career.seen||[]).length)+' of '+ISSM.length+' found'; return best[w.id]?best[w.id].toLocaleString()+' pts':'Not flown'; }
 function renderSelect(){
   const bud=cfg.budget==='on'?fmtM(career.budget):'Free play';
-  const list=WORLDS.filter(w=>w.kind===G.tab||(G.tab==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&GL.on)||(G.tab==='dock'&&(w.kind==='eva'||w.kind==='jet')&&issWant())).sort((a,b)=>NEED[a.id]-NEED[b.id]||((b.kind==='rover')*3+(b.kind==='titan')*2+(b.kind==='bennu'))-((a.kind==='rover')*3+(a.kind==='titan')*2+(a.kind==='bennu'))), dw=dailyWorld(), dq=dailyRec();
+  const list=WORLDS.filter(w=>ONLY?ONLY.includes(w.id):w.kind===G.tab||(G.tab==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&GL.on)||(G.tab==='dock'&&(w.kind==='eva'||w.kind==='jet')&&issWant())).sort((a,b)=>NEED[a.id]-NEED[b.id]||((b.kind==='rover')*3+(b.kind==='titan')*2+(b.kind==='bennu'))-((a.kind==='rover')*3+(a.kind==='titan')*2+(a.kind==='bennu'))), dw=dailyWorld(), dq=dailyRec();
   const broke=cfg.budget==='on'&&career.budget<5;
   showUiScreen(`<div class="screen">
     <div class="row"><h2 class="grow">Worlds</h2><span class="chip">${bud}</span><button class="btn small" data-act="settings" data-back="select" aria-label="Settings">Settings</button></div>
-    <button class="up daily" data-act="daily"><span><b>Daily challenge: ${dw.name}</b><small>${dq.best?'Your best '+dq.best.toLocaleString():'Same mission for everyone today'}</small></span><span class="px">${DAILY_TRIES-dq.tries>0?(DAILY_TRIES-dq.tries)+(DAILY_TRIES-dq.tries===1?' try':' tries'):'Done'}</span></button>
+    ${ONLY?'':`<button class="up daily" data-act="daily"><span><b>Daily challenge: ${dw.name}</b><small>${dq.best?'Your best '+dq.best.toLocaleString():'Same mission for everyone today'}</small></span><span class="px">${DAILY_TRIES-dq.tries>0?(DAILY_TRIES-dq.tries)+(DAILY_TRIES-dq.tries===1?' try':' tries'):'Done'}</span></button>`}
     <div class="row"><button class="btn grow" data-act="hangar">Hangar</button><button class="btn grow" data-act="career">Career ${totalStars()} ★</button></div>
-    <div class="tabs"><button class="${G.tab==='land'?'on':''}" data-act="tab" data-v="land">Explore</button><button class="${G.tab==='mine'?'on':''}" data-act="tab" data-v="mine">Mine</button><button class="${G.tab==='dock'?'on':''}" data-act="tab" data-v="dock">Station</button><button class="${G.tab==='rescue'?'on':''}" data-act="tab" data-v="rescue">Rescue</button></div>
-    ${G.tab==='mine'?'<p class="sub">Explore Mars with a rover and drone, fly a drone across Titan, grab a piece of asteroid Bennu, or land on an asteroid and play the drill rhythm.</p>':(G.tab==='rescue'?'<p class="sub">Land at a crew site, board survivors before their oxygen runs out, then fly them to orbit. More crew means more fuel.</p>':G.tab==='dock'?(issWant()?'<p class="sub">Dock with the space station, put on a suit and step outside, or just fly around it.</p>':'<p class="sub">Fly up to the station and dock gently. Line up the ring, then close slowly.</p>'):'<p class="sub">Every world uses its real surface gravity.</p>')}
+    ${ONLY?'<p class="sub">Test build with '+list.length+' missions.</p>':`<div class="tabs"><button class="${G.tab==='land'?'on':''}" data-act="tab" data-v="land">Explore</button><button class="${G.tab==='mine'?'on':''}" data-act="tab" data-v="mine">Mine</button><button class="${G.tab==='dock'?'on':''}" data-act="tab" data-v="dock">Station</button><button class="${G.tab==='rescue'?'on':''}" data-act="tab" data-v="rescue">Rescue</button></div>
+    ${G.tab==='mine'?'<p class="sub">Explore Mars with a rover and drone, fly a drone across Titan, grab a piece of asteroid Bennu, or land on an asteroid and play the drill rhythm.</p>':(G.tab==='rescue'?'<p class="sub">Land at a crew site, board survivors before their oxygen runs out, then fly them to orbit. More crew means more fuel.</p>':G.tab==='dock'?(issWant()?'<p class="sub">Dock with the space station, put on a suit and step outside, or just fly around it.</p>':'<p class="sub">Fly up to the station and dock gently. Line up the ring, then close slowly.</p>'):'<p class="sub">Every world uses its real surface gravity.</p>')}`}
     <div class="grid">${list.map(w=>!isOpen(w)?`<button class="card lock" style="--c:${w.color}" data-act="locked" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${NEED[w.id]} ★ to unlock</span><span>You have ${totalStars()}</span></button>`:`<button class="card" style="--c:${w.color}" data-act="pick" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${w.diff} ${starStr(career.stars[w.id]||0)}</span><span>${bestFor(w)}</span></button>`).join('')}</div>
     ${broke?'<button class="btn warn" data-act="bailout">Request a bailout (+$12.0M, -500 score)</button>':''}
   </div>`);
@@ -5085,6 +5093,7 @@ function update(dt){
     if(!G.paused){ acc+=dt; let n=0; while(acc>=1/120&&n<20){ stepDock(1/120); acc-=1/120; n++; } if(n>=20) acc=0; dockVoice(dock); if(dock.flash>0) dock.flash-=dt; }
     if(thrGain&&AC) thrGain.gain.value=(cfg.sound==='on'&&dock.state==='fly'&&!G.paused)?clamp((dock.use||0)*.08,0,.1):0;
   }
+  if(NATIVE) NATIVE.engine(G.paused||cfg.haptics!=='on'?0:G.mode==='fly'&&run&&run.state==='fly'?run.L.thr:G.mode==='dock'&&dock&&dock.state==='fly'?clamp((dock.use||0)*.35,0,.4):0);
   if(G.mode==='jet'&&jet&&GL.jetO) stepJet(dt);
   if(G.mode==='rover'&&rv&&GL.rvO&&!G.paused) stepRover(dt);
   if(G.mode==='bennu'&&bn&&GL.bnO&&GL.key===bn.key&&!G.paused) stepBennu(dt);

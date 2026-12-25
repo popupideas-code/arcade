@@ -1,0 +1,105 @@
+import SwiftUI
+import WebKit
+import os
+
+private let log = Logger(subsystem: "com.popupideas.softlander", category: "game")
+
+/// Runs the game from files inside the app and connects it to iPhone features.
+struct GameView: UIViewRepresentable {
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(BundleFiles(), forURLScheme: BundleFiles.scheme)
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.userContentController.addUserScript(
+            WKUserScript(source: Bridge.script(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController.add(context.coordinator, name: Bridge.channel)
+
+        let view = WKWebView(frame: .zero, configuration: config)
+        view.isOpaque = false
+        view.backgroundColor = .black
+        view.scrollView.isScrollEnabled = false
+        view.scrollView.contentInsetAdjustmentBehavior = .never
+        view.navigationDelegate = context.coordinator
+        view.uiDelegate = context.coordinator
+        #if DEBUG
+        view.isInspectable = true
+        #endif
+        context.coordinator.attach(view)
+        view.load(URLRequest(url: BundleFiles.start))
+        return view
+    }
+
+    func updateUIView(_ view: WKWebView, context: Context) {}
+
+    final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
+        private weak var view: WKWebView?
+        private let haptics = Haptics()
+
+        func attach(_ view: WKWebView) {
+            self.view = view
+            let center = NotificationCenter.default
+            center.addObserver(self, selector: #selector(heatChanged),
+                               name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
+            center.addObserver(self, selector: #selector(resigned),
+                               name: UIApplication.willResignActiveNotification, object: nil)
+        }
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard let body = message.body as? [String: Any], let kind = body["kind"] as? String else { return }
+            switch kind {
+            case "save": if let value = body["value"] as? String { Bridge.save(value) }
+            case "buzz": haptics.buzz(milliseconds: body["ms"] as? Double ?? 0)
+            case "engine": haptics.engine(level: body["level"] as? Double ?? 0)
+            case "log": log.error("page: \(body["text"] as? String ?? "", privacy: .public)")
+            default: break
+            }
+        }
+
+        @objc private func resigned() { haptics.engine(level: 0) }
+
+        @objc private func heatChanged() {
+            DispatchQueue.main.async { self.sendHeat() }
+        }
+
+        private func sendHeat() {
+            let names: [ProcessInfo.ThermalState: String] =
+                [.nominal: "cool", .fair: "warm", .serious: "hot", .critical: "very hot"]
+            let heat = names[ProcessInfo.processInfo.thermalState] ?? "unknown"
+            view?.evaluateJavaScript("window.SL_HEAT='\(heat)'")
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            log.notice("game loaded")
+            sendHeat()
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            log.error("load failed: \(error.localizedDescription, privacy: .public)")
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            log.error("load failed: \(error.localizedDescription, privacy: .public)")
+        }
+
+        /// iOS can stop the page when memory runs low. Start it again instead of leaving a black screen.
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            log.error("page stopped by the system, reloading")
+            haptics.engine(level: 0)
+            webView.load(URLRequest(url: BundleFiles.start))
+        }
+
+        /// Only the game itself may load in this view.
+        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            decisionHandler(action.request.url?.scheme == BundleFiles.scheme ? .allow : .cancel)
+        }
+
+        func webView(_ webView: WKWebView, requestDeviceOrientationAndMotionPermissionFor origin: WKSecurityOrigin,
+                     initiatedByFrame frame: WKFrameInfo, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+            decisionHandler(.grant)
+        }
+    }
+}
