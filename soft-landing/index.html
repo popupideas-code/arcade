@@ -572,7 +572,7 @@ let factNow=null;
 const factOn=()=>!!(factNow&&(Voice.cur===factNow.c?!factNow.c.paused&&!factNow.c.ended:factNow.c===null&&Voice.ok&&speechSynthesis.speaking));
 function factPick(w){
   const h=career.facts=career.facts||{}, all=g=>g.reduce((a,k)=>a.concat(Object.keys(FACTS[k]||{}).map(id=>[id,FACTS[k][id]])),[]), any=a=>a[Math.floor(Math.random()*a.length)];
-  const own=all(FACT_SETS[w.base||w.id]||[]); if(!own.length) return null;
+  const own=all(FACT_SETS[w.id]||FACT_SETS[w.base]||[]); if(!own.length) return null;
   const pool=own.concat(all(['space'])), fresh=own.filter(f=>!h[f[0]]), more=pool.filter(f=>!h[f[0]]); if(fresh.length) return any(fresh); if(more.length) return any(more);
   if(Math.random()>.3) return null; return any(pool.sort((a,b)=>h[a[0]]-h[b[0]]).slice(0,Math.ceil(pool.length/3)));
 }
@@ -589,7 +589,7 @@ function factWatch(){
 /* room to listen: nothing urgent on screen, and enough time left to finish the line */
 function factCalm(r){
   const m=G.mode;
-  if(m==='fly'){ if(r.tutorial||r.mode==='liftoff'||r.mode==='ascent') return false; const a=altOf(r), v=Math.max(1,-r.L.vy); return r.t>5&&a>60&&a/v>11&&Math.abs(r.L.th)<.5; }
+  if(m==='fly'){ if(r.tutorial||r.mode==='liftoff'||r.mode==='ascent') return false; if(r.pb) return r.pb.st===0&&r.t>5&&Math.hypot(r.pb.p.x-r.L.x,r.pb.p.y-r.L.y)>150&&Math.abs(r.L.th)<.5; const a=altOf(r), v=Math.max(1,-r.L.vy); return r.t>5&&a>60&&a/v>11&&Math.abs(r.L.th)<.5; }
   if(m==='dock') return !!dock&&dock.state==='fly'&&!dock.rescue&&dock.z>48&&dock.t>9;
   if(m==='eva') return !!eva&&eva.st==='fly'&&!eva.help&&!eva.air&&!eva.cl&&eva.ph==='climb'&&eva.t>20;
   if(m==='bennu') return !!bn&&bn.st==='go'&&!bn.help&&bn.ph==='scout'&&bn.t>14;
