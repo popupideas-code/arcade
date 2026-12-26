@@ -491,7 +491,7 @@ function playClip(key,text,lvl){
   try{ const pr=c.play(); if(pr&&pr.then) pr.then(()=>{ if(Voice.want===key) Voice.want=null; }).catch(e=>{ if(e&&e.name==='NotAllowedError'&&Voice.want===key){ Voice.want=null; speakText(text,lvl); } }); }catch(e){}
   Voice.cur=c;
 }
-const WARM={titan:['tt_go','tt_hz','tt_tg','tt_mc','tt_ff','tt_nw','tt_fl','tt_ld','tt_lz','tt_sm','tt_cr','tt_cn','tt_gp','tt_db','tt_fa','tt_bk','tt_dv'],bennu:['bn_go','bn_dn','bn_ct','bn_gs','bn_fl','bn_st'],eva:['ev_go','ev_go3','cl_go','cl_fd','cl_bl','cl_al','cl_op','cl_ok','cl_lo','cl_dry','cl_ice','ev_hm','ev_in'],rover:['rv_go','rv_dr','rv_co','rv_pf','rv_st','rv_90','rv_jm'],fly:['td','crash','sf','dr','at','ld','f10','f0'],mine:['tdm','dr0','mc','rh','rig','od','ore'],dock:['cap','softc','hold1','hold2','goA','goB','abt','dc','sl','csh','sap','gx60','gx30','gx12','rsv'],rescue:['tdr','bd0','ox','lost','burn','exh','as0','orb','devHi','devLo']};
+const WARM={titan:['tt_go','tt_hz','tt_tg','tt_mc','tt_ff','tt_nw','tt_fl','tt_ld','tt_lz','tt_sm','tt_cr','tt_cn','tt_gp','tt_db','tt_fa','tt_bk','tt_dv'],bennu:['bn_go','bn_dn','bn_ct','bn_gs','bn_fl','bn_st'],eva:['ev_go','ev_go3','cl_go','cl_fd','cl_bl','cl_al','cl_op','cl_ok','cl_lo','cl_dry','cl_ice','ev_hm','ev_in'],rover:['rv_go','rv_dr','rv_co','rv_pf','rv_st','rv_90','rv_jm'],fly:['td','crash','sf','dr','at','ld','f10','f0'],mine:['tdm','dr0','mc','rh','rig','od','ore'],dock:['cap','softc','goA','goB','abt','dc','sl','csh','sap','gx60','gx30','gx12','rsv'],rescue:['tdr','bd0','ox','lost','burn','exh','as0','orb','devHi','devLo']};
 function warmClips(set){ if(cfg.voice==='off'||!VOICE_AUTO||typeof fetch!=='function'||location.protocol==='file:') return; for(const k of WARM[set]||[]){ if(Voice.warm&&Voice.warm[k]) continue; (Voice.warm=Voice.warm||{})[k]=1; try{ fetch(VOICE_BASE+(VOICE_FILES[k]||(k+'.mp3'))).catch(()=>{}); }catch(e){} } }
 function say(text,key,gap,lvl){
   if(cfg.voice==='off'||(!Voice.ok&&!AUD)) return;
@@ -1426,7 +1426,7 @@ function startDock(opts){
     rho0:(rng()*2-1)*.5,om:({easy:0,realistic:.04,hard:.075}[dk])*(rng()<.5?-1:1),phi:0,phirate:0,rollAuto:dk==='easy'||hl('roll')>0,
     rtol:(rs&&dk==='realistic'?6:{easy:10,realistic:5,hard:5}[dk])*Math.PI/180,rr:0,
     gates:[{z:60,v:1.6*gf,st:null},{z:30,v:1.0*gf,st:null},{z:12,v:.5*gf,st:null}],gv:0,
-    fuelMax,fuel:fuelMax,ph:rng()*TAU,ph2:rng()*TAU,use:0,stuck:0,flash:0,ex:0,ey:0,err:0,lat:0,bumps:0,bumpT:0,cmd:{x:0,y:0,z:0},holds:dk==='easy'?[]:[{z:30,st:0},{z:12,st:0}],hold:null,holdT:0,abort:0,aborts:0,maxPlume:0,sun0:(20+rng()*175)*Math.PI/180,lon:rng()*TAU};
+    fuelMax,fuel:fuelMax,ph:rng()*TAU,ph2:rng()*TAU,use:0,stuck:0,flash:0,ex:0,ey:0,err:0,lat:0,bumps:0,bumpT:0,cmd:{x:0,y:0,z:0},calls:[{z:30,st:0},{z:12,st:0}],abort:0,aborts:0,maxPlume:0,sun0:(20+rng()*175)*Math.PI/180,lon:rng()*TAU};
   dock.phi=dock.rollAuto?dock.rho0:0;
   run={world:rs?rs.w:w,state:'fly',result:null,particles:[],L:{x:0,y:0,th:0,thr:0,vx:0,vy:0},mode:'dock',tutorial:false,T:null,d,endT:0,after:''};
   G.tutorial=false; G.mode='dock'; G.paused=false; mine=null; showUiScreen(''); setControls(false); setDockCtl(true);
@@ -1449,10 +1449,10 @@ function stepDock(dt){
     if(k.assist||dk==='realistic'){ const kp=k.assist?3:(k.own?1.1:2), tr=k.own?.35:1; ax=clamp((ix*vm+sp0.dx*tr-k.vx)*kp,-aL,aL); ay=clamp((iy*vm+sp0.dy*tr-k.vy)*kp,-aL,aL); }
     else { const s2=.45+.55*near; ax=ix*aL*s2; ay=iy*aL*s2; }
     const cap=dockCap(k), c0=-k.vz;
-    if(k.hold||k.abort) az=clamp((k.abort?clamp((k.abort-k.z)*.5,-.6,.95):0)*2-k.vz*2,-.65,.65)*hv;
+    if(k.abort) az=clamp((k.abort?clamp((k.abort-k.z)*.5,-.6,.95):0)*2-k.vz*2,-.65,.65)*hv;
     else if(I.b){ if(k.vz<(k.z<20?.35:.8)) az=.65*hv; }
     else if(I.f&&(gov?c0<cap*(k.own?1.6:.94):c0<3)) az=-.5*hv;
-    if(!k.hold&&!k.abort&&!I.b&&gov&&c0>cap&&!k.own&&(k.assist||k.z<16)) az=.6*hv;
+    if(!k.abort&&!I.b&&gov&&c0>cap&&!k.own&&(k.assist||k.z<16)) az=.6*hv;
   }
   if(dk==='hard'&&!k.assist&&Math.abs(I.x)<.05&&Math.abs(I.y)<.05){ ax=0; ay=0; }
   k.cmd={x:ax*cp+ay*sn,y:-ax*sn+ay*cp,z:az};
@@ -1464,7 +1464,7 @@ function stepDock(dt){
   const sp=portPos(k), ex=k.x-sp.x, ey=k.y-sp.y, lat=Math.hypot(k.vx-sp.dx,k.vy-sp.dy), cl=-k.vz, err=Math.hypot(ex,ey);
   k.ex=ex; k.ey=ey; k.err=err; k.lat=lat;
   for(const g of k.gates){ if(!g.st&&pz>g.z&&k.z<=g.z){ if(cl>g.v){ g.st='bad'; k.gv++; say('Gate '+sayLen(g.z)+' speed exceeded','gx'+g.z,0,'warn'); } else { g.st='ok'; say('Gate '+sayLen(g.z)+' clear','g'+g.z,0,'info'); } } }
-  stepHold(k,pz,dt);
+  goCalls(k,pz);
   const u=ex*Math.cos(rho)+ey*Math.sin(rho), v=-ex*Math.sin(rho)+ey*Math.cos(rho);
   if(k.bumpT>0) k.bumpT-=dt;
   const inTol=err<=k.lim.tol&&Math.abs(k.rr)<=k.rtol&&cl<=k.lim.vc&&lat<=k.lim.vl;
@@ -1488,20 +1488,17 @@ function stepDock(dt){
   if(k.fuel<=0&&k.vz>-.02){ k.stuck+=dt; if(k.stuck>6){ dockEnd(false,'Out of thruster fuel.'); return; } } else k.stuck=0;
 }
 /* hold points: the ship stops itself and mission control polls three checks before a go */
-function holdChecks(k){ const far=k.hold.z>20; return [['Aligned',k.err<=(far?2.6:k.lim.tol*1.05)],['Roll',Math.abs(k.rr)<=k.rtol*(far?1.6:1)],['Steady',k.lat<=k.lim.vl*(far?1.6:1.2)&&Math.abs(k.vz)<.12]]; }
-function stepHold(k,pz,dt){
+// Mission control calls "go" as you pass 30 and 12 meters lined up. It never stops the ship, so a good run keeps its flow.
+function goCalls(k,pz){
   if(k.abort){ if(k.z>=k.abort-.35&&Math.abs(k.vz)<.3){ k.abort=0; toast('Clear. Line up and try again.'); say('You are clear. Set up for another try.','abtd',0,'warn'); } return; }
-  if(!k.hold){ for(const h of k.holds) if(!h.st&&pz>h.z&&k.z<=h.z){ h.st=1; k.hold=h; k.holdT=0; h.t=0; say(h.z>20?'Hold at thirty meters. Checking your alignment.':'Final hold. Twelve meters.',h.z>20?'hold1':'hold2',0,'warn'); break; } return; }
-  const h=k.hold, ok=holdChecks(k).every(c=>c[1]); k.holdSum=(k.holdSum||0)+dt; h.t+=dt; k.holdT=ok?k.holdT+dt:Math.max(0,k.holdT-dt*2);
-  if(k.holdT>=1.6||h.t>25){ const w=k.holdT<1.6; h.st=2; k.hold=null; k.goT=2.2; k.goMsg=w?'GO, WITH CAUTION':h.z>20?'GO TO 12 METERS':'GO FOR DOCKING'; tone(980,.12,'sine',.1);
-    if(w) say('That will do. Proceed with caution.','goW',0,'warn'); else say(h.z>20?'Alignment looks good. You are go to continue.':'You are go for docking.',h.z>20?'goA':'goB',0,'warn'); }
+  for(const c of k.calls) if(!c.st&&pz>c.z&&k.z<=c.z){ c.st=1; const far=c.z>20; if(k.gates.some(g=>g.z===c.z&&g.st==='bad')||k.err>(far?2.6:k.lim.tol*1.5)||Math.abs(k.rr)>k.rtol*(far?1.6:1.2)) continue;
+    k.goT=2.2; k.goMsg=far?'GO TO 12 METERS':'GO FOR DOCKING'; tone(980,.12,'sine',.1); say(far?'Alignment looks good. You are go to continue.':'You are go for docking.',far?'goA':'goB',0,'warn'); }
 }
 function dockAbort(){
   const k=dock; if(!k||k.state!=='fly'||k.abort||G.paused) return;
   if(k.z>=31){ toast('Abort is for close range. Use Brake.'); return; }
-  k.abort=k.z>13?32:Math.min(32,k.z+18); k.aborts++; k.hold=null; k.holdT=0; k.holds.forEach(h=>{ if(h.z<k.abort) h.st=0; }); buzz(30); toast('Abort: backing away'); say('Abort. Backing away.','abt',0,'crit');
+  k.abort=k.z>13?32:Math.min(32,k.z+18); k.aborts++; k.calls.forEach(c=>{ if(c.z<k.abort) c.st=0; }); buzz(30); toast('Abort: backing away'); say('Abort. Backing away.','abt',0,'crit');
 }
-const flown=k=>k.t-(k.holdSum||0);
 /* capture sequence after contact */
 const CAPSEQ=[[0,'Soft capture','A ring of latches grabs your ship and soaks up the bump.'],[1.7,'Hard capture','Hooks pull the two rings into an airtight seal.'],[3.4,'Leak check','Air fills the gap between the hatches.'],[5.2,'Hatch open','Pressure is equal on both sides. Welcome aboard.']];
 function stepCapture(k){
@@ -1511,7 +1508,7 @@ function stepCapture(k){
 function realFact(res){
   const k=dock, L=[];
   if(res.ok) L.push('You made contact at '+U.spd(res.vc)+'. Real crews aim for around '+U.spd(.1)+', slower than a crawl.');
-  L.push('SpaceX Dragon really does stop at hold points on the way in, including one about '+U.len(20)+' out, until Houston says go.',
+  L.push('SpaceX Dragon really does stop at hold points on the way in, including one about '+U.len(20)+' out, until Houston says go. Here you can fly straight in.',
     'The cross on the port stands in front of its backplate. If you are off to one side, the two slide apart. Docking pilots have used that trick for decades.',
     'Real docking has two steps: soft capture to grab the ship, then hooks that pull the seal tight.',
     'After a real docking, crews usually spend an hour or more on leak checks before the hatch opens.',
@@ -1528,7 +1525,7 @@ function dockEnd(ok,reason,info,costMul){
   if(ok){
     setDockCtl(false); $('#pausebtn').hidden=true;
     const soft=1-clamp(info.cl/k.lim.vc,0,1), fuelF=k.fuel/k.fuelMax, gp=Math.max(.5,1-.12*k.gv), clean=k.gates.filter(g=>g.st==='ok').length;
-    let pay=k.w.pay*d.pay*(.75+.25*soft)*(.8+.4*fuelF)*gp*(k.reserveUsed?.9:1), ft=flown(k), fast=clamp((1.5*k.par-ft)/(.5*k.par),0,1); pay*=(1+.3*fast)*(1-.06*k.bumps); if(k.up.cargo) pay+=12*d.pay;
+    let pay=k.w.pay*d.pay*(.75+.25*soft)*(.8+.4*fuelF)*gp*(k.reserveUsed?.9:1), ft=k.t, fast=clamp((1.5*k.par-ft)/(.5*k.par),0,1); pay*=(1+.3*fast)*(1-.06*k.bumps); if(k.up.cargo) pay+=12*d.pay;
     r.result={ok:true,kind:'dock',payout:round1(pay),vc:info.cl,err:info.err,fuelPct:fuelF*100,cargo:!!k.up.cargo,gates:clean+' of '+k.gates.length+' clean',rollErr:Math.abs(k.rr)*57.3,time:ft,fast,allGates:clean===k.gates.length,raw:pay};
     if(k.rescue){
       const rs=k.rescue, sv=rs.n, all=sv===rs.total, as=rs.asc, mult=1+.15*Math.max(0,as.stars-1)+.05*Math.min(as.maxStreak,6), medals=[];
@@ -1641,29 +1638,26 @@ function drawDockHUD(k){
   for(const g of k.gates){ if(g.st||g.z>k.z||g.z<k.z-34) continue; const q=pin(k,sp.x,sp.y+4.8,g.z); if(q&&q.y>SA.t+40&&q.x>30&&q.x<W-30) txt('max '+U.spd(g.v),q.x,q.y-6,14,cl>g.v?'#ff9a3c':'#8fd3ff','center',.9,700); }
   // one instruction at a time
   { const dx=sp.x-k.x, dy=sp.y-k.y, c=Math.cos(k.phi), sn=Math.sin(k.phi), rx=dx*c+dy*sn, ry=-dx*sn+dy*c, cap=dockCap(k); let m='ON TARGET', mc='#5dff8a'; const yy=H<480?SA.t+(k.t<9?58:34):H-SA.b-238;
-    if(k.hold){ const ck=holdChecks(k), w3=94, y3=H<480?yy+30:yy-36; ctx.fillStyle='rgba(8,8,20,.72)'; ctx.fillRect(cx-w3*1.5-6,y3-19,w3*3+12,27); ck.forEach((c,i)=>{ const x=cx+(i-1)*w3; ctx.fillStyle=c[1]?'#5dff8a':'rgba(251,233,208,.35)'; ctx.beginPath(); ctx.arc(x-30,y3-5,5,0,TAU); ctx.fill(); txt(c[0],x-20,y3,16,c[1]?'#5dff8a':'#fbe9d0','left',.95,700); }); ctx.fillStyle='#5dff8a'; ctx.fillRect(cx-w3*1.5-6,y3+8,(w3*3+12)*clamp(k.holdT/1.6,0,1),3); }
     if(k.goT>0) k.goT-=1/60;
     if(k.abort){ m='BACKING AWAY'; mc='#ff9a3c'; }
     else if(k.goT>0){ m=k.goMsg; }
-    else if(k.hold&&holdChecks(k).every(c=>c[1])){ m='HOLD FOR GO'; mc='#8fd3ff'; }
-    else if(!k.hold&&cl>cap*1.08){ m='BRAKE'; mc='#ff4f6d'; }
+    else if(cl>cap*1.08){ m='BRAKE'; mc='#ff4f6d'; }
     else if(!k.rollAuto&&range<45&&!rollOk){ m=k.rr>0?'ROLL LEFT':'ROLL RIGHT'; mc='#ffd23d'; }
-    else if(k.err>(k.hold?(k.hold.z>20?2.4:k.lim.tol):Math.max(k.lim.tol*.75,range*.07))){ m=Math.abs(rx)>=Math.abs(ry)?(rx>0?'MOVE RIGHT':'MOVE LEFT'):(ry>0?'MOVE UP':'MOVE DOWN'); mc='#ffd23d'; }
-    else if(k.hold){ m='STEADY'; mc='#ffd23d'; }
+    else if(k.err>Math.max(k.lim.tol*.75,range*.07)){ m=Math.abs(rx)>=Math.abs(ry)?(rx>0?'MOVE RIGHT':'MOVE LEFT'):(ry>0?'MOVE UP':'MOVE DOWN'); mc='#ffd23d'; }
     else if(cl<.12){ m='FORWARD'; mc='#8fd3ff'; }
     else if(range<8) m='HOLD IT STEADY';
     txt(m,cx,yy,H<480?24:28,mc,'center',.95); }
   // roll gauge
-  const gx=gaugeX()-60, gy=SA.t+(k.t<9&&W<500&&k.holds.length?108:92), gr=20; ctx.strokeStyle='rgba(251,233,208,.45)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(gx,gy,gr,0,TAU); ctx.stroke();
+  const gx=gaugeX()-60, gy=SA.t+(92), gr=20; ctx.strokeStyle='rgba(251,233,208,.45)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(gx,gy,gr,0,TAU); ctx.stroke();
   ctx.strokeStyle=rollOk?'#5dff8a':'#ffd23d'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(gx-Math.cos(k.rr)*(gr+8),gy+Math.sin(k.rr)*(gr+8)); ctx.lineTo(gx+Math.cos(k.rr)*(gr+8),gy-Math.sin(k.rr)*(gr+8)); ctx.stroke();
   ctx.strokeStyle='rgba(251,233,208,.5)'; ctx.lineWidth=1.5; for(const sg of [-1,1]){ const a=sg*k.rtol; ctx.beginPath(); ctx.moveTo(gx+Math.sin(a)*(gr-4),gy-Math.cos(a)*(gr-4)); ctx.lineTo(gx+Math.sin(a)*(gr+1),gy-Math.cos(a)*(gr+1)); ctx.stroke(); }
   txt(k.rollAuto?'roll locked':'roll '+(k.rr>=0?'+':'')+Math.round(k.rr*57.3)+'°',gx,gy+gr+24,16,rollOk?'#5dff8a':'#ffd23d','center',.9,500);
   // readouts
-  const lx=SA.l+16, ty=SA.t+56+(k.t<9?(W<500&&k.holds.length?48:26):0), cp1=dockCap(k), ccol=cl<=cp1*1.05?'#5dff8a':(cl<=cp1*1.35?'#ff9a3c':'#ff4f6d');
+  const lx=SA.l+16, ty=SA.t+56+(k.t<9?26:0), cp1=dockCap(k), ccol=cl<=cp1*1.05?'#5dff8a':(cl<=cp1*1.35?'#ff9a3c':'#ff4f6d');
   txt(range<10?(imp()?(range*3.281).toFixed(0)+' ft':range.toFixed(1)+' m'):U.len(range),lx,ty+14,34,'#fbe9d0','left');
   txt('range to port',lx,ty+32,15,'#fbe9d0','left',.7,500);
   txt((cl>=0?'closing ':'opening ')+U.spd(Math.abs(cl)),lx,ty+64,24,ccol,'left');
-  { const late=flown(k)>k.par; const tx0=(SA.l+166+W-SA.r-120)/2; txt(clockStr(flown(k)),tx0,H-SA.b-44,24,late?'#ff9a3c':'#5dff8a','center',.95); txt(k.hold?'clock on hold':late?'bonus fading':'bonus to '+clockStr(k.par),tx0,H-SA.b-26,14,'#fbe9d0','center',.75,500); }
+  { const late=k.t>k.par; const tx0=(SA.l+166+W-SA.r-120)/2; txt(clockStr(k.t),tx0,H-SA.b-44,24,late?'#ff9a3c':'#5dff8a','center',.95); txt(late?'bonus fading':'bonus to '+clockStr(k.par),tx0,H-SA.b-26,14,'#fbe9d0','center',.75,500); }
   const ng=k.gates.find(g=>!g.st);
   txt(ng?('range rate limit '+U.spd(ng.v)+' at '+U.len(ng.z)):('range rate limit '+U.spd(k.lim.vc)),lx,ty+84,15,ng&&cl>ng.v?'#ff9a3c':'#fbe9d0','left',.8,500);
   const dx=sp.x-k.x, dy=sp.y-k.y, c=Math.cos(k.phi), sn=Math.sin(k.phi), rx=dx*c+dy*sn, ry=-dx*sn+dy*c;
@@ -1673,7 +1667,7 @@ function drawDockHUD(k){
   ctx.strokeStyle='rgba(251,233,208,.5)'; ctx.lineWidth=1.5; ctx.strokeRect(fx-4,fy,8,fh); ctx.fillStyle=low?'#ff4f6d':'#35e0c9'; ctx.fillRect(fx-4,fy+fh*(1-fr),8,fh*fr);
   txt(Math.round(k.fuel/.6)+' s thrust'+(k.reserveUsed?' (reserve)':''),fx+4,fy+fh+20,15,low?'#ff4f6d':'#fbe9d0','right',.85,500);
   for(let i=0;i<k.gates.length;i++){ const g=k.gates[i]; ctx.fillStyle=g.st==='ok'?'#5dff8a':(g.st==='bad'?'#ff4f6d':'rgba(251,233,208,.3)'); ctx.beginPath(); ctx.arc(fx-4-(k.gates.length-1-i)*0,fy+fh+44+i*14,4,0,TAU); ctx.fill(); }
-  if(k.t<9) txtWrap('Dock at '+portName(k)+'. Follow the corridor lights.'+(k.holds.length?' Mission control will stop you twice for a go.':''),SA.l+16,SA.t+30,17,'#fbe9d0',W-SA.l-SA.r-80,'left',clamp((9-k.t)/1.5,0,.95),500);
+  if(k.t<9) txtWrap('Dock at '+portName(k)+'. Follow the corridor lights.',SA.l+16,SA.t+30,17,'#fbe9d0',W-SA.l-SA.r-80,'left',clamp((9-k.t)/1.5,0,.95),500);
 }
 function drawDock2D(k){
   const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0d0722'); g.addColorStop(1,'#1c0c30'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
@@ -2184,7 +2178,7 @@ function renderLoadout(){
     </div>
     <div class="seedrow"><span class="sub">Seed</span><input id="seedin" value="${G.seed}" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Seed">
       <button class="btn small" data-act="seedrand">New</button></div>
-    ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights.${dif()==='easy'?'':' You stop at '+U.len(30)+' and '+U.len(12)+' until mission control says go.'} Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
+    ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights. Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
     ${w.kind==='titan'?`<p class="sub" style="font-size:16px">Fly an eight-rotor drone across the only moon with thick air. Land at each site and work out what is odd about its chemistry.</p><p class="sub" style="font-size:16px">The missing gases are a real puzzle. Cassini measured them, and nobody has explained them yet.</p><button class="btn" data-act="rvhow">How to play</button><button class="btn" data-act="finds">Titan finds</button>`:''}
     ${w.kind==='climb'?CL.info():''}
     ${w.kind==='bennu'?`<p class="sub" style="font-size:16px">A pile of rubble left over from the birth of the solar system, in its real shape. Touch it, grab some rock and get away, just as NASA did in 2020.</p><button class="btn" data-act="rvhow">How to play</button><button class="btn" data-act="finds">Bennu finds</button>`:''}
