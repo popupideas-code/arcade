@@ -1,0 +1,14 @@
+{
+  "name": "exofall",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Every file in public/ is uploaded with the Worker.
+  "find_additional_modules": true,
+  "rules": [{ "type": "Data", "globs": ["public/**/*"], "fallthrough": false }],
+  "routes": [
+    { "pattern": "exofall.app", "custom_domain": true },
+    { "pattern": "www.exofall.app", "custom_domain": true }
+  ]
+}

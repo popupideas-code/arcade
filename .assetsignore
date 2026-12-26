@@ -4,6 +4,7 @@
 .wrangler
 node_modules
 server
+exofall-site
 tools
 wrangler.jsonc
 .DS_Store
