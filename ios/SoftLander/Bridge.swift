@@ -77,7 +77,7 @@ enum Bridge {
       let waiting = 0;
       window.SL_CLOUD = v => {
         cloud = v; clearInterval(waiting);
-        const go = () => { if (!document.querySelector('.screen.title')) return; clearInterval(waiting); if (adopt()) location.reload(); };
+        const go = () => { const t = document.querySelector('.screen.title'); if (!t) return; clearInterval(waiting); if (adopt()) { t.style.visibility = 'hidden'; location.reload(); } };   // hidden, so nobody taps a button while it reloads
         waiting = setInterval(go, 1000); go();
       };
 

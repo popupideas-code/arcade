@@ -2151,11 +2151,11 @@ function planetSvg(w){
   return '<svg '+a+'><circle cx="32" cy="32" r="25"/>'+ex+'</svg>';
 }
 const verHTML=BRAND&&BRAND.version?`<p class="sub" style="font-size:14px;text-align:center">${BRAND.name} ${BRAND.version}</p>`:'';
-function renderTitle(){
+function renderTitle(){   // the logo's size is given so the buttons below don't move when it loads
   G.chal=null;
   G.mode='title';
   showUiScreen(`<div class="screen clear title"><div style="height:2vh"></div>
-    <div class="stack">${BRAND?`<img src="${BRAND.logo}" alt="${BRAND.name}" style="display:block;width:100%;max-width:560px">`:'<div class="logo">Soft<br><i>Landing</i></div>'}<p class="sub">Real gravity. One engine. Touch down without breaking anything.</p></div>
+    <div class="stack">${BRAND?`<img src="${BRAND.logo}" alt="${BRAND.name}" width="1400" height="363" style="display:block;width:100%;height:auto;max-width:560px">`:'<div class="logo">Soft<br><i>Landing</i></div>'}<p class="sub">Real gravity. One engine. Touch down without breaking anything.</p></div>
     <div class="grow"></div>
     <div class="stack"><button class="btn primary big" data-act="play">Play</button>${ONLY?'':'<button class="btn" data-act="daily">Daily challenge</button>'}<button class="btn" data-act="settings" data-back="title">Settings</button>${NATIVE&&NATIVE.gameCenter?'<button class="btn" data-act="gamecenter">Game Center</button>':''}${verHTML}</div></div>`);
 }
