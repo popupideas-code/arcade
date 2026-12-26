@@ -46,6 +46,7 @@ h2{font-size:38px;font-weight:900;line-height:1}
 .btn.launch{position:sticky;top:0;z-index:3;flex:none;box-shadow:0 6px 18px rgba(18,9,31,.75)}
 .btn:disabled{opacity:.35}
 .btn:active{transform:scale(.98)}
+.title .btn{touch-action:none}
 .chip{border:1.5px solid var(--line);border-radius:999px;padding:7px 13px;font-weight:700;font-size:18px}
 .tabs{display:flex;gap:8px}
 .tabs button{flex:1;font:700 20px/1 var(--font);color:var(--dim);background:transparent;border:0;border-bottom:3px solid var(--line);padding:10px 4px}
@@ -2370,7 +2371,16 @@ function renderSettings(){
 
 /* ---------- UI events ---------- */
 function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),1800); }
+/* On the title screen a button acts when the finger lifts. Waiting for the browser's click would lose a tap that slides a little. */
+const press={b:null,x:0,y:0,used:-1e4};
+ui.addEventListener('pointerdown',e=>{ const b=e.target.closest('.title [data-act]'); press.b=b&&e.isPrimary&&!e.button?b:null; press.x=e.clientX; press.y=e.clientY; });
+ui.addEventListener('pointerup',e=>{
+  const b=press.b; press.b=null; if(!b||!b.isConnected||b.disabled||Math.hypot(e.clientX-press.x,e.clientY-press.y)>40) return;
+  press.used=performance.now(); ensureAudio(); act(b.dataset.act,b.dataset);
+});
+ui.addEventListener('pointercancel',()=>{ press.b=null; });
 ui.addEventListener('click',e=>{
+  if(performance.now()-press.used<500){ press.used=-1e4; return; }   // the click that belongs to a press already handled above
   const b=e.target.closest('[data-act]'); if(!b||b.disabled) return;
   ensureAudio(); act(b.dataset.act,b.dataset);
 });
