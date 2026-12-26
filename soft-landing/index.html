@@ -2737,7 +2737,7 @@ function initGL(){
     GL.renderer=rr; GL.scene=new THREE.Scene(); GL.camera=new THREE.PerspectiveCamera(50,W/H,.5,7000); GL.scene.add(GL.camera);
     GL.ptex=glowTexture(); GL.v=new THREE.Vector3();
     GL.hemi=new THREE.HemisphereLight(0xbfd8ff,0x241238,.95); GL.scene.add(GL.hemi); const dl=GL.dl=new THREE.DirectionalLight(0xfff0dd,.85); dl.position.set(.4,.9,1); GL.scene.add(dl); rr.shadowMap.enabled=true; rr.shadowMap.type=THREE.PCFSoftShadowMap;
-    $('#gl').addEventListener('webglcontextlost',e=>{ e.preventDefault(); GL.lost=true; });
+    $('#gl').addEventListener('webglcontextlost',e=>{ e.preventDefault(); glLost(); });
     $('#gl').addEventListener('webglcontextrestored',()=>{ GL.lost=false; GL.key=null; FX.rt=null; FX.dn=FX.up=FX.rays=null; FX.w=0; FX.ck=0; });
     return true;
   }catch(e){ GL.renderer=null; return false; }
@@ -4823,13 +4823,17 @@ function render2D(){
   }
   else drawPreview(clock);
 }
+function glLost(){ if(GL.lost) return; GL.lost=true; if(!G.paused) togglePause(); }   // pause, so nobody crashes while the picture is gone
 function render(){
   // iOS can wipe the canvas state under memory pressure, or change the window size without telling the page. Either one drew the overlay tiny in a corner
   if(window.innerWidth!==W||window.innerHeight!==H||cv.width!==Math.round(W*DPR)) resize(); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.globalAlpha=1;
   ctx.clearRect(0,0,W,H);
   if(GL.on&&GL.renderer&&!GL.lost){
     try{ if(render3D()) return; }
-    catch(e){ console.error(e); GL.on=false; setGLVis(false); $('#vig').hidden=true; toast('3D unavailable. Using the classic view.'); ctx.clearRect(0,0,W,H); }
+    catch(e){
+      // The phone can take the graphics away for a moment, and three.js then fails before the event arrives. Wait for it to come back.
+      if(GL.renderer.getContext().isContextLost()){ glLost(); setGLVis(false); render2D(); return; }
+      console.error(e); GL.on=false; setGLVis(false); $('#vig').hidden=true; toast('3D unavailable. Using the classic view.'); ctx.clearRect(0,0,W,H); }
   } else setGLVis(false);
   render2D();
 }
