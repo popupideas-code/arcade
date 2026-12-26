@@ -13,6 +13,7 @@ enum Bridge {
         let settings: [String: Any] = [
             "key": gameKey,
             "backup": UserDefaults.standard.string(forKey: backupKey) ?? NSNull(),
+            "cloud": (TestBuild.autoStart == nil ? CloudSave.current : nil) ?? NSNull(),
             "only": TestBuild.worlds ?? NSNull(),
             "fps": TestBuild.showsFrameRate,
             "auto": TestBuild.autoStart ?? NSNull(),
@@ -31,7 +32,55 @@ enum Bridge {
       // Saves: put back the app's copy if the web view lost its own, then copy every new save out.
       try { if (S.backup && !localStorage.getItem(S.key)) localStorage.setItem(S.key, S.backup); } catch (e) {}
       const set = Storage.prototype.setItem;
-      Storage.prototype.setItem = function (k, v) { if (k === S.key) send({kind:'save', value:String(v)}); return set.call(this, k, v); };
+      Storage.prototype.setItem = function (k, v) { if (k === S.key) { send({kind:'save', value:String(v)}); if (!S.auto) share(String(v)); } return set.call(this, k, v); };
+
+      // iCloud: two devices can both have played, so join their careers instead of letting the last one win.
+      const read = t => { try { return JSON.parse(t) || {}; } catch (e) { return {}; } };
+      const most = (a, b) => { const o = {...a}; for (const k in b) o[k] = Math.max(o[k] || 0, b[k] || 0); return o; };
+      const join = (a, b) => {   // a is this device, whose settings are kept
+        const x = a.career, y = b.career;
+        if (!y) return a;
+        if (!x) return {...a, ...b, cfg: a.cfg};
+        const rx = x.reset || 0, ry = y.reset || 0;
+        if (rx !== ry) return rx > ry ? a : {...a, career: y, best: b.best};   // the player erased their career on one device
+        const far = c => (c.flights || 0) * 1e9 + (c.score || 0), c = {...(far(y) > far(x) ? y : x)};
+        c.stars = {...x.stars}; for (const k in y.stars) c.stars[k] = (c.stars[k] || 0) | y.stars[k];
+        c.finds = most(x.finds, y.finds); c.wins = Math.max(x.wins || 0, y.wins || 0);
+        const p = x.daily || {}, q = y.daily || {}, d = (q.d || '') > (p.d || '') ? {...q} : {...p};
+        if (p.d && p.d === q.d) Object.assign(d, most({tries: p.tries, best: p.best, top: p.top}, {tries: q.tries, best: q.best, top: q.top}), {st: (p.st || 0) | (q.st || 0)});
+        const s = (q.last || '') > (p.last || '') || (q.last === p.last && (q.streak || 0) > (p.streak || 0)) ? q : p;
+        d.last = s.last || ''; d.streak = s.streak || 0; c.daily = d;
+        return {...a, career: c, best: most(a.best, b.best), seen: a.seen || b.seen, seenMine: a.seenMine || b.seenMine, seenAscent: a.seenAscent || b.seenAscent};
+      };
+      let cloud = S.cloud || '';
+      const share = v => {
+        const all = join(read(v), read(cloud)), {cfg, ...rest} = all;
+        cloud = JSON.stringify(rest); send({kind:'cloud', value:cloud}); report(all);
+      };
+      const adopt = () => {   // true if the other devices had something new
+        const mine = localStorage.getItem(S.key), all = JSON.stringify(join(read(mine), read(cloud)));
+        if (all === JSON.stringify(read(mine))) return false;
+        localStorage.setItem(S.key, all); return true;
+      };
+      // Another device saved while this one is open: load it from the title screen, or the next time the player gets there.
+      let waiting = 0;
+      window.SL_CLOUD = v => {
+        cloud = v; clearInterval(waiting);
+        const go = () => { if (!document.querySelector('.screen.title')) return; clearInterval(waiting); if (adopt()) location.reload(); };
+        waiting = setInterval(go, 1000); go();
+      };
+
+      // Game Center: work out achievements from the save, so the game itself needs no changes.
+      const report = s => {
+        const c = s.career || {}, st = c.stars || {}, d = c.daily || {}, f = c.finds || {}, ids = Object.keys(st).filter(k => st[k]);
+        const pct = (n, of) => Math.min(100, Math.floor(n * 100 / of)), has = (...k) => k.some(i => st[i]) ? 100 : 0;
+        send({kind:'progress', day: d.d || null, score: d.best || 0, done: {
+          first: pct(c.wins || 0, 1), perfect: st.moon === 7 ? 100 : 0, dock: has('station'), spacewalk: has('eva', 'eva2', 'eva3'),
+          miner: pct(['phobos', 'vesta', 'ceres'].filter(k => st[k]).length, 3), rescue: ids.some(k => k.startsWith('r_')) ? 100 : 0,
+          bennu: has('bennu'), proof: (st.rover | st.jezero) & 2 ? 100 : 0, survey: has('tshore'), streak: pct(d.streak || 0, 7),
+          veteran: pct(c.wins || 0, 100), lanterns: f.t_lamp ? 100 : 0 }});
+      };
+      if (!S.auto) try { if (S.cloud) adopt(); const v = localStorage.getItem(S.key); if (v) share(v); } catch (e) {}
 
       // Haptics: iPhones ignore navigator.vibrate, so the app handles it.
       Object.defineProperty(navigator, 'vibrate', { configurable: true, value: p => {
@@ -39,7 +88,7 @@ enum Bridge {
         if (ms > 0) send({kind:'buzz', ms}); return true;
       } });
       let level = 0;
-      window.SLNative = { engine(v) { v = Math.round((v || 0) * 10) / 10; if (v !== level) { level = v; send({kind:'engine', level:v}); } } };
+      window.SLNative = { gameCenter() { send({kind:'gamecenter'}); }, engine(v) { v = Math.round((v || 0) * 10) / 10; if (v !== level) { level = v; send({kind:'engine', level:v}); } } };
 
       window.SL_BRAND = {name:'ExoFall', logo:'brand/logo.webp'};
       if (S.only) window.SL_ONLY = S.only;

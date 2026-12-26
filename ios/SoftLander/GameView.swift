@@ -37,6 +37,8 @@ struct GameView: UIViewRepresentable {
     final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
         private weak var view: WKWebView?
         private let haptics = Haptics()
+        private let gameCenter = GameCenter()
+        private var cloud: CloudSave?
 
         func attach(_ view: WKWebView) {
             self.view = view
@@ -45,12 +47,23 @@ struct GameView: UIViewRepresentable {
                                name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
             center.addObserver(self, selector: #selector(resigned),
                                name: UIApplication.willResignActiveNotification, object: nil)
+            guard TestBuild.autoStart == nil else { return }
+            cloud = CloudSave { [weak self] value in
+                self?.view?.callAsyncJavaScript("window.SL_CLOUD && window.SL_CLOUD(v)", arguments: ["v": value],
+                                                in: nil, in: .page, completionHandler: nil)
+            }
+            gameCenter.start { [weak self] in self?.view?.window?.rootViewController }
         }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let body = message.body as? [String: Any], let kind = body["kind"] as? String else { return }
             switch kind {
             case "save": if let value = body["value"] as? String { Bridge.save(value) }
+            case "cloud": if let value = body["value"] as? String { cloud?.save(value) }
+            case "progress":
+                gameCenter.report(done: body["done"] as? [String: Double] ?? [:],
+                                  day: body["day"] as? String, score: body["score"] as? Int ?? 0)
+            case "gamecenter": gameCenter.open()
             case "buzz": haptics.buzz(milliseconds: body["ms"] as? Double ?? 0)
             case "engine": haptics.engine(level: body["level"] as? Double ?? 0)
             case "auto": log.notice("auto: started")
