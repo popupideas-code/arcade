@@ -9,20 +9,24 @@ if(!THREE) return null;
 const GR=1.62, V3=(x,y,z)=>new THREE.Vector3(x||0,y||0,z||0), sst=(a,b,x)=>{ x=clamp((x-a)/(b-a),0,1); return x*x*(3-2*x); };
 const wrap=a=>{ a=(a+Math.PI)%TAU; return (a<0?a+TAU:a)-Math.PI; }, hyp=Math.hypot, fx=a=>Math.sin(a), fz=a=>Math.cos(a);
 /* The Sun moves only half a degree an hour here, so each visit is on another day of the Moon's two-week daytime. Directions come from tools/hadley/6_light.py.
-   f: how much the sunlit far wall brightens the shadows. In the early morning it faces the Sun, and you walk in its glow */
-const SUNS=[{d:[.5481,.7431,.384],t:'Late morning, day 5 of 14',f:1},{d:[.8387,.4892,.2395],t:'Early morning, day 3 of 14',f:2.7},{d:[-.9135,.3653,.1789],t:'Late afternoon, day 13 of 14',f:1.3}];
+   z: which part of the sky stands overhead, for sky.js. f: how much the sunlit far wall brightens the shadows. In the early morning it faces the Sun, and you walk in its glow */
+const SUNS=[{d:[.5481,.7431,.384],t:'Late morning, day 5 of 14',z:313,f:1},{d:[.8387,.4892,.2395],t:'Early morning, day 3 of 14',z:313,f:2.7},{d:[-.9135,.3653,.1789],t:'Late afternoon, day 13 of 14',z:230,f:1.3},
+ {d:[-.063,.8962,.4391],t:'Midnight, 2 August 2027',z:313,f:1.5,n:1}];
 /* the rover repair mission lives in drive.js and shares everything here. isRv: is that the mission now? */
 let DR=null; const isRv=()=>!!(DR&&G.world&&G.world.id==='hrover');
-const lightNow=()=>[2,0,1][(isRv()?((K.career().hr||{}).v||0)+1:K.career().hv||0)%3];
+/* the night trip: the light comes from a full Earth, and the date is real. That day the Moon's shadow crosses Earth */
+const wantNight=()=>!!(K.career().hn||{}).on, night=()=>!!SUNS[S.light].n;
+const lightNow=()=>wantNight()?3:[2,0,1][(isRv()?((K.career().hr||{}).v||0)+1:K.career().hv||0)%3];
 let SUN=SUNS[0].d;
 const EARTH=[-.063,.896,.439], SUNSIZE=.0093, EARTHSIZE=.05;  // Earth stands 64 degrees up in the south and stays there. It is drawn one and a half times its true width
 
 /* ---------- the place ---------- */
 const HD={st:0}, SHOTS=['light','photo','far'], shot=(f,i)=>`hadley-${f}-${i}.webp`, IMGS=['moon-soil.webp','moon-grit.webp','moon-cliff.webp',...[1,2,3,4,5,6,7].map(i=>'moonrock'+i+'.webp')];
 const fetchImg=f=>K.loadImg(f,t=>{ t.wrapT=THREE.RepeatWrapping; if(f.startsWith('hadley')) t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; });
+const SKYS=window.SLSky?window.SLSky({THREE,K,GL}):null;
 const need=()=>[...IMGS,...SHOTS.map(f=>shot(f,lightNow()))];
 async function load(){
-  if(isRv()) DR.load();
+  if(isRv()) DR.load(); if(SKYS) SKYS.load();
   if(HD.st===2) need().forEach(f=>{ if(!GL.im||GL.im[f]===undefined) fetchImg(f); });
   if(HD.st===1||HD.st===2||location.protocol==='file:') return; HD.st=1;
   try{
@@ -65,7 +69,7 @@ const NOTES=[
  {id:'mirror',x:-172,z:92,t:'Mirrors left behind',d:()=>'Apollo 15 left the largest set of laser mirrors on the Moon. Scientists still bounce light off it to measure how far away the Moon is.'},
  {id:'flyer',x:-5.2,z:-8.2,t:'The flyer that never flew',d:()=>'In 1969, two companies designed small rocket platforms for NASA, so one astronaut could hop across the Moon. NASA sent a car instead. Your flyer is based on those plans.'},
  {id:'glass',x:GLASS.x,z:GLASS.z,t:'Green volcanic glass',secret:1,d:()=>'Lava fountains sprayed out beads like these more than three billion years ago. Apollo 15 brought some home. In 2008, scientists found traces of water inside.'}
-], WANT=6, SKY={id:'earth',t:'Home',d:()=>'Earth always hangs in almost the same spot in this sky. It turns once a day and goes through phases, just like the Moon does at home.'}, NALL=NOTES.length+1;
+], WANT=6, SKY={id:'earth',t:'Home',d:()=>S&&night()?'A full Earth lights this ground about 40 times brighter than a full Moon lights yours. The dark smudge is the Moon\'s own shadow. Under it, people in Egypt are watching a total eclipse of the Sun.':'Earth always hangs in almost the same spot in this sky. It turns once a day and goes through phases, just like the Moon does at home.'}, NALL=NOTES.length+1;
 /* ---------- samples to bring back: tool, how it is won, and what it is. Each trip uses another of its three places ---------- */
 const KINDS=[
  {id:'soil',n:'Moon dust',tool:'scoop',w:1.8,at:[[5.5,5],[-15.5,-18],[17,-25.5]],d:()=>'Moon dust is rock and glass, crushed by billions of years of impacts. The grains stay sharp, because no wind or water wears them smooth.'},
@@ -325,12 +329,12 @@ function letAll(){ if(S){ S.sk=S.lk=S.jp=S.bt=null; S.keys={}; } }
 const lowG=()=>cfg.gfx==='low';
 /* How the Moon reflects light: dust sends it back the way it came, so sunlit ground looks evenly bright, with no soft falloff toward the edges.
    Shadows are nearly black, because there is no air to scatter light into them. */
-const MOONLIT=`uniform vec3 uS, uH, uHD; uniform float uHI, uE, uF;
+const MOONLIT=`uniform vec3 uS, uH, uHD, uC; uniform float uHI, uE, uF;
  vec3 moonlit(vec3 N,vec3 P,float sh,float ao,float alb){ vec3 V=normalize(cameraPosition-P); float m0=max(dot(N,uS),0.), m=max(dot(N,V),0.); float ls=m0/(m0+m+.12)*1.5, la=m0*1.12, c=dot(V,uS); float ph=.8+.24*c+.42*exp((c-1.)*9.); float k=mix(ls,la,.78)*ph*sh; float am=.052*ao*(.62+.38*N.y)+.03*ao*max(0.,dot(N,vec3(-uS.x,.25,-uS.z))); am*=uF;
   vec3 hd=P-uH; float d=length(hd); hd/=d; float sp=smoothstep(.80,.93,dot(hd,uHD))*max(dot(N,-hd),0.)*uHI/(1.+d*d*.035);
-  return (vec3(1.,.955,.885)*k+vec3(.86,.93,1.12)*am+vec3(.92,.96,1.)*sp)*alb*uE; }
+  return (uC*k+vec3(.86,.93,1.12)*am*(uC.r<.5?.10:1.)+vec3(.92,.96,1.)*sp)*alb*uE; }
  vec3 outc(vec3 c){ return pow(max(c,vec3(0.)),vec3(1./2.2)); }`;
-const FRAG0='#include <common>\n#include <packing>\n#include <lights_pars_begin>\n#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>\n'+MOONLIT;
+const FRAG0='#include <common>\n#include <packing>\n#include <bsdfs>\n#include <lights_pars_begin>\n#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>\n'+MOONLIT;
 const VERT0='#include <common>\n#include <shadowmap_pars_vertex>\nvarying vec3 vW, vN;\n', VERT1=`
  #include <beginnormal_vertex>
  #include <defaultnormal_vertex>
@@ -344,9 +348,9 @@ const VERT0='#include <common>\n#include <shadowmap_pars_vertex>\nvarying vec3 v
 `;
 function mat(O,u,vs,fs,o){ const m=new THREE.ShaderMaterial(Object.assign({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.lights]),O.U,u),vertexShader:VERT0+vs,fragmentShader:FRAG0+fs,lights:true},o)); m.toneMapped=false; return m; }
 function materials(O){
-  const T=f=>({value:GL.im[f]||null}), i=HD.i; O.U={uS:{value:V3(...SUN).normalize()},uH:{value:V3()},uHD:{value:V3(0,0,1)},uHI:{value:0},uE:{value:.5},uF:{value:SUNS[S.light].f}};
+  const T=f=>({value:GL.im[f]||null}), i=HD.i; O.U={uS:{value:V3(...SUN).normalize()},uH:{value:V3()},uHD:{value:V3(0,0,1)},uHI:{value:0},uE:{value:.5},uF:{value:SUNS[S.light].f},uC:{value:night()?V3(.115,.150,.215):V3(1,.955,.885)},uK:{value:night()?V3(.36,.41,.49):V3(1,1,1)}};
   const L={tL:S.rv?{value:DR.light(SUN)}:T(shot('light',S.light)),tS:T('moon-soil.webp'),tG:T('moon-grit.webp'),tC:T('moon-cliff.webp'),tP:T(shot('photo',S.light)),bx:{value:new THREE.Vector4(i.x0,i.z0,(HD.W-1)*HD.C,(HD.V-1)*HD.C)}};
-  const PHOTO=`uniform sampler2D tP; vec3 photo(vec3 P){ float a=texture2D(tP,vec2((P.x+1550.)/2050.,1.-(P.z+1024.)/2048.)).g; return vec3(1.,.985,.955)*a; }`;
+  const PHOTO=`uniform sampler2D tP; uniform vec3 uK; vec3 photo(vec3 P){ float a=texture2D(tP,vec2((P.x+1550.)/2050.,1.-(P.z+1024.)/2048.)).g; return vec3(1.,.985,.955)*uK*a; }`;
   O.mG=mat(O,L,`void main(){ ${VERT1} vN=normal; }`,PHOTO+`uniform sampler2D tL,tS,tG,tC; uniform vec4 bx; varying vec3 vW,vN;
    void main(){ vec2 uv=(vW.xz-bx.xy)/bx.zw; vec3 li=texture2D(tL,vec2(uv.x,1.-uv.y)).rgb; vec3 N=normalize(vN); float D=distance(cameraPosition,vW);
     vec2 p=vW.xz; vec3 a=texture2D(tS,p/3.7).rgb, b=texture2D(tS,vec2(p.x*.8+p.y*.6,p.y*.8-p.x*.6)/15.3).rgb, g=texture2D(tG,p/.62).rgb; float nk=smoothstep(30.,6.,D);
@@ -364,7 +368,7 @@ function materials(O){
    ; m0=I[0]/dot(I[0],I[0]); m1=I[1]/dot(I[1],I[1]); m2=I[2]/dot(I[2],I[2]); vN=normalize(m0*normal.x+m1*normal.y+m2*normal.z); vU=uv; vT=tn; }`,`uniform sampler2D tN,tG,tS,tL; uniform vec4 bx, uT; varying vec3 vW,vN; varying vec2 vU; varying float vT; varying vec3 m0,m1,m2;
    void main(){ vec3 n=texture2D(tN,vU).xyz*2.-1.; vec3 N=normalize(m0*n.x+m1*n.y+m2*n.z); N=normalize(mix(normalize(vN),N,1.)); float D=distance(cameraPosition,vW); vec3 g=texture2D(tG,vW.xz*.8+vW.y*vec2(.53,.61)).rgb, s=texture2D(tS,vW.xz*.31+vW.y*vec2(.23,.27)).rgb; float nk=smoothstep(26.,5.,D); N=normalize(N+(vec3(g.r,g.b,g.g)-.5)*.55*nk+(vec3(s.r,s.b,s.g)-.5)*.4);
     float du=smoothstep(.72,.93,N.y+(s.b-.5)*.3); float al=mix(.74*vT*(1.+(s.b-.5)*.35+(g.b-.5)*.3*nk),.6,du*.75); vec2 uv=(vW.xz-bx.xy)/bx.zw; al*=uT.w>0.?mix(1.,1.+uT.w,smoothstep(.5,.56,texture2D(tS,vU*3.1).b)):mix(1.,1.+uT.w,smoothstep(.52,.6,texture2D(tS,vU*9.).b)); float ao=.9; if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.) ao=mix(texture2D(tL,vec2(uv.x,1.-uv.y)).g,1.,smoothstep(-.35,.7,N.y))*.95; gl_FragColor=vec4(outc(moonlit(N,vW,getShadowMask(),ao,al)*uT.rgb),1.); }`); O.mR=HD.G.map((_,k)=>O.rockM(k,[1,1,1,0]));
-  O.mF=new THREE.MeshBasicMaterial({map:GL.im[shot('far',S.light)]||null,color:0xfffaf2}); O.mF.depthWrite=false; O.mF.toneMapped=false;
+  O.mF=new THREE.MeshBasicMaterial({map:GL.im[shot('far',S.light)]||null,color:night()?0x5c697d:0xfffaf2}); O.mF.depthWrite=false; O.mF.toneMapped=false;
 }
 /* the walkable ground in square pieces, each with a fine, a middle and a coarse version */
 const CH=40;
@@ -414,7 +418,8 @@ function build(){
   K.clearScene(); const s=S, g=new THREE.Group(), cg=new THREE.Group(), P4=THREE.MeshPhongMaterial, low=lowG(); GL.grp=g; GL.camGrp=cg; GL.scene.add(g); GL.camera.add(cg); GL.camera.fov=big()?62:52; GL.camera.up.set(0,1,0); GL.camera.updateProjectionMatrix(); K.makeSky(cg,0x000001,0x000001,0x010102);
   const O=GL.clO={o:new THREE.Object3D(),up:V3(0,1,0),q2:new THREE.Quaternion(),a2:V3(),cam:V3(),look:V3(),hL:V3(),hR:V3(),a:V3(),b:V3(),chips:[],init:0,dist:5,ec:V3(),n:0};
   GL.hemi.intensity=.34; GL.hemi.color.setHex(0xaab2c4); GL.hemi.groundColor.setHex(0x8a847a); GL.dl.intensity=0;
-  const sun=O.sun=new THREE.DirectionalLight(0xfff0dc,1.05); O.sd=V3(...SUN).normalize(); sun.castShadow=true; const ms=low?1024:2048, c=sun.shadow.camera; sun.shadow.mapSize.set(ms,ms); c.left=c.bottom=-13; c.right=c.top=13; c.near=2; c.far=110; sun.shadow.bias=-.0006; sun.shadow.normalBias=.035; g.add(sun,sun.target); g.add(new THREE.HemisphereLight(0x10141c,0xcfc6b8,.34));   // light thrown back up by the bright ground
+  const sun=O.sun=new THREE.DirectionalLight(0xfff0dc,1.05); O.sd=V3(...SUN).normalize(); sun.castShadow=true; const ms=low?1024:2048, c=sun.shadow.camera; sun.shadow.mapSize.set(ms,ms); c.left=c.bottom=-13; c.right=c.top=13; c.near=2; c.far=110; sun.shadow.bias=-.0006; sun.shadow.normalBias=.035; g.add(sun,sun.target); g.add(new THREE.HemisphereLight(0x10141c,0xcfc6b8,night()?.12:.34));   // light thrown back up by the bright ground
+  if(SKYS) O.sky=SKYS.build(g,SUNS[s.light].z,low); if(night()){ if(O.sky) O.sky.set(1); sun.color.setHex(0xa9c4ff); sun.intensity=.62; GL.hemi.intensity=.17; O.dim=1; const l=O.lamp=new THREE.SpotLight(0xf2f5ff,1.5,26,.52,.6,1); g.add(l,l.target); }
   materials(O); groundMesh(O,g); wide(O,g); stones(O,g); lodGround(O,s.x,s.z); pebbles(O,s.x,s.z);
   const grey=new P4({color:0x9da1ab,shininess:60,specular:0x777777}), dark=new P4({color:0x2a2d35,shininess:40}), gold=new P4({color:0xe0b23c,shininess:60,specular:0x886622}), blue=new P4({color:0x2f7fe8,shininess:60,emissive:0x0a2a60}), box=(w,h,d,m,x,y,z,p)=>{ const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); q.position.set(x,y,z); q.castShadow=q.receiveShadow=true; (p||g).add(q); return q; }, cyl=(a,b,h,m,x,y,z,p,n)=>{ const q=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,n||10),m); q.position.set(x,y,z); q.castShadow=q.receiveShadow=true; (p||g).add(q); return q; };
   const gg=new THREE.Group(); gg.visible=!s.rv; g.add(gg);   // gear of the climbing mission
@@ -448,9 +453,9 @@ function build(){
   // small teal lights where there is something to read
   O.nt=NTS().map(n=>{ if(n.secret) return null; const p=new THREE.Group(); cyl(.012,.018,.9,grey,0,.42,0,p,6); const b=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),new THREE.MeshBasicMaterial({color:0x7dfff0})); b.position.y=.9; p.add(b); const q=K.glow(0x35e0c9,.8,.9); q.position.y=.9; p.add(q); p.position.set(n.x,n.y,n.z); g.add(p); return {p,b,q}; });
   { const sh=K.lander(g); sh.outer.position.set(0,rockTop(0,0)+6*.62,0); sh.outer.scale.setScalar(.62); sh.flame.visible=sh.nozGlow.visible=false; sh.vents.forEach(v=>v.g.visible=false); sh.outer.traverse(o=>{ if(o.isMesh&&!o.material.transparent) o.castShadow=true; }); O.ship=sh; }
-  { const e=new THREE.ShaderMaterial({uniforms:{m:{value:K.earthTex()},s:{value:O.sd}},vertexShader:'varying vec3 n,w; varying vec2 u; void main(){ n=normalize(mat3(modelMatrix)*normal); vec4 p=modelMatrix*vec4(position,1.); w=normalize(cameraPosition-p.xyz); u=uv; gl_Position=projectionMatrix*viewMatrix*p; }',
-      fragmentShader:'uniform sampler2D m; uniform vec3 s; varying vec3 n,w; varying vec2 u; void main(){ vec3 N=normalize(n); float d=smoothstep(-.06,.2,dot(N,s)), r=pow(1.-max(dot(N,normalize(w)),0.),2.5); vec3 c=pow(texture2D(m,u).rgb,vec3(.72))*1.25; gl_FragColor=vec4((c+vec3(.22,.42,.75)*(.25+r))*d+vec3(.004,.006,.012),1.); }'}); K.loadImg('earth.jpg',t=>{ e.uniforms.m.value=t; }); O.earth=new THREE.Mesh(new THREE.SphereGeometry(3000*EARTHSIZE/2,48,32),e); O.ep=V3(...EARTH).multiplyScalar(3000); O.earth.rotation.set(.3,2.4,.2); g.add(O.earth); O.eg=K.glow(0x5aa0ff,.12,230); g.add(O.eg);
-    O.sunG=new THREE.Group(); const sd=new THREE.Mesh(new THREE.CircleGeometry(3000*SUNSIZE/2*1.4,32),new THREE.MeshBasicMaterial({color:0xffffff})); sd.material.toneMapped=false; O.sunG.add(K.glow(0xfff4e0,.5,900),K.glow(0xffffff,.9,190),sd); g.add(O.sunG); }
+  { const e=new THREE.ShaderMaterial({uniforms:{m:{value:K.earthTex()},s:{value:O.sd},e:{value:V3(0,0,0)}},vertexShader:'varying vec3 n,w; varying vec2 u; void main(){ n=normalize(mat3(modelMatrix)*normal); vec4 p=modelMatrix*vec4(position,1.); w=normalize(cameraPosition-p.xyz); u=uv; gl_Position=projectionMatrix*viewMatrix*p; }',
+      fragmentShader:'uniform sampler2D m; uniform vec3 s,e; varying vec3 n,w; varying vec2 u; void main(){ vec3 N=normalize(n); float d=smoothstep(-.06,.2,dot(N,s)), r=pow(1.-max(dot(N,normalize(w)),0.),2.5); vec3 c=pow(texture2D(m,u).rgb,vec3(.72))*1.25; if(dot(e,e)>.1){ float q=length(cross(N,e)); d=max(d,.0)*(1.-.97*pow(max(0.,1.-q/.5),1.35)); } gl_FragColor=vec4((c+vec3(.22,.42,.75)*(.25+r))*d+vec3(.004,.006,.012),1.); }'}); K.loadImg('earth.jpg',t=>{ e.uniforms.m.value=t; }); O.earth=new THREE.Mesh(new THREE.SphereGeometry(3000*EARTHSIZE/2,48,32),e); O.ep=V3(...EARTH).multiplyScalar(3000); O.earth.rotation.set(.3,2.4,.2); if(night()&&O.sky){ e.uniforms.s.value=V3(...EARTH).normalize().negate(); O.earth.quaternion.copy(SKYS.globe(O.sky.turn,SUNS[s.light].z,17.8,30)); e.uniforms.e.value.set(Math.cos(.446)*Math.cos(.579),Math.sin(.446),-Math.cos(.446)*Math.sin(.579)).applyQuaternion(O.earth.quaternion); } g.add(O.earth); O.eg=K.glow(0x5aa0ff,night()?.42:.12,night()?620:230); g.add(O.eg);
+    O.sunG=new THREE.Group(); const sd=new THREE.Mesh(new THREE.CircleGeometry(3000*SUNSIZE/2*1.4,32),new THREE.MeshBasicMaterial({color:0xffffff})); sd.material.toneMapped=false; O.sunG.add(K.glow(0xfff4e0,.5,900),K.glow(0xffffff,.9,190),sd); O.sunG.visible=!night(); g.add(O.sunG); }
   if(s.rv) DR.build(O,g,{grey,dark,gold,blue,box,cyl});
   // the astronaut
   const A=O.S=K.suit(); A.g.scale.setScalar(1); g.add(A.g); const cz=document.createElement('canvas'); cz.width=cz.height=128; O.gc=cz; O.gt=new THREE.CanvasTexture(cz); O.bag=box(.17,.24,.13,new P4({color:0xeeeee8,shininess:15}),.3,.98,.1,A.g); O.bag.visible=false; const gm=new THREE.Mesh(new THREE.PlaneGeometry(.4,.4),new THREE.MeshBasicMaterial({map:O.gt,transparent:true,depthWrite:false})); gm.position.set(0,1.4,.385); gm.rotation.y=-.06; gm.userData.tex=O.gt; A.g.add(gm); O.gm2=gm;
@@ -493,7 +498,7 @@ function update(){
   { const j=s.jp&&m==='walk'&&s.jp.p>=.06?arc(s.jp.p):null; s.pv=j; O.arc.visible=!!j; O.spot.visible=!!j&&j.k!=='bad'; if(j){ const col=j.k==='good'?0x5dff8a:j.k==='grab'?0xffd23d:j.k==='hurt'?0xff9a3c:0xff4f6d, o=O.o; O.arc.material.color.setHex(col); O.spot.material.color.setHex(col); o.rotation.set(0,0,0); for(let i=0;i<O.arc.count;i++){ const p=j.P[i]; if(p){ o.position.set(p[0],p[1]+.12,p[2]); o.scale.setScalar(1); } else o.scale.setScalar(0); o.updateMatrix(); O.arc.setMatrixAt(i,o.matrix); } O.arc.instanceMatrix.needsUpdate=true; const q=j.e&&j.e.k==='grab'?j.e.g:j.q; O.spot.position.set(q.x,q.y+.1,q.z); O.spot.scale.setScalar(1+.1*Math.sin(T*8)); } }
   camera(O,c,dt,T,ease);
   { const st=.05, X=Math.round(s.x/st)*st, Z=Math.round(s.z/st)*st; O.sun.target.position.set(X,s.y,Z); O.sun.position.set(X,s.y,Z).addScaledVector(O.sd,55); }
-  P.set(0,1.85,-.3); A.g.localToWorld(P); O.U.uH.value.copy(P); P.set(0,.9,-6); A.g.localToWorld(P); O.U.uHD.value.copy(P).sub(O.U.uH.value).normalize(); { const li=gy(s.x,s.z,s.y+.5)-s.y, dp=clamp((lipRing(s.x,s.z)-s.y-3)/3,0,1); O.li=lerp(O.li||0,.12+.75*dp,ease(3)); O.U.uHI.value=O.li; }
+  P.set(0,1.85,-.3); A.g.localToWorld(P); O.U.uH.value.copy(P); P.set(0,.9,-6); A.g.localToWorld(P); O.U.uHD.value.copy(P).sub(O.U.uH.value).normalize(); { const li=gy(s.x,s.z,s.y+.5)-s.y, dp=clamp((lipRing(s.x,s.z)-s.y-3)/3,0,1); O.li=lerp(O.li||0,.12+.75*dp,ease(3)); O.U.uHI.value=O.li*(1+1.5*(s.ad||0)); if(night()){ const dr=s.rv&&DR.seated(s); O.U.uHI.value=dr?7:3.2; if(dr){ P.set(0,1.1,-1.6); A.g.localToWorld(P); O.U.uH.value.copy(P); P.set(0,.3,-9); A.g.localToWorld(P); O.U.uHD.value.copy(P).sub(O.U.uH.value).normalize(); } O.lamp.position.copy(O.U.uH.value); O.lamp.target.position.copy(O.lamp.position).add(O.U.uHD.value); const jb=s.mode==='job'&&s.jb&&s.jb.j; if(jb) O.lamp.target.position.set(DR.HERON.x+jb.m[0],DR.HERON.y+jb.m[1]-.3,DR.HERON.z+jb.m[2]); O.lamp.target.updateMatrixWorld(); O.lamp.intensity=dr?2.2:jb?.55:1.5; } }
   O.far.position.copy(c.position).multiplyScalar(.86); O.far.scale.setScalar(.14); O.sunG.position.copy(c.position).addScaledVector(O.sd,3000); O.sunG.lookAt(c.position); O.earth.position.copy(c.position).add(O.ep); O.eg.position.copy(O.earth.position);
   if(O.n++%8===0||s.snap){ lodGround(O,s.x,s.z); if(!O.pp||hyp(O.pp[0]-s.x,O.pp[1]-s.z)>1.5){ O.pp=[s.x,s.z]; pebbles(O,s.x,s.z); } pickStones(O,c,s.x,s.z); }
   { const f=clamp(s.o2/100,0,1), k=Math.round(f*60)+'|'+(f<.25&&T%.7<.35?1:0); if(k!==O.gk){ O.gk=k; const x=O.gc.getContext('2d'), col=f<.25?'#ff4f6d':f<.45?'#ffc23d':'#35e0ff'; x.clearRect(0,0,128,128); x.fillStyle='rgba(12,16,26,.92)'; x.beginPath(); x.arc(64,64,62,0,TAU); x.fill(); x.lineWidth=15; x.strokeStyle='rgba(255,255,255,.14)'; x.beginPath(); x.arc(64,64,47,Math.PI*.75,Math.PI*2.25); x.stroke(); x.strokeStyle=col; x.beginPath(); x.arc(64,64,47,Math.PI*.75,Math.PI*(.75+1.5*f)); x.stroke(); O.gt.needsUpdate=true; } }
@@ -501,12 +506,28 @@ function update(){
 }
 /* how high the rock around you rises: deep in the crack the helmet lamp comes on */
 const lipRing=(x,z)=>{ const a=[]; for(let i=0;i<8;i++) a.push(rockTop(x+Math.cos(i*.785)*5,z+Math.sin(i*.785)*5)); a.sort((p,q)=>p-q); return a[3]; };
+/* By day the bright ground keeps your pupils small and the sky black. Stand in deep shadow and look up, and the stars come out as your eyes get used to the dark.
+   A real eye takes some minutes for that. s.ad: how far it has come */
+const STARS={hd:'Night sky',t:'Stars at midday',d:()=>'The stars are always out here. Sunlit ground makes your pupils small, so the sky looks black. Apollo astronauts said they could see the brighter stars from inside a shadow, too.'};
+const GALAXY={hd:'Night sky',t:'The Milky Way',d:()=>'With no air above you, stars do not twinkle, and the Milky Way reaches all the way down to the ground. The brightest part is the center of our galaxy, about 26,000 light-years away.'};
+const topAt=(x,z)=>{ const i=HD.i, a=x-i.x0, b=z-i.z0; return a>2&&b>2&&a<(HD.W-3)*HD.C&&b<(HD.V-3)*HD.C?rockTop(x,z):midAt(x,z); };
+function shaded(x,y,z,far){ const s=S, l=hyp(SUN[0],SUN[2]), t=SUN[1]/l, dx=SUN[0]/l, dz=SUN[2]/l; for(let d=.8;d<far;d*=1.16){ const X=x+dx*d, Z=z+dz*d, Y=y+d*t; if(topAt(X,Z)>Y||s.solid.some(o=>!o.off&&o.r>.5&&Y<o.y+o.h&&hyp(X-o.x,Z-o.z)<o.r*.9)) return 1; } return 0; }
+/* how much of the view is sunlit ground, from 0 to 1. Even a little of it keeps the stars away */
+function glare(O,c){ const p=c.position, d=O.a2, H=Math.tan(c.fov*Math.PI/360)*.85, W=H*c.aspect; let n=0; for(let i=-1;i<2;i++) for(let j=-1;j<2;j++){ d.set(i*W,j*H,-1).normalize().transformDirection(c.matrixWorld); for(let q=1;q<420;q*=1.17){ const x=p.x+d.x*q, y=p.y+d.y*q, z=p.z+d.z*q, h=topAt(x,z); if(h>y){ if(!shaded(x,h+.4,z,60)) n++; break; } } } return n/9; }
+function eyes(O,c,dt){
+  const s=S; if(!O.sky) return; if(s.ad===undefined){ s.ad=night()?1:0; s.shT=0; } const go=s.st==='go'&&!s.card&&!s.help; c.getWorldDirection(O.ec); const up=O.ec.y, mem=()=>{ const q=K.career(); return q.hn=q.hn||{}; };
+  if(night()){ const e=O.ec.dot(O.ep)/3000, w=1-.5*sst(.86,.97,e); s.ad+=(w-s.ad)*(1-Math.exp(-dt*1.4)); O.sky.set(s.ad); if(go&&s.mode==='walk'&&up>.12&&e<.8&&s.t>3){ s.gz=(s.gz||0)+dt; if(s.gz>1.6&&!mem().g){ mem().g=1; K.save(); openIt(GALAXY); } } return; }
+  if((s.shT-=dt)<0){ s.shT=.2; s.shd=s.mode==='walk'||s.mode==='hang'?shaded(s.x,s.y+1.7,s.z,70):0; s.gl=s.shd&&up>.1?glare(O,c):0; } const look=s.shd&&up>.26&&O.ec.dot(O.sd)<.8&&s.gl<.12; if(go&&s.shd&&up>.26&&s.gl>=.12&&!s.said.eyes&&!s.said.glare&&s.msgT<=0){ s.said.glare=1; msg('Sunlit rock is too bright for stars. Turn to where you see only dark sky.',5); } s.ad=clamp(s.ad+(look?dt/(s.ad<.3?5:9):-dt/.9),0,1); O.sky.set(s.ad*.84); O.U.uF.value=SUNS[s.light].f*(1+1.6*s.ad);
+  s.dk0=s.shd&&go&&s.mode==='walk'?(s.dk0||0)+dt:0; if(s.dk0>2.5&&!mem().s&&!s.said.dark&&s.msgT<=0){ s.said.dark=1; msg('You are in deep shadow. Drag up on the right to look at the sky, and wait.',6); }
+  if(!go) return; if(look&&s.ad>.03&&s.ad<.3&&!s.said.eyes){ s.said.eyes=1; msg('Keep looking up. Your eyes are getting used to the dark.',5); } if(s.ad>=1&&!mem().s){ mem().s=1; K.save(); openIt(STARS); }
+}
+const openIt=n=>{ S.card={n,t:0}; S.sk=S.lk=S.jp=S.bt=null; };
 function camera(O,c,dt,T,ease){
   const s=S, m=s.mode, P=O.a, L=O.b, bg=big();
   if(s.rv&&s.intro<5){ DR.intro(O,sst(0,5,s.intro)); c.position.copy(O.cam); c.lookAt(O.look); c.updateMatrixWorld(true); K.updateSky(); O.init=1; return; }
   if(s.intro<5){ // from out over the gorge, past the ship, to behind the astronaut
     const k=sst(0,5,s.intro), th=lerp(.35,-Math.PI/2+Math.PI,k), R=lerp(46,5.6,sst(0,.9,k)); O.cam.set(s.x+Math.sin(th)*R*(1),lerp(17,s.y+2.9,k),s.z+Math.cos(th)*R); O.look.set(lerp(-26,s.x-1.4,k),lerp(-6,s.y+1.4,k),lerp(-6,s.z,k)); O.cam.y=Math.max(O.cam.y,rockTop(O.cam.x,O.cam.z)+1.2); s.cy=-Math.PI/2; c.position.copy(O.cam); c.lookAt(O.look); c.updateMatrixWorld(true); K.updateSky(); O.init=1; return; }
-  s.look=Math.max(0,s.look-dt); if(!s.look&&!s.lk){ const face=m==='hang'||m==='pull'||s.jp||m==='air'||m==='line', mv=m==='walk'&&s.spd>.3; const r=m==='drive'?(Math.abs(s.rov.v)>.4?1.9:0):m==='work'?2.6:s.jp?5:m==='hang'||m==='pull'?4:face?1.6:mv?1.3*clamp(Math.abs(s.ix||0)+.25,0,1)*(Math.abs(wrap(s.a-s.cy))>2.5?0:1):0; const off=m==='work'?-1.45:s.jp?.42:0; s.cy=wrap(s.cy+wrap(s.a+off-s.cy)*(1-Math.exp(-dt*r))); const sl=clamp((s.gr||0),-.6,.5); s.cp+=((s.jp?.6:m==='hang'?.22:.27-sl*.32)-s.cp)*(1-Math.exp(-dt*(face||mv||m==='work'||m==='drive'&&s.rov.v>.4?1.4:0))); }
+  s.look=Math.max(0,s.look-dt); if(!s.look&&!s.lk){ const face=m==='hang'||m==='pull'||s.jp||m==='air'||m==='line', mv=m==='walk'&&s.spd>.3; const r=m==='drive'?(Math.abs(s.rov.v)>.4?1.9:0):m==='work'?2.6:s.jp?5:m==='hang'||m==='pull'?4:face?1.6:mv?1.3*clamp(Math.abs(s.ix||0)+.25,0,1)*(Math.abs(wrap(s.a-s.cy))>2.5?0:1):0; const off=m==='work'?-1.45:s.jp?.42:0; s.cy=wrap(s.cy+wrap(s.a+off-s.cy)*(1-Math.exp(-dt*r))); const sl=clamp((s.gr||0),-.6,.5); s.cp+=((s.jp?.6:m==='hang'?.22:(night()?.08:.27)-sl*.32)-s.cp)*(1-Math.exp(-dt*(face||mv||m==='work'||m==='drive'&&s.rov.v>.4?1.4:0))); }
   const want=(bg?5.7:4.9)+(s.jp?1.3+1.5*s.jp.p:0)+(m==='air'?.8:0)+(m==='drive'||m==='tip'?2.3+.25*Math.abs(s.rov.v):0)-(m==='work'?1.9:0), cp=Math.max(s.cp,-.2); O.lift=(O.lift||0)+(Math.max(0,-.2-s.cp)-(O.lift||0))*ease(12); O.dist+=(want-O.dist)*ease(3);
   // keep the camera out of the rock: tilt up over whatever hides the astronaut, or come closer if tilting does not help
   L.set(s.x,s.y+1.55,s.z); const D=O.dist, feet=m==='walk'||m==='air'; let best=-9, lost=0;
@@ -516,6 +537,7 @@ function camera(O,c,dt,T,ease){
   if(m==='work'){ const q=s.wk.q; L.set(lerp(s.x,q.x,.55),lerp(s.y,q.y,.5)+(bg?.95:.75),lerp(s.z,q.z,.55)); } else { L.x+=fx(s.cy)*1.1; L.z+=fz(s.cy)*1.1; L.y-=bg?.15:.05; } if(m==='ride'||s.st==='done'){ P.set(s.x+9,s.y+3+sst(3,7,s.mt)*2,s.z+11); P.y=Math.max(P.y,rockTop(P.x,P.z)+1.5); L.set(s.x-2,s.y+1.2,s.z-2); }
   const fx3=s.rv?DR.cam(O,P,L,T):0; if(!fx3) O.S.g.visible=true; if(fx3===2){ O.cam.copy(P); O.look.copy(L); }
   O.cam.lerp(P,ease(lost>.3&&!fx3?8:m==='air'?6:7.5)); O.cam.y=Math.max(O.cam.y,rockTop(O.cam.x,O.cam.z)+.22); O.look.lerp(L,ease(9)); { const near=O.cam.distanceTo(O.ec.set(s.x,s.y+1.3,s.z))<1.2||fx3>1; O.S.g.visible=!near; if(s.probe) O.echo.visible=!near; } c.position.copy(O.cam); if(s.shake>.01){ c.position.y+=Math.sin(T*63)*.09*s.shake; c.position.x+=Math.cos(T*51)*.07*s.shake; } c.up.set(0,1,0); c.lookAt(O.look); if(O.lift>.002) c.rotateX(O.lift); c.updateMatrixWorld(true); K.updateSky();
+  eyes(O,c,dt);
   if(!s.got.earth&&!s.card&&!s.help&&s.st==='go'&&m==='walk'){ c.getWorldDirection(O.ec); s.eye=O.ec.dot(O.ep)>3000*.9?(s.eye||0)+dt:0; if(s.eye>.7) openNote(SKY); }
 }
 
@@ -554,10 +576,12 @@ const ICONS={
  hclip:(c,x,y,s,T,L,D)=>{ c.strokeStyle='#4f9bff'; c.lineWidth=5; c.beginPath(); c.arc(x-.5*s,y-.5*s,.3*s,0,TAU); c.stroke(); const w=Math.sin(T*2)*.25; L('#fff',2.5,[-.5,-.22],[.1+w,.3]); D('#fbe9d0',.16+w,.45,.22); },
  hrock:(c,x,y,s,T,L,D)=>{ const k=T*.6%1; c.strokeStyle='#ff4f6d'; c.lineWidth=3; c.beginPath(); c.ellipse(x,y+.65*s,.6*s,.2*s,0,0,TAU); c.stroke(); D('#a9a39a',0,-.75+1.25*k*k,.27); }
 };
-const info=()=>isRv()?DR.info():`<p class="sub" style="font-size:16px">Explore the edge of a real gorge on the Moon, built from NASA's own maps and photos. Bring back the lost probe Echo 2, find field notes about the place, and collect rock samples for the ship.</p><p class="sub" style="font-size:16px">Sample collection: ${KINDS.filter(k=>coll()[k.id]).length} of ${KINDS.length} kinds.</p><p class="sub" style="font-size:16px">There are several ways down, and something green is hidden in the rock.</p><button class="btn" data-act="rvhow">How to play</button>`;
+const times=()=>SKYS?`<div class="seedrow"><span class="sub">Time</span><button class="btn small${wantNight()?'':' primary'}" data-act="cltime" data-v="0">Day</button><button class="btn small${wantNight()?' primary':''}" data-act="cltime" data-v="1">Night</button></div>`:'';
+function setTime(v){ const c=K.career(); (c.hn=c.hn||{}).on=+v; K.save(); load(); }
+const info=()=>times()+(isRv()?DR.info():`<p class="sub" style="font-size:16px">Explore the edge of a real gorge on the Moon, built from NASA's own maps and photos. Bring back the lost probe Echo 2, find field notes about the place, and collect rock samples for the ship.</p><p class="sub" style="font-size:16px">Sample collection: ${KINDS.filter(k=>coll()[k.id]).length} of ${KINDS.length} kinds.</p><p class="sub" style="font-size:16px">There are several ways down, and something green is hidden in the rock.</p><button class="btn" data-act="rvhow">How to play</button>`);
 const facts=()=>isRv()?DR.facts(K.clock(100/DIF[K.dif()].o2/1.5)):`<div><small>Gravity</small><b>${K.g(GR)}</b></div><div><small>Way down</small><b>${K.len(HD.st===2?-Math.round(soil(ECHO.x,ECHO.z)):93)}</b></div><div><small>Oxygen</small><b>${K.clock(100/DIF[K.dif()].o2)}</b></div><div><small>Dangers</small><b>Rolling rocks, loose stones</b></div>`;
 function spray(x,y,z,a,b,c){ const D=GL.clO&&GL.clO.dust; if(!D) return; const j=D.h; D.h=(j+1)%D.n; D.p[j*3]=x; D.p[j*3+1]=y; D.p[j*3+2]=z; D.v[j*3]=a; D.v[j*3+1]=b; D.v[j*3+2]=c; D.l[j]=4; }
-if(window.SLDrive){ const Y={K,THREE,GR,V3,sst,wrap,hyp,fx,fz,HD,EARTH,rockTop,soil,midAt,gy,msg,dust,spray,action,S:()=>S,finishRun:finish,openNote,openCard:n=>{ S.card={n,t:0}; S.sk=S.lk=S.jp=S.bt=null; }}; DR=window.SLDrive(Y); Object.assign(Y,{track:DR.track,dirt:DR.dirt,rub:DR.rub,panelAt:DR.panelAt}); Object.assign(HOW,DR.HOW); Object.assign(ICONS,DR.ICONS); }
-return {drive:DR,start,step,build,update,hud,down,move,up,letAll,stars,goals,resultHTML,info,facts,HOW,ICONS,load,ready,failed:()=>HD.st===3||isRv()&&DR.failed(),get s(){ return S; },clear(){ S=null; },
+if(window.SLDrive){ const Y={K,THREE,GR,V3,sst,wrap,hyp,fx,fz,HD,EARTH,rockTop,soil,midAt,gy,msg,dust,spray,action,night,S:()=>S,finishRun:finish,openNote,openCard:n=>{ S.card={n,t:0}; S.sk=S.lk=S.jp=S.bt=null; }}; DR=window.SLDrive(Y); Object.assign(Y,{track:DR.track,dirt:DR.dirt,rub:DR.rub,panelAt:DR.panelAt}); Object.assign(HOW,DR.HOW); Object.assign(ICONS,DR.ICONS); }
+return {drive:DR,setTime,start,step,build,update,hud,down,move,up,letAll,stars,goals,resultHTML,info,facts,HOW,ICONS,load,ready,failed:()=>HD.st===3||isRv()&&DR.failed(),get s(){ return S; },clear(){ S=null; },
   busy:()=>!!S&&(S.st!=='go'||S.intro<5||!!S.help||!!S.card||!!S.jp||S.mode!=='walk'&&!(S.mode==='drive'&&S.t>20)||S.rocks.some(r=>!r.rest)||S.quake>0||S.msgT>0),api:{CASE,strike,hitAt,body,arc,action,under,act,jump,letGo,lip,way,rockTop,soil,NOTES,RINGS,ECHO,RELAY,CELL,PAD,GLASS,closeCard}};
 };

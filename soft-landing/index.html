@@ -9,6 +9,7 @@
 <script src="lib/three.min.js"></script>
 <script src="facts.js"></script>
 <script src="drive.js"></script>
+<script src="sky.js"></script>
 <script src="climb.js"></script>
 <style>
 @font-face{font-family:'Big Shoulders Display';font-weight:100 900;font-display:swap;src:url(lib/big-shoulders.woff2) format('woff2')}
@@ -2422,6 +2423,7 @@ function act(a,d){
     case 'calib': startCalib(d.from); break;
     case 'calend': endCalib(true); break;
     case 'tab': G.tab=d.v; renderSelect(); break;
+    case 'cltime': CL.setTime(d.v); renderLoadout(); break;
     case 'pick': if(d.id==='jet'){ evaGate(startJet); break; } G.world=WBY[d.id]; newWorldSeed(); G.sel={}; G.mode='loadout'; renderLoadout(); break;
     case 'minestart': mineBegin(false); break;
     case 'callsurv': callSurv(+d.i); break;
