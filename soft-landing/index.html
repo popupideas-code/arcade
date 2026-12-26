@@ -502,8 +502,9 @@ let storyQ=null;
 function story(k,max,lvl){
   if(!NATIVE||!STORY[k]||cfg.voice==='off'||cfg.voice==='min'||(!Voice.ok&&!AUD)) return false;
   const c=career.story=career.story||{}; if((c[k]||0)>=(max||99)) return false;
-  c[k]=(c[k]||0)+1; save(); Voice.lastInfo=-99; say(STORY[k],'s_'+k,0,lvl||'info'); return true;
+  c[k]=(c[k]||0)+1; save(); Voice.lastInfo=-99; stopClip(); say(STORY[k],'s_'+k,0,lvl||'info'); return true;
 }
+const storyOn=()=>!!(NATIVE&&Voice.cur&&!Voice.cur.paused&&!Voice.cur.ended&&/\/s_\w+\.mp3$/.test(Voice.cur.src));   // early warnings let a story line finish, urgent ones don't
 /* says it after a wait, once nobody else is talking, and drops it if the player has moved on */
 function storyLater(k,max,wait){ if(NATIVE&&STORY[k]) storyQ={k,max,t:wait,left:10,run,mode:G.mode}; }
 const storyOpen=()=>story(storyId(G.world)+'_a',3);
@@ -537,7 +538,7 @@ function voiceFlight(r){
     v.started=true;
     if(r.mode!=='liftoff'&&!r.tutorial&&!storyOpen()) say('Mission control. '+r.world.name+' descent. Gravity '+r.world.g.toFixed(r.world.g<.1?3:2)+'. You are go for landing.','start_'+r.world.id,0,'info');
   }
-  if(r.mode==='liftoff'||r.mode==='ascent'){ v.prev=alt; return; }
+  if(r.mode==='liftoff'||r.mode==='ascent'||(NATIVE&&!v.started)){ v.prev=alt; return; }   // the app's opening line goes first
   for(const th of [200,100,50,30,20,10]){
     if(v.prev>th&&alt<=th&&sv>0){
       say('Altitude '+sayLen(th)+'. Descent '+saySpd(sv)+(sv>lim.vy*1.2?'. Too fast.':'.'),'alt'+th,0,'info');
@@ -545,7 +546,7 @@ function voiceFlight(r){
   }
   v.prev=alt;
   if(alt<110&&!v.gear&&r.mode!=='liftoff'){ v.gear=true; say('Landing gear down','gear',0,'info'); }
-  if(alt<160&&sv>lim.vy*1.8&&alt/Math.max(sv,.1)<7) say('Descent rate high','dr',3.5,'warn');
+  if(alt<160&&sv>lim.vy*1.8&&alt/Math.max(sv,.1)<(storyOn()?3.5:7)) say('Descent rate high','dr',3.5,'warn');
   if(alt<45&&Math.abs(L.th)>lim.an*1.4) say('Attitude. Level your craft.','at',4,'warn');
   if(alt<45&&Math.abs(L.vx)>lim.vx*1.6) say('Lateral drift','ld',4,'warn');
   const fr=r.fuel/r.fuelMax;
