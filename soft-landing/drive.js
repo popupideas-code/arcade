@@ -5,7 +5,7 @@ window.SLDrive = X => {
 'use strict';
 const {K,THREE,GR,V3,sst,wrap,hyp,fx,fz,HD,EARTH,rockTop,soil,midAt,gy,msg,dust,openNote,openCard,finishRun} = X, {G,ctx,GL,clamp,lerp,TAU,mulberry,txt,tone,buzz} = K;
 const S=()=>X.S(), mem=()=>{ const c=K.career(); return c.hr=c.hr||{}; };
-const SHIP_R=22, HERON={x:146,z:-391}, ROVER={x:10.5,z:-6.5,a:2.78}, START={x:7.2,z:-3.2}, CLEAR=85, WANT=5;
+const SHIP_R=22, HERON={x:146,z:-391}, ROVER={x:10.5,z:-6.5,a:2.78}, START={x:7.2,z:-3.2}, CLEAR=45, WANT=5;
 const C=.5, X0=-36, Z0=-500, NU=593, NV=1081, BOX={x0:-32,x1:256,z0:-496,z1:36};
 
 /* ---------- the plain ---------- */
@@ -117,17 +117,19 @@ function rover(dt,ix,iy){
     if((r.trk+=v*dt)>.42){ r.trk=0; X.track(r); } }
   if((r.hum=(r.hum||0)-dt)<0){ r.hum=.13; if(v>.15) tone(52+v*17+(br?-8:0),.17,'triangle',.028+.006*v); if(r.slip>.7&&r.on) tone(95+Math.random()*30,.12,'sawtooth',.02); }
 }
+/* Heron takes off once you are clear of it, on the rover or on foot. s.lb is what you were doing */
+const seated=s=>s.mode==='drive'||s.mode==='tip'||s.mode==='lift'&&s.lb!=='walk', clearOf=s=>hyp(s.x-HERON.x,s.z-HERON.z);
 function step(dt,ix,iy){
   const s=S(), r=s.rov; if(s.mode==='drive') rover(dt,ix,iy); else if(s.mode!=='lift'){ if(hyp(r.vx,r.vz)>.02||!r.still){ drive(r,dt,0,0,1); r.still=hyp(r.vx,r.vz)<.02&&Math.abs(r.vy)<.02; } }
   if(s.mode==='tip'){ if(s.mt>1.6&&!s.tipd){ s.tipd=1; [r.x,r.z,r.yaw]=r.good; settle(r); s.o2=Math.max(0,s.o2-6); r.fen=0; } if(s.mt>2.3){ s.tipd=0; s.mode='drive'; s.mt=0; s.snap=1; msg('You tipped over. The rover is light here, so you pushed it upright again.',5.5); } }
-  if(s.mode==='drive'||s.mode==='tip'||s.mode==='lift'){ s.x=r.x; s.z=r.z; s.y=r.y-.5; s.a=r.yaw; s.spd=0; }
+  if(seated(s)){ s.x=r.x; s.z=r.z; s.y=r.y-.5; s.a=r.yaw; s.spd=0; }
   if(s.mode==='job') job(dt); if(s.mode==='fend'){ if(Math.random()<dt*6) tone(700+Math.random()*300,.03,'square',.02); if(s.mt>3.4){ s.mode='walk'; s.mt=0; r.fen=1; tone(660,.12,'triangle',.1); buzz(30); msg('Fender fixed with tape and an old map. Your speed is back.',5); } }
-  if(s.mode==='lift') lift(dt); s.rs.off=s.mode==='drive'||s.mode==='tip'||s.mode==='lift'; if(!s.rs.off){ s.rs.x=r.x; s.rs.z=r.z; s.rs.y=r.y-.6; }
-  if(s.fix&&!s.away&&s.mode==='drive'&&hyp(r.x-HERON.x,r.z-HERON.z)>CLEAR&&Math.abs(r.q)<.35){ s.mode='lift'; s.mt=0; s.lk=s.sk=s.bt=null; r.vx=r.vz=0; s.hv=0; msg('Heron is taking off.',3.5); }
+  if(s.mode==='lift') lift(dt); s.rs.off=seated(s); if(!s.rs.off){ s.rs.x=r.x; s.rs.z=r.z; s.rs.y=r.y-.6; }
+  if(s.fix&&!s.away&&!s.card&&(s.mode==='drive'&&Math.abs(r.q)<.35||s.mode==='walk'&&!s.jp)&&clearOf(s)>CLEAR){ s.lb=s.mode; s.spd=0; s.mode='lift'; s.mt=0; s.lk=s.sk=s.bt=null; r.vx=r.vz=0; s.hv=0; msg('Heron is taking off.',3.5); }
   const say=(k,c,t,n)=>{ if(c&&!s.said[k]&&!(s.msgT>1.2)){ s.said[k]=1; msg(t,n||5.5); } }, dr=s.mode==='drive', H=hyp(s.x-HERON.x,s.z-HERON.z);
   say('go',dr&&s.t>1,'Push the stick up to drive. Pull it down to brake and back up.',5.5); say('n1',NOTES.some(n=>!s.got[n.id]&&hyp(n.x-s.x,n.z-s.z)<30)&&r.v>.5,'The teal light marks a field note. Stop next to it to read it.',5); say('bump',dr&&r.v>4,'You weigh a sixth as much here, so the rover floats over bumps and slides in turns.',6);
   say('near',!s.fix&&H<60,'There is Heron. It came down hard with one leg in a crater.',5); say('stop',dr&&!s.fix&&H<13,'Stop here and tap Get off.',4); say('jobs',!dr&&!s.fix&&s.mode==='walk'&&H<9,'Four things to fix. Yellow markers show where.',5);
-  say('home',s.away&&dr,'Nice work. Now drive back to the ship.',5); say('low',s.o2<35&&!s.away,'Oxygen is getting low. Leave enough for the drive back.',5);
+  say('low',s.o2<35&&!s.away,'Oxygen is getting low. Leave enough for the drive back.',5);
 }
 
 /* ---------- what the action button does ---------- */
@@ -144,7 +146,7 @@ function act(q){
   const s=S(), r=s.rov;
   if(q.k==='on'){ s.mode='drive'; s.mt=0; s.p0=[s.x,s.y,s.z]; s.clip=null; s.jp=null; r.still=0; tone(330,.08,'triangle',.08); setTimeout(()=>tone(440,.12,'triangle',.08),90); buzz(25); }
   else if(q.k==='off'){ const a=r.yaw, side=[[-1.9,0],[1.9,0],[-1.9,-1],[1.9,-1],[0,-2.6]], ok=side.map(([si,al])=>{ const x=r.x+fx(a)*al-fz(a)*si, z=r.z+fz(a)*al+fx(a)*si; return {x,z,b:Math.abs(rockTop(x,z)-(r.y-.5))+(s.solid.some(o=>o!==s.rs&&hyp(o.x-x,o.z-z)<o.r+.5)?9:0)}; }), b=ok.find(o=>o.b<.4)||ok.reduce((p,o)=>o.b<p.b?o:p); s.mode='walk'; s.mt=0; s.x=b.x; s.z=b.z; s.y=rockTop(b.x,b.z); r.vx=r.vz=0; s.spd=0; tone(260,.1,'triangle',.08); dust(s.x,s.y,s.z,8,.6); }
-  else if(q.k==='home'){ if(s.away||s.sure>s.t) finishRun(true); else { s.sure=s.t+6; msg('Tap Go inside again to end this trip. Heron still needs you.',5); } }
+  else if(q.k==='home'){ if(s.away||s.sure>s.t) finishRun(true); else { s.sure=s.t+6; msg('Tap Go inside again to end this trip. '+(s.fix?'Heron has not taken off yet.':'Heron still needs you.'),5); } }
   else if(q.k==='fend'){ s.mode='fend'; s.mt=0; s.spd=0; s.a=Math.atan2(r.x-s.x,r.z-s.z); msg('Taping on a new fender.',3); }
   else if(q.k==='job'){ const j=q.j, p=jobAt(j); if(j.id==='aim'&&!s.jobs.panel){ msg('The radio has no power. Clean the solar panel first.',4); tone(200,.12,'square',.05); return; } s.mode='job'; s.mt=0; s.spd=0; s.p0=[s.x,s.z,s.a]; s.jb={j,p,t:0,ok:0,hx:0,hy:0,ax:Math.random()*TAU}; s.lk=s.sk=null; if(j.id==='line') s.jb.i=s.cl.filter(c=>c).length; if(j.id==='line') nextClamp(s); msg(j.how,4.5); tone(520,.06,'triangle',.07); }
 }
@@ -161,13 +163,13 @@ function job(dt){
 const EA=Math.atan2(EARTH[0],EARTH[2]), EE=Math.asin(EARTH[1]/hyp(...EARTH));
 function turn(a,e){ const s=S(); s.az=clamp(s.az-a/Math.cos(EE)*1,-1.4,1.4); s.el=clamp(s.el-e,-.35,.95); }
 const aimDir=(s,o)=>{ const a=EA+s.az, e=EE-s.el; return o.set(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)); }, tv=V3(), tE=V3(...EARTH).normalize(), aimErr=s=>Math.acos(clamp(aimDir(s,tv).dot(tE),-1,1));
-function fixed(){ const s=S(), j=s.jb.j; s.jobs[j.id]=1; s.mode='walk'; s.mt=0; s.jb=null; s.bt=null; tone(660,.12,'triangle',.1); setTimeout(()=>tone(880,.2,'triangle',.1),110); buzz(50); const n=left(s).length, m=mem(), all=()=>{ if(!n){ s.fix=1; [392,523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.28,'triangle',.1),i*130)); msg('Heron is awake. Drive clear, so it can take off.',6.5); } else msg(j.t+'. '+(n===1?'One more repair':n+' more repairs')+' to go.',4); };
+function fixed(){ const s=S(), j=s.jb.j; s.jobs[j.id]=1; s.mode='walk'; s.mt=0; s.jb=null; s.bt=null; tone(660,.12,'triangle',.1); setTimeout(()=>tone(880,.2,'triangle',.1),110); buzz(50); const n=left(s).length, m=mem(); if(!n) s.fix=1; const all=()=>{ if(!n){ [392,523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.28,'triangle',.1),i*130)); msg('Heron is awake. It takes off once you are '+K.len(CLEAR)+' away.',5); } else msg(j.t+'. '+(n===1?'One more repair':n+' more repairs')+' to go.',4); };
   m.k=m.k||{}; if(!m.k[j.id]){ m.k[j.id]=1; K.save(); openCard({t:j.t,d:j.d,hd:'Repair done',after:all}); } else all(); }
 function lift(dt){
   const s=S(), t=s.mt-1.6; if(t>0){ s.hv+=(.55+Math.min(1.4,t*.35))*dt; s.hy+=s.hv*dt; s.hs.off=1; const h=s.hy-HERON.y; if(h<16) for(let i=0;i<5;i++) if(Math.random()<dt*60){ const a=Math.random()*TAU, v=(5+Math.random()*5)*(1-h/20); X.spray(HERON.x+Math.cos(a)*(1+h*.2),HERON.y+.1,HERON.z+Math.sin(a)*(1+h*.2),Math.cos(a)*v,.3+Math.random()*1.4,Math.sin(a)*v); } if((s.lf=(s.lf||0)-dt)<0&&t<1.5){ s.lf=.12; tone(40+Math.random()*12,.2,'sine',.09); } }
   if(s.mt>9.5) endLift();
 }
-function endLift(){ const s=S(); s.away=1; s.mode='drive'; s.mt=0; s.snap=1; s.hs.off=1; const m=mem(); if(!m.lift){ m.lift=1; K.save(); openCard({...LIFT}); } }
+function endLift(){ const s=S(); s.away=1; s.mode=s.lb||'drive'; s.mt=0; s.snap=1; s.hs.off=1; const m=mem(); if(!m.lift){ m.lift=1; K.save(); openCard({...LIFT}); } }
 /* brushing: pictures of the dust are wiped away under your finger */
 let WG=null;
 function wipe(u,v){ const s=S(); if(u<-.05||u>1.05||v<-.05||v>1.05) return; s.jb.hx=u; s.jb.hy=v; if(!WG||WG.s!==s) WG={s,g:new Uint8Array(20*12),n:0}; const R=.1; for(let j=0;j<12;j++) for(let i=0;i<20;i++){ const k=j*20+i; if(!WG.g[k]&&hyp((i+.5)/20-u,((j+.5)/12-v)*.6)<R){ WG.g[k]=1; WG.n++; } } s.clean=WG.n/240; X.rub(u,v,R); if((s.jb.wt||0)<s.t){ s.jb.wt=s.t+.09; tone(2200+Math.random()*900,.05,'sawtooth',.006); } }
@@ -236,7 +238,7 @@ function place(O,dt){
   O.js.position.y=.42+.3*s.jk; O.jh.rotation.z=O.jh.rotation.z||0; O.cm.forEach((c,i)=>{ c.t.material.color.setHex(s.cl[i]?0x5dff8a:0xd23a2c); O.leak[i].visible=!s.cl[i]; O.leak[i].scale.set(1,.8+.25*Math.random(),1); }); aimDir(s,O.ec); O.a2.copy(O.hd.position); o.localToWorld(O.a2); O.hd.lookAt(O.a2.add(O.ec)); O.wr.visible=false; O.br.visible=false;
 }
 function pose(O,A,setB,ease,dt){ // arms and legs, and where the hands go. Returns the two hand places
-  const s=S(), m=s.mode, l=ease(14), L=O.hL, R=O.hR; if(m==='drive'||m==='tip'||m==='lift'){ seat(A,O); setB(A,'thL',1.42,.06,l); setB(A,'thR',1.42,-.06,l); setB(A,'shL',-1.05,0,l); setB(A,'shR',-1.05,0,l); A.g.updateMatrixWorld(true); O.a.set(-.72,.52,-.18); O.rov.g.localToWorld(O.a); L.copy(O.a); O.a.set(-.02+.03*(s.ix||0),.64,-.1-.03*(s.iy||0)); O.rov.g.localToWorld(O.a); R.copy(O.a); }
+  const s=S(), m=s.mode, l=ease(14), L=O.hL, R=O.hR; if(seated(s)){ seat(A,O); setB(A,'thL',1.42,.06,l); setB(A,'thR',1.42,-.06,l); setB(A,'shL',-1.05,0,l); setB(A,'shR',-1.05,0,l); A.g.updateMatrixWorld(true); O.a.set(-.72,.52,-.18); O.rov.g.localToWorld(O.a); L.copy(O.a); O.a.set(-.02+.03*(s.ix||0),.64,-.1-.03*(s.iy||0)); O.rov.g.localToWorld(O.a); R.copy(O.a); }
   else if(m==='fend'){ setB(A,'thL',.1,.05,l); setB(A,'shL',-.12,0,l); setB(A,'thR',.04,-.05,l); setB(A,'shR',-.06,0,l); A.g.updateMatrixWorld(true); for(const i of [0,1]){ O.a.set((i?.16:-.16)+.04*Math.sin(s.mt*8+i*2),1.02+.05*Math.cos(s.mt*7+i),-.52); A.g.localToWorld(O.a); (i?R:L).lerp(O.a,ease(14)); } }
   else { const j=s.jb.j.id, k=sst(0,.45,s.mt); if(j==='jack'){ setB(A,'thL',.95*k,0,l); setB(A,'shL',-1.05*k,0,l); setB(A,'thR',.35*k,0,l); setB(A,'shR',-.95*k,0,l); } else { setB(A,'thL',.06,.05,l); setB(A,'thR',.02,-.05,l); setB(A,'shL',-.08,0,l); setB(A,'shR',-.05,0,l); } A.g.updateMatrixWorld(true); O.her.updateMatrixWorld(true);
     if(j==='panel'){ const u=clamp(s.jb.hx||.62,.02,.98), v=clamp(s.jb.hy||.5,.02,.98); O.br.visible=true; O.br.position.set((u-.5)*2.2,(.5-v)*1.3,.03); O.a.set((u-.5)*2.2,(.5-v)*1.3-.02,.12); O.pan.localToWorld(O.a); R.lerp(O.a,ease(22)); O.a.set(.42,1.02,-.24); A.g.localToWorld(O.a); L.lerp(O.a,ease(10)); }
@@ -251,11 +253,19 @@ function cam(O,P,L,T){ // fixed views. Returns false when the usual camera shoul
 function intro(O,k){ const s=S(), R=lerp(19,6.2,sst(0,.92,k)), th=lerp(s.a+Math.PI+2.1,s.a+Math.PI,k); O.cam.set(s.x+Math.sin(th)*R,s.y+lerp(11,2.6,k),s.z+Math.cos(th)*R); O.look.set(lerp(s.rov.x,s.x,sst(.3,1,k)),lerp(s.y+2,s.y+1.4,k),lerp(s.rov.z-2,s.z,sst(.3,1,k))); O.cam.y=Math.max(O.cam.y,rockTop(O.cam.x,O.cam.z)+1.2); }
 
 /* ---------- screen ---------- */
-function goal(){ const s=S(); if(s.fix) return s.away||hyp(s.x-HERON.x,s.z-HERON.z)>30?{x:0,y:rockTop(0,0),z:0,h:5,n:'Ship'}:{...s.rov,y:s.rov.y,h:1.4,n:'Rover'}; return {...HERON,h:3.4,n:'Heron'}; }
+const SHIP={x:0,z:0,h:5,n:'Ship'};
+function goal(){ const s=S(), r=s.rov; if(!s.fix) return {...HERON,h:3.4,n:'Heron'}; if(s.mode==='walk'&&!atShip(s)&&hyp(r.x-s.x,r.z-s.z)<hyp(s.x,s.z)) return {...r,h:1.4,n:'Rover'}; return {...SHIP,y:rockTop(0,0)}; }
+/* the next step, always on screen when no message is showing */
+function todo(){
+  const s=S(), r=s.rov, dr=s.mode==='drive', d=clearOf(s), n=left(s).length, toR=hyp(r.x-s.x,r.z-s.z), up=()=>r.fen?toR<2.9?'Tap Drive to get on the rover':s.t<40&&!s.fix?'Walk to the rover':'Walk back to the rover':'Fix the fender, then get on the rover'; if(!dr&&s.mode!=='walk') return '';
+  if(s.away) return atShip(s)?dr&&Math.abs(r.v)>1.1?'Stop here and tap Go inside':dr||hyp(s.x,s.z)<8.5?'Tap Go inside to finish':'Walk to your ship':dr?`Drive back to your ship, ${K.len(hyp(s.x,s.z))}`:up();
+  if(s.fix){ const m=K.len(Math.max(1,Math.ceil(CLEAR-d))); return dr?`Heron is ready. Drive toward your ship, ${m} more`:up(); }
+  if(dr) return d<13?'Stop here and tap Get off':`Drive to Heron, ${K.len(d)}`; if(d<16) return `Fix Heron: ${n} ${n===1?'repair':'repairs'} left`; return up();
+}
 function hud(mark,x0,y0){
   const s=S(), r=s.rov, W=K.W, H=K.H, SA=K.SA, bg=H>W, T=K.clock0(); if(s.mode==='lift') return;
   if(s.mode==='tip'){ ctx.fillStyle='rgba(4,3,8,'+clamp(1-Math.abs(s.mt-1.6)*2.2,0,1)+')'; ctx.fillRect(0,0,W,H); return; }
-  if(s.mode!=='job'){ const d=hyp(s.x-HERON.x,s.z-HERON.z), g=goal(); if(!s.fix&&d<16&&s.mode!=='drive') for(const j of JOBS){ if(s.jobs[j.id]) continue; const p=jobAt(j); mark({x:HERON.x+j.m[0],y:HERON.y,z:HERON.z+j.m[2]},j.m[1]+.35,hyp(p.x-s.x,p.z-s.z)<4.5?j.n:'','#ffd23d',0,1); } else if(hyp(g.x-s.x,g.z-s.z)>6) mark(g,g.h,g.n,'#ffd23d'); if(s.mode==='walk'&&hyp(r.x-s.x,r.z-s.z)>7&&(d>16||s.fix)&&g.n!=='Rover') mark({x:r.x,y:r.y,z:r.z},1.2,'Rover','#8fd3ff'); for(const n of NOTES) if(!s.got[n.id]&&hyp(n.x-s.x,n.z-s.z)<(s.mode==='drive'?110:35)) mark(n,1.35,'','#5fe0d0',1); }
+  if(s.mode!=='job'){ const d=hyp(s.x-HERON.x,s.z-HERON.z), g=goal(); if(!s.fix&&d<16&&s.mode!=='drive') for(const j of JOBS){ if(s.jobs[j.id]) continue; const p=jobAt(j); mark({x:HERON.x+j.m[0],y:HERON.y,z:HERON.z+j.m[2]},j.m[1]+.35,hyp(p.x-s.x,p.z-s.z)<4.5?j.n:'','#ffd23d',0,1); } else if(hyp(g.x-s.x,g.z-s.z)>(g.n==='Rover'?2.9:6)) mark(g,g.h,g.n,g.n==='Ship'?'#5dff8a':'#ffd23d'); if(s.fix&&g.n!=='Ship') mark({...SHIP,e:.53,y:rockTop(0,0)},SHIP.h,'Ship','#5dff8a'); if(s.mode==='walk'&&hyp(r.x-s.x,r.z-s.z)>7&&(d>16||s.fix)&&g.n!=='Rover') mark({x:r.x,y:r.y,z:r.z},1.2,'Rover','#8fd3ff'); for(const n of NOTES) if(!s.got[n.id]&&hyp(n.x-s.x,n.z-s.z)<(s.mode==='drive'?110:35)) mark(n,1.35,'','#5fe0d0',1); }
   if(s.mode==='drive'){ const v=Math.abs(r.v), x=W/2, y=H-SA.b-(bg?52:34), f=clamp(v/VMAX,0,1); ctx.lineWidth=7; ctx.strokeStyle='rgba(8,6,12,.55)'; ctx.beginPath(); ctx.arc(x,y,34,Math.PI*.8,Math.PI*2.2); ctx.stroke(); ctx.strokeStyle=r.fen?'#35e0c9':'#ff9a3c'; ctx.beginPath(); ctx.arc(x,y,34,Math.PI*.8,Math.PI*(.8+1.4*f)); ctx.stroke(); const [a,u]=K.speed(v); txt(a,x,y+6,24,'#fbe9d0','center',1,800); txt(u,x,y+24,13,'#fbe9d0','center',.8,600); if(!r.fen) txt('Fender off',x,y-46,15,'#ff9a3c','center',.7+.3*Math.sin(T*5),700); }
   if(s.mode==='job'){ const b=s.jb, j=b.j, bw=bg?240:280, x=W/2-bw/2, y=bg?SA.t+134:SA.t+44, J=JD[s.dk]; txt(j.n,W/2,y-18,20,'#fbe9d0','center',1,700); const bar=()=>{ ctx.fillStyle='rgba(8,6,12,.72)'; ctx.fillRect(x-4,y-4,bw+8,24); }, green='rgba(93,255,138,.55)';
     if(j.id==='panel'){ bar(); ctx.fillStyle='#ffd23d'; ctx.fillRect(x,y,bw*clamp((s.clean||0)/.9,0,1),16); }
@@ -272,7 +282,7 @@ const stars=r=>(r.away?1:0)|(r.notes>=WANT?2:0)|(r.away&&!r.jolts?4:0), goals=()
 const resultHTML=r=>`<h2 class="good">${r.away?'Heron is flying again':'Back at the ship'}</h2><div class="stats"><div><small>Time outside</small><b>${K.clock(r.time)}</b></div><div><small>Oxygen left</small><b>${r.o2}%</b></div><div><small>Field notes</small><b>${r.notes} of ${NOTES.length}</b></div><div><small>Hard knocks</small><b>${r.jolts||'None'}</b></div></div><p class="sub" style="font-size:16px">${r.away?'The cargo is on its way. Your wheel tracks will stay here for millions of years.':'Heron is still waiting out there with '+(JOBS.length-r.jobs)+' repair'+(JOBS.length-r.jobs===1?'':'s')+' to go.'}</p>`;
 const info=()=>`<p class="sub" style="font-size:16px">A cargo lander called Heron came down hard across the plain and went silent. Drive out in the rover, get off, fix it with your own hands, and drive home.</p><p class="sub" style="font-size:16px">The ground comes from NASA's height maps, and the craters lie where photos from orbit show them.</p><button class="btn" data-act="rvhow">How to play</button>`;
 const facts=o2=>`<div><small>Gravity</small><b>${K.g(GR)}</b></div><div><small>Drive</small><b>${K.len(hyp(HERON.x,HERON.z))} each way</b></div><div><small>Oxygen</small><b>${o2}</b></div><div><small>Dangers</small><b>Rocks, crater edges</b></div>`;
-const HOW={h_rove:{t:'Driving on the Moon',s:'Drive to Heron, fix it, and come home. Oxygen is your timer.',r:[['stick','Drag on the left to drive and steer. Pull down to brake and back up. Drag on the right to look around.'],['rknock','Slow down for rocks and crater edges. A hard knock breaks a fender, and dust slows you down.'],['hnote','Stop beside a teal light to read a field note.'],['rfix','Get off beside Heron. Yellow markers show the four repairs.'],['ship','When Heron is ready, drive clear so it can take off. Then park by your ship.']]}};
+const HOW={h_rove:{t:'Driving on the Moon',s:'Drive to Heron, fix it, and come home. Oxygen is your timer.',r:[['stick','Drag on the left to drive and steer. Pull down to brake and back up. Drag on the right to look around.'],['rknock','Slow down for rocks and crater edges. A hard knock breaks a fender, and dust slows you down.'],['hnote','Stop beside a teal light to read a field note.'],['rfix','Get off beside Heron. Yellow markers show the four repairs.'],['ship','When Heron is fixed, drive toward your ship. Heron takes off once you are clear.']]}};
 const ICONS={ rknock:(c,x,y,s,T,L,D,B)=>{ const k=Math.abs(Math.sin(T*2.2))*.22; L('#cfc8bc',4,[-.95,.62],[-.1,.62],[.1,.36],[.35,.36],[.5,.62],[.95,.62]); B('#fbe9d0',-.6,-.22-k,1.1,.2); D('#b9bcc0',-.42,.34-k*.5,.24); D('#b9bcc0',.3,.1-k,.24); L('#ff9a3c',3,[.62,-.1],[.9,-.35]); L('#ff9a3c',3,[.7,.15],[.98,.08]); }, rfix:(c,x,y,s,T,L,D)=>{ const a=Math.sin(T*2)*.35-.7, X1=Math.cos(a), Y=Math.sin(a); L('#cfc8bc',7,[-.35,.45],[-.35+X1*.9,.45+Y*.9]); D('#ffd23d',-.35,.45,.3); D('#160c12',-.35,.45,.13); } };
-return {load,ready:()=>D.st===2,failed:()=>D.st===3,ground,light:s=>light(s),hold,NOTES,WANT,START,HERON,JOBS,BOX,start,step,action,act,btns,touch,build,place,pose,cam,intro,goal,hud,lines,result,stars,goals,resultHTML,info,facts,HOW,ICONS,track,dirt,rub,panelAt,wipe,endLift,turn,aimErr,drive,settle,api:{JOBS,HERON,NOTES,jobAt,aimErr,turn,wipe,leave}};
+return {load,ready:()=>D.st===2,failed:()=>D.st===3,ground,light:s=>light(s),hold,NOTES,WANT,START,HERON,JOBS,BOX,start,step,action,act,btns,touch,build,place,pose,cam,intro,goal,todo,seated,hud,lines,result,stars,goals,resultHTML,info,facts,HOW,ICONS,track,dirt,rub,panelAt,wipe,endLift,turn,aimErr,drive,settle,api:{JOBS,HERON,NOTES,jobAt,aimErr,turn,wipe,leave}};
 };
