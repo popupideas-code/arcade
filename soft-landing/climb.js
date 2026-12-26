@@ -431,7 +431,7 @@ const ICONS={
  hrock:(c,x,y,s,T,L,D)=>{ const k=T*.6%1; c.strokeStyle='#ff4f6d'; c.lineWidth=3; c.beginPath(); c.ellipse(x,y+.65*s,.6*s,.2*s,0,0,TAU); c.stroke(); D('#a9a39a',0,-.75+1.25*k*k,.27); }
 };
 const info=()=>`<p class="sub" style="font-size:16px">Explore the edge of a real gorge on the Moon, built from NASA's own maps and photos. Bring back the lost probe Echo 2, and find field notes about the place on the way.</p><p class="sub" style="font-size:16px">There are several ways down, and something green is hidden in the rock.</p><button class="btn" data-act="rvhow">How to play</button>`;
-const facts=()=>`<div><small>Gravity</small><b>${K.g(GR)}</b></div><div><small>Way down</small><b>${K.len(HD.st===2?-Math.round(soil(ECHO.x,ECHO.z)):70)}</b></div><div><small>Oxygen</small><b>${K.clock(100/DIF[K.dif()].o2)}</b></div><div><small>Dangers</small><b>Rolling rocks, loose stones</b></div>`;
+const facts=()=>`<div><small>Gravity</small><b>${K.g(GR)}</b></div><div><small>Way down</small><b>${K.len(HD.st===2?-Math.round(soil(ECHO.x,ECHO.z)):93)}</b></div><div><small>Oxygen</small><b>${K.clock(100/DIF[K.dif()].o2)}</b></div><div><small>Dangers</small><b>Rolling rocks, loose stones</b></div>`;
 return {start,step,build,update,hud,down,move,up,letAll,stars,goals,resultHTML,info,facts,HOW,ICONS,load,ready,failed:()=>HD.st===3,get s(){ return S; },clear(){ S=null; },
   busy:()=>!!S&&(S.st!=='go'||S.intro<5||!!S.help||!!S.card||!!S.jp||S.mode!=='walk'||S.rocks.length>0||S.quake>0||S.msgT>0),api:{arc,action,under,act,jump,letGo,lip,way,rockTop,soil,NOTES,RINGS,ECHO,RELAY,CELL,HOOK,GLASS,closeCard}};
 };
