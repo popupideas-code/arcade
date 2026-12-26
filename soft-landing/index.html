@@ -444,12 +444,97 @@ function say(text,key,gap,lvl){
   if(key&&VOICE_AUTO&&AUD&&Voice.clips[key]!==false&&!(imp()&&/^(alt|rg|gx?|hold)\d+$|^lo$/.test(key))){ playClip(key,text,lvl); return; }
   speakText(text,lvl);
 }
+/* ---- the app's story: small lines from mission control. Clips are voice/s_<name>.mp3, texts are the fallback ---- */
+const STORY={
+ moon_a:"No air out here, so nothing slows you but that engine. Burn early, not late.",
+ moon_b:"Quiet, isn't it? You are still speeding up.",
+ moon_c:"Apollo 11 landed with less than a minute of fuel left. You are in good company.",
+ dock_a:"You and the station are both doing seven and a half kilometers a second. Only the difference matters.",
+ dock_b:"Nobody ever regretted docking slowly.",
+ dock_c:"One lap of the Earth every ninety minutes. Welcome to the neighborhood.",
+ rmoon_a:"Same engine, more passengers. Expect a slower climb home.",
+ rmoon_c:"They asked who was flying. I gave them your name.",
+ eva_a:"Push gently. Out here, a small shove is a long trip.",
+ eva_b:"Nothing will slow you down but a rail, a tether, or a jet.",
+ eva2_a:"That was a scrap of metal, moving up to ten times faster than a bullet. Check your handholds.",
+ eva3_a:"The coolant is ammonia. Your eyes may miss it. Its temperature won't.",
+ eva3_b:"Stop looking for a leak. Look for a cold spot.",
+ eva3_c:"A real crew fixed an ammonia leak in 2013. They had two days to plan it. You had minutes.",
+ bennu_a:"Bennu is a pile of rubble, and barely holding together. Touch it like it might fall apart.",
+ bennu_b:"Smooth means small grains. Small grains fit in the sampler.",
+ bennu_c:"Some of that dust is older than the Sun. Try not to sneeze.",
+ ceres_a:"See the bright spots? That's salt, left behind by water from below.",
+ ceres_c:"Salt water, in the asteroid belt. Funny where water turns up.",
+ mars_a:"Mars has enough air to burn you, and not enough to stop you. The engine does the rest.",
+ rover_a:"A signal takes minutes to reach us from there. You will see trouble before we do.",
+ rover_b:"Methane can come from plain rock. Get a second clue before you get excited.",
+ jez_a:"A river emptied into this crater once. Where water slowed down, it dropped what it carried.",
+ jez_b:"Try the thin layers. Mud settles in quiet water.",
+ jez_c:"One clue is a rumor. Three that agree is a finding. Remember that.",
+ jez_d:"A dirty drill finds whatever you brought with you. Clean it, and ask again.",
+ rmars_a:"Mars pulls more than twice as hard as the Moon. Save fuel for the way up.",
+ europa_a:"Jupiter keeps squeezing this moon. That's what keeps the water under the ice from freezing.",
+ europa_c:"There may be twice as much water below you as in all of Earth's oceans. And we have only seen the lid.",
+ titan_a:"Thicker air than home, and a weaker pull than the Moon. Let the air do some of the work.",
+ titan_b:"Feel that? The air is holding you up a little.",
+ rtitan_a:"With wings strapped to your arms, you could fly here. Today, use the ship.",
+ lake_a:"Same checklist as every other job. Land, sample, move on.",
+ lake_b:"The instrument sorts molecules by weight. Watch for one that comes up short.",
+ lake_c:"Two numbers are low. Could be the instrument. You know what to do with one clue.",
+ lake_d:"That's the last site. One quick stop at the shore, then we bring you home.",
+ earth_a:"No legs on this one. Aim for the arms, not the ground.",
+ earth_c:"The first tower catch was in 2024. People cheered then, too.",
+ phobos_a:"Phobos drops about two meters closer to Mars every century. You have time. Land softly, or you'll bounce.",
+ vesta_a:"Pieces of Vesta have already fallen to Earth. You're just going to the source.",
+ mercury_a:"Closest to the Sun, and still no air to speak of. It's all engine, all the way down.",
+ venus_a:"The air is so thick it slows you for free. Don't linger. It's hot enough to melt lead.",
+ jet_a:"No job today. Sixteen sunrises a day up here. Go and catch one.",
+ reuropa_a:"Jupiter's radiation is rough out here. Don't leave them standing in it.",
+ rvesta_a:"Weak gravity cuts both ways. Easy to leave, easy to overshoot.",
+ rceres_a:"You weigh almost nothing here. Your momentum hasn't heard.",
+ rmercury_a:"Hot in the sunlight, brutally cold in the shade. Be quick either way."
+};
+const storyId=w=>({station:'dock',jezero:'jez'})[w.id]||w.id.replace('_','');
+const metLake=()=>!!(career.finds||{}).t_lamp;   // the player has seen the ending
+let storyQ=null;
+/* says a line now, at most max times ever. False means it was not said, so the caller can say its usual line */
+function story(k,max,lvl){
+  if(!NATIVE||!STORY[k]||cfg.voice==='off'||cfg.voice==='min'||(!Voice.ok&&!AUD)) return false;
+  const c=career.story=career.story||{}; if((c[k]||0)>=(max||99)) return false;
+  c[k]=(c[k]||0)+1; save(); Voice.lastInfo=-99; say(STORY[k],'s_'+k,0,lvl||'info'); return true;
+}
+/* says it after a wait, once nobody else is talking, and drops it if the player has moved on */
+function storyLater(k,max,wait){ if(NATIVE&&STORY[k]) storyQ={k,max,t:wait,left:10,run,mode:G.mode}; }
+const storyOpen=()=>story(storyId(G.world)+'_a',3);
+function storyOpenLater(){ storyLater(storyId(G.world)+'_a',3,6); }
+function storyEnd(r,res){
+  if(!NATIVE) return; const id=storyId(r.world), T=res.tubes||[];
+  const k=id==='jez'?(T.some(t=>t.proof)?'jez_c':T.some(t=>t.bad)?'jez_d':''):res.ok?id+'_c':'';
+  storyQ=null; if(k&&!(k==='earth_c'&&!res.caught)&&!(k==='rmoon_c'&&!res.saved)) storyLater(k,k==='moon_c'?1:2,3);
+}
+function storyTick(dt){
+  if(G.paused) return;
+  const q=storyQ; if(q){
+    if(q.run!==run||(q.mode!==G.mode)) storyQ=null;
+    else if((q.t-=dt)<=0){ let busy=Voice.cur&&!Voice.cur.paused&&!Voice.cur.ended; try{ busy=busy||speechSynthesis.speaking; }catch(e){} if(!busy){ storyQ=null; story(q.k,q.max); } else if((q.left-=dt)<=0) storyQ=null; }
+  }
+  const r=run; if(!r||r.state!=='fly') return; const o=r.told=r.told||{}, once=(k,max,wait)=>{ if(!o[k]){ o[k]=1; storyLater(k,max,wait); } };
+  if(G.mode==='fly'&&r.mode!=='liftoff'&&r.mode!=='ascent'&&!r.tutorial){
+    o.idle=r.L.thr<.05&&r.L.vy<0?(o.idle||0)+dt:0;
+    if(r.world.id==='moon'&&altOf(r)<100&&altOf(r)>25&&o.idle>.5) once('moon_b',2,0);
+    if(r.world.id==='titan'&&r.t>7&&altOf(r)>40&&o.idle>1.5) once('titan_b',2,0);
+  }
+  else if(G.mode==='eva'&&eva){ if(r.world.id==='eva'&&eva.nc>0) once('eva_b',2,4); if(eva.ph==='scan'&&eva.cl&&eva.cl.tries===1&&eva.cl.t>20) once('eva3_b',3,0); }
+  else if(G.mode==='bennu'&&bn){ if(bn.ph==='scout'&&bn.t>22) once('bennu_b',2,0); }
+  else if(G.mode==='rover'&&rv){ if(r.world.id==='rover'&&rv.said.me) once('rover_b',2,6); if(r.world.id==='jezero'&&rv.t>60&&!rv.tubes.length) once('jez_b',2,0); }
+  else if(G.mode==='titan'&&tt){ if(tt.leg===0&&tt.lab&&tt.lab.g.some(g=>g.c)) once('lake_b',3,0); }
+}
 function voiceFlight(r){
   if(r.state!=='fly') return;
   const L=r.L, lim=r.lim, alt=altOf(r), sv=-L.vy, v=r.vc||(r.vc={prev:alt,started:false,f25:false,f10:false,f0:false,heat:false});
   if(!v.started&&r.t>.4){
     v.started=true;
-    if(r.mode!=='liftoff'&&!r.tutorial) say('Mission control. '+r.world.name+' descent. Gravity '+r.world.g.toFixed(r.world.g<.1?3:2)+'. You are go for landing.','start_'+r.world.id,0,'info');
+    if(r.mode!=='liftoff'&&!r.tutorial&&!storyOpen()) say('Mission control. '+r.world.name+' descent. Gravity '+r.world.g.toFixed(r.world.g<.1?3:2)+'. You are go for landing.','start_'+r.world.id,0,'info');
   }
   if(r.mode==='liftoff'||r.mode==='ascent'){ v.prev=alt; return; }
   for(const th of [200,100,50,30,20,10]){
@@ -475,10 +560,11 @@ function voiceFlight(r){
 function dockVoice(k){
   if(k.state!=='fly') return;
   const range=Math.max(0,k.z), cl=-k.vz, v=k.vo||(k.vo={prev:k.z,started:false,f20:false,f0:false});
-  if(!v.started&&k.t>.5){ v.started=true; say('Mission control. Target is '+portName(k)+'. Look for the flashing lights, then close slowly.','st_'+(k.iss?IPORT[k.ip].v:PORTS[k.tp].n),0,'info'); }
+  if(!v.started&&k.t>.5){ v.started=true; say('Mission control. Target is '+portName(k)+'. Look for the flashing lights, then close slowly.','st_'+(k.iss?IPORT[k.ip].v:PORTS[k.tp].n),0,'info'); if(!k.rescue) storyOpenLater(); }
   for(const th of [100,60,50,40,25,20,15,10,5]){ if(v.prev>th&&range<=th) say('Range '+sayLen(th)+'. Closing '+saySpd(Math.max(0,cl))+'.','rg'+th,0,'info'); }
   v.prev=range;
-  if(range<45&&cl>.9) say('Closing speed high','csh',3.5,'warn');
+  if(range<30&&range>3&&cl>.9&&!k.rescue&&!v.told&&(v.told=1)&&story('dock_b',3,'warn')) Voice.last.csh=Voice.last.sap=performance.now()/1000;
+  else if(range<45&&cl>.9) say('Closing speed high','csh',3.5,'warn');
   if(range<18&&cl>k.lim.vc*2) say('Slow your approach','sap',3,'warn');
   if(k.vz>.15&&range>5) say('You are moving away from the station','away',7,'warn');
   if(!k.rollAuto&&range<55&&Math.abs(k.rr)>k.rtol*1.5) say('Roll '+(k.rr>0?'left':'right'),k.rr>0?'rollL':'rollR',6,'info');
@@ -1756,7 +1842,7 @@ function finish(){
     else { setTimeout(()=>{ if(G.tutorial&&run===r) startTutorial(); },900); }
     return;
   }
-  const mask=earnedStars(r,res); res.mask=mask;
+  const mask=earnedStars(r,res); res.mask=mask; setTimeout(()=>{ if(run===r) storyEnd(r,res); },0);   // after the results screen is up
   if(G.chal){
     const q=dailyRec(), sc=res.ok?Math.round(res.raw*100):0; res.score=sc; res.newBest=sc>q.best;
     if(sc>q.best){ q.best=sc; q.st=mask; } q.top=Math.max(q.top||0,sc);
@@ -3459,7 +3545,7 @@ function startEva(){
   EVAR.forEach(r=>{ if(r.ex) r.p.copy(l2?r.p2:r.p1); });
   eva={l2,l3,help:null,cl:null,bt:EVAR.map(r=>!!r.bt),rs:EVAR.map((r,i)=>l2?DMG[i]||'':''),ls:0,lt:0,E,dk,d:DIFF[dk],t:0,o2:E.o2,ph:'climb',dir:1,i:1,hand:[1,0],lead:0,a:0,v:0,l:0,lv:0,rc:null,pl:null,cl:0,fu:.4,fq:.2,n:0,run:0,rng,tn:null,rot:0,rv:0,da:0,okB:0,jam:0,grip:1,smooth:0,slips:0,clip:0,clipT:0,st:'fly',msg:'',msgT:0,idle:0,coach:(career.evat||0)<3?3:0,gr:null,sun:1.15,b:v(),bv:v(),off:v(),k:0,bolt:0,misses:0,fl:0,bat:{o:SITE.b.clone(),n:SITE.nw.clone(),vx:0,vy:0,ex:(rng()<.5?-1:1)*(1.3+rng()*.9),ey:(rng()*2-1)*1.3},drag:null,jx:0,jy:0,air:null,combo:0,best:0,comboT:0,pts:0,hs:0,okT:0,br:0,seed:rng()};
   run={world:G.world,state:'fly',result:null,particles:[],L:{x:0,y:0,th:0,thr:0,vx:0,vy:0},mode:'eva',tutorial:false,T:null,d:DIFF[dk],endT:0,after:''};
-  if(l3) warmClips('eva'); G.tutorial=false; G.mode='eva'; G.paused=false; mine=null; dock=null; setControls(false); setDockCtl(false); $('#pausebtn').hidden=false; $('#banner').hidden=true; evaUi(); if(l2){ evaMsg('Rocket debris hit the station. Jump the gaps and replace the ruined battery.',7); say('Debris has hit the station. Some handrails are gone. Jump the gaps.','ev_go2',0,'warn'); } else if(l3){ evaMsg('A cooling line is leaking. Climb to the coolant panel.',6); say('We have a coolant leak. Get to the panel.','ev_go3',0,'warn'); } else say('You are go for spacewalk. Follow the handrails to the battery bay.','ev_go',0,'info');
+  if(l3) warmClips('eva'); G.tutorial=false; G.mode='eva'; G.paused=false; mine=null; dock=null; setControls(false); setDockCtl(false); $('#pausebtn').hidden=false; $('#banner').hidden=true; evaUi(); if(l2){ evaMsg('Rocket debris hit the station. Jump the gaps and replace the ruined battery.',7); say('Debris has hit the station. Some handrails are gone. Jump the gaps.','ev_go2',0,'warn'); } else if(l3){ evaMsg('A cooling line is leaking. Climb to the coolant panel.',6); say('We have a coolant leak. Get to the panel.','ev_go3',0,'warn'); } else say('You are go for spacewalk. Follow the handrails to the battery bay.','ev_go',0,'info'); storyOpenLater();
 }
 /* two thumbs: one holds GRAB, the other aims. A mouse has only one pointer, so it always uses the one-thumb controls. */
 const twoT=()=>cfg.grab!=='one'&&!G.mouse;
@@ -3913,7 +3999,7 @@ function jetCells(){
 function startJet(){
   if(!JV.f) for(const k of ['f','r','u','a','b','c','d','p']) JV[k]=new THREE.Vector3(); jetCells(); ensureAudio(); setControls(false); setDockCtl(false); $('#pausebtn').hidden=true; $('#banner').hidden=true; eva=null; mine=null; dock=null;
   career.seen=(career.seen||[]).filter(n=>ISSM.some(m=>m[0]===n)); G.mode='jet'; G.paused=false; jet={p:new THREE.Vector3(-52,24,88),v:new THREE.Vector3(),yaw:-.55,pit:-.12,st:null,lk:null,up:null,sun:1.0,sunT:null,t:0,bo:0,hud:true,card:null,cT:0,dw:0,near:-1,msg:'Drag on the left to fly and on the right to look around.',msgT:7,keys:{},hits:0}; GL.key=null; jetUi();
-  say('Jetpack is ready. Enjoy the view.','jet_go',0,'info');
+  say('Jetpack is ready. Enjoy the view.','jet_go',0,'info'); storyLater('jet_a',3,4);
 }
 function jetUi(){
   const j=jet, b=(a,t)=>`<button class="btn small" data-act="${a}">${t}</button>`; if(!j.hud){ showUiScreen(''); return; }
@@ -4260,7 +4346,7 @@ function startRover(){
   rv.cell=new Uint8Array(55*55); rv.mapc=null; rvReveal(rv.x,rv.z,30);
   run={world:G.world,state:'fly',result:null,particles:[],L:{x:0,y:0,th:0,thr:0,vx:0,vy:0},mode:'rover',tutorial:false,T:null,d:DIFF[dk],endT:0,after:''};
   G.tutorial=false; G.mode='rover'; G.paused=false; mine=null; dock=null; eva=null; setControls(false); setDockCtl(false); $('#pausebtn').hidden=false; $('#banner').hidden=true; showUiScreen(''); GL.key=null;
-  rvMsg(rv.coach?'Drag on the left to drive. Stop and tap Drone to look for places to dig.':'Bring back the best samples before dark.',7); say('Rover is on the ground. Be back at the lander before dark.','rv_go',0,'info');
+  rvMsg(rv.coach?'Drag on the left to drive. Stop and tap Drone to look for places to dig.':'Bring back the best samples before dark.',7); say('Rover is on the ground. Be back at the lander before dark.','rv_go',0,'info'); storyOpenLater();
 }
 function rvEnd(ok,why){
   const r=rv; if(r.st!=='go') return; r.st=ok?'done':'lost'; r.lk=r.sk=r.bt=null; $('#pausebtn').hidden=true; showUiScreen('');
@@ -4354,7 +4440,7 @@ function rvScopeUp(ev){
 const rvScopeAt=(o,T)=>o.k==='bug'||o.k==='germ'?[o.x+Math.sin(T*.55+o.ph)*.13,o.y+Math.cos(T*.4+o.ph)*.1]:o.k==='jit'?[o.x+Math.sin(T*23+o.ph)*.009,o.y+Math.cos(T*29+o.ph)*.009]:[o.x,o.y];
 function rvScopeEnd(r,S,b){
   const t=S.t; t.looked=true; career.sl=(career.sl||0)+1;
-  if(b){ const bug=b.k==='bug'; t.life=bug?'bugs':'mats'; t.v*=bug?2.5:1.8; t.proof=true; S.done={t:bug?'It is alive':'Fossil life',c:RFBY[t.life].col,s:(bug?'It swims and it is splitting in two.':'Wavy layers, stacked the way microbes grow.')+' Now worth '+fmtM(t.v*r.d.pay)+'.'}; tone(660,.2,'triangle',.1); setTimeout(()=>tone(990,.35,'triangle',.1),180); buzz(120); say('Life detected. Check that twice.','rv_lf',0,'crit'); }
+  if(b){ const bug=b.k==='bug'; t.life=bug?'bugs':'mats'; t.v*=bug?2.5:1.8; t.proof=true; const shy=NATIVE&&!metLake(); S.done={t:shy?'Worth a closer look':bug?'It is alive':'Fossil life',c:RFBY[t.life].col,s:(bug?(shy?'It moves by itself. Only a lab on Earth can say what it is.':'It swims and it is splitting in two.'):shy?'Wavy layers. Microbes can make these, and so can plain mud.':'Wavy layers, stacked the way microbes grow.')+' Now worth '+fmtM(t.v*r.d.pay)+'.'}; tone(660,.2,'triangle',.1); setTimeout(()=>tone(990,.35,'triangle',.1),180); buzz(120); if(!shy) say('Life detected. Check that twice.','rv_lf',0,'crit'); }
   else if(!S.has){ t.v*=1.15; S.done={t:'Good call',c:'#5dff8a',s:(t.bad?'No Mars life here. The movers were Earth germs.':'No life in this one. An honest no is worth a little extra.')}; tone(720,.2,'triangle',.08); }
   else S.done={t:'Missed it',c:'#ffd23d',s:'There was something on that slide.'};
 }
@@ -4789,7 +4875,7 @@ function startBennu(){
   const dk=dif(), D=BND[dk], sd=hashStr(G.seed+'|bennu'), rg=mulberry(sd); ensureAudio(); warmClips('bennu');
   bn={D,dk,d:DIFF[dk],sd,S:bnSurf(sd),ph:'scout',st:'go',t:0,pt:0,fuel:1,hull:3,gas:3,g:0,leak:0,wedge:0,hits:0,lat:.2,lon:.6+rg()*.5,vla:0,vlo:0,spin:0,sk:null,bt:null,keys:{},sites:BSITE.map((s,i)=>{ const la=s.la*Math.PI/180, lo=s.lo*Math.PI/180, pool=BFIND.map(f=>f.id).map(id=>[rg(),id]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]); return {...s,i,d:new THREE.Vector3(Math.cos(la)*Math.cos(lo),Math.sin(la),Math.cos(la)*Math.sin(lo)),R:s.room*D.room*(.94+rg()*.12),fine:clamp(s.fine+(rg()-.5)*.14,.3,1),scan:0,pool,used:0}; }),sel:null,finds:[],msg:'',msgT:0,shake:0,key:{},x:0,z:0,h:0,vx:0,vz:0,vy:0,hz:[],deb:[]};
   run={world:G.world,state:'fly',result:null,particles:[],L:{x:0,y:0,th:0,thr:0,vx:0,vy:0},mode:'bennu',tutorial:false,T:null,d:DIFF[dk],endT:0,after:''};
-  G.tutorial=false; G.mode='bennu'; G.paused=false; mine=null; dock=null; eva=null; rv=null; setControls(false); setDockCtl(false); $('#pausebtn').hidden=false; $('#banner').hidden=true; showUiScreen(''); GL.key=null; say('Welcome to Bennu. Look for a smooth place to touch down.','bn_go',0,'info');
+  G.tutorial=false; G.mode='bennu'; G.paused=false; mine=null; dock=null; eva=null; rv=null; setControls(false); setDockCtl(false); $('#pausebtn').hidden=false; $('#banner').hidden=true; showUiScreen(''); GL.key=null; say('Welcome to Bennu. Look for a smooth place to touch down.','bn_go',0,'info'); storyOpenLater();
 }
 const bnMsg=(t,s)=>{ bn.msg=t; bn.msgT=s||4; };
 function bnEnd(ok,why){
@@ -5026,9 +5112,9 @@ const TFIND=[
  {id:'t_big',n:'The one below',tag:'Fiction',col:'#7fa8ff',f:'It was listening the whole time. This part is pure imagination.'}];
 const TFBY=Object.fromEntries(TFIND.map(f=>[f.id,f]));
 const TSITE=[
- {n:'Dune sea',step:2,z:185,want:'low',odd:'Acetylene',find:'t_dune',ok:'Acetylene falls out of the haze and should pile up here. It is missing.',why:'Something, or some reaction, is using it up. Cassini saw this too.',next:'The shortage gets stronger to the north. Follow it.'},
- {n:'River bed',step:3,z:425,want:'low',odd:'Hydrogen',find:'t_pebb',ok:'The gas trapped in these ice pebbles has almost no hydrogen left in it.',why:'Living things on Titan could breathe hydrogen the way we breathe oxygen.',next:'Two missing gases, one direction. Keep going north.'},
- {n:'Ice towers',step:4,z:655,want:'high',odd:'Vinyl cyanide',find:'t_cyan',ok:'There is far too much vinyl cyanide here.',why:'In liquid methane it could build cell walls. A lake must be close.',next:'Radar shows a flat, dark shore ahead. Go and look.'},
+ {n:'Dune sea',step:2,z:185,want:'low',odd:'Acetylene',find:'t_dune',ok:'Acetylene falls out of the haze and should pile up here. It is missing.',why:NATIVE?'Some reaction may be using it up. Cassini saw this too.':'Something, or some reaction, is using it up. Cassini saw this too.',next:'The shortage gets stronger to the north. Follow it.'},
+ {n:'River bed',step:3,z:425,want:'low',odd:'Hydrogen',find:'t_pebb',ok:'The gas trapped in these ice pebbles has almost no hydrogen left in it.',why:NATIVE?'It drifts down from the haze, then vanishes near the ground. Nobody knows why.':'Living things on Titan could breathe hydrogen the way we breathe oxygen.',next:'Two missing gases, one direction. Keep going north.'},
+ {n:'Ice towers',step:4,z:655,want:'high',odd:'Vinyl cyanide',find:'t_cyan',ok:'There is far too much vinyl cyanide here.',why:NATIVE?'In liquid methane it may form tiny bubbles. A lake must be close.':'In liquid methane it could build cell walls. A lake must be close.',next:'Radar shows a flat, dark shore ahead. Go and look.'},
  {n:'The shore',step:5,z:826}];
 const TGAS=['Hydrogen','Methane','Acetylene','Nitrogen','Vinyl cyanide','Benzene'], TMASS=[2,16,26,28,53,78], TGC=['#8fd3ff','#e0a060','#ffe25a','#a8b4c8','#c9a0ff','#ff9a7a'];
 const TCOL=['#35ffe0','#ffd04a','#a98cff','#ff6f9c'], TCV=[[.12,.95,.82],[1.,.72,.16],[.52,.36,1.],[1.,.26,.46]], TNT=[392,523.3,659.3,784];
@@ -5097,7 +5183,7 @@ addEventListener('keyup',ev=>{ if(tt){ tt.keys[ev.code]=0; if(ev.code==='Space'&
 function ttAct(k){
   const r=tt, s=r.L.sites[r.leg]; if(G.paused||r.st!=='go') return; tone(560,.09,'triangle',.07);
   if(k==='chute') ttChute(); else if(k==='go') ttLetGo(); else if(k==='skip'){ r.x=r.db.x+8; r.z=r.db.z-24; r.y=r.L.at(r.x,r.z)+165; r.rdy=1; r.spin=1; r.om=0; r.edd=[]; r.vx=r.vz=0; r.dpen=.06; ttLetGo(1); }
-  else if(k==='off'){ r.leg++; ttPhase('fly'); r.vy=3.2; r.pw=1; const n=r.leg; say(['','Heading north. Weather is moving in.','Ice towers ahead. Weave through them.','Something is out there. Go slow.'][n],'tt_l'+n,0,'info'); }
+  else if(k==='off'){ r.leg++; ttPhase('fly'); r.vy=3.2; r.pw=1; const n=r.leg; if(!(n===3&&story('lake_d'))&&!(n===3&&NATIVE)) say(['','Heading north. Weather is moving in.','Ice towers ahead. Weave through them.','Something is out there. Go slow.'][n],'tt_l'+n,0,'info'); }
 }
 const ttHold=(r,k)=>!!(r.bt&&r.bt.k===k);
 /* ---- simulation ---- */
@@ -5163,8 +5249,8 @@ function ttFly(r,dt){
   for(const q of [[0,24,'cr','Craters ahead. The wind swirls inside them, so stay out.','Craters ahead. Watch the wind.'],[1,194,'cn','Canyon ahead. Follow the lights. The wind above the walls is too strong to climb over.','Canyon ahead. Stay between the walls.'],[2,522,'gp','Two ways through the ridge. Gold lights: tight and quick. Teal lights, to the '+(L.side>0?'left':'right')+': wide and longer.','Two ways through the ridge. Your call.'],[3,668,'db','Flying ice. Keep moving.','Flying ice. Keep moving.']]) if(r.leg===q[0]&&r.z>q[1]&&!r.said[q[2]]){ r.said[q[2]]=1; ttMsg(q[3],q[0]===2?7:5); say(q[4],'tt_'+q[2],0,'warn'); }
   // the story in the haze
   const z=r.z; if(r.leg===1&&z>250&&!r.said.rn){ r.said.rn=1; ttFind('t_rain'); ttMsg('Methane rain. It falls slowly here, so the drops look like they are floating.',6); say('Rain. Liquid methane.','tt_rn',0,'info'); }
-  if(r.leg===2&&z>618&&!r.said.sh){ r.said.sh=1; r.over={t:0,s:r.x<L.px(z)?1:-1,z:z+26}; tone(52,3.4,'sine',.2); tone(78,3,'sine',.08); setTimeout(()=>{ if(tt===r&&r.st==='go'){ ttMsg('Did something just pass over us?',4); say('Did something just pass over us?','tt_sh',0,'warn'); } },2600); } if(r.over) r.over.t+=dt;
-  if(r.leg===3){ const d=ttNear(r); if(!r.said.li&&z>705){ r.said.li=1; r.blink=r.t; ttMsg('Lights on the lake. Now they are gone.',5); say('Lights ahead. No. They went out.','tt_li',0,'warn'); [0,260,520].forEach((t,i)=>setTimeout(()=>{ if(tt===r) tone([523,659,784][i],.5,'sine',.05); },t)); } }
+  if(r.leg===2&&z>618&&!r.said.sh){ r.said.sh=1; r.over={t:0,s:r.x<L.px(z)?1:-1,z:z+26}; tone(52,3.4,'sine',.2); tone(78,3,'sine',.08); if(!NATIVE) setTimeout(()=>{ if(tt===r&&r.st==='go'){ ttMsg('Did something just pass over us?',4); say('Did something just pass over us?','tt_sh',0,'warn'); } },2600); } if(r.over) r.over.t+=dt;
+  if(r.leg===3){ const d=ttNear(r); if(!r.said.li&&z>705){ r.said.li=1; r.blink=r.t; if(!NATIVE){ ttMsg('Lights on the lake. Now they are gone.',5); say('Lights ahead. No. They went out.','tt_li',0,'warn'); } [0,260,520].forEach((t,i)=>setTimeout(()=>{ if(tt===r) tone([523,659,784][i],.5,'sine',.05); },t)); } }
 }
 /* one hit costs one hull plate, then you get a moment to recover */
 function ttBump(r,im,why,msg){ if(im<5||r.inv>r.t) return false; r.inv=r.t+1.6; if(ttHurt(why)) return true; ttMsg(msg,2); return false; }
@@ -5185,7 +5271,7 @@ function ttSet(r,dt){
   const g=L.at(r.x,r.z)+.95, h=r.h=r.y-g, off=r.off=Math.hypot(r.x-s.x,r.z-s.z), sp=r.sp=Math.hypot(r.vx,r.vz); if(off>17||off>9&&Math.hypot(sx,sy)>.85&&sp>4.6){ ttPhase('fly'); return; }
   if(h<3.5&&(r.pf=(r.pf||0)-dt)<=0){ r.pf=.03; const a=Math.random()*TAU; emit(r.x+Math.cos(a),g-.6,r.z+Math.sin(a),Math.cos(a)*5,.4+Math.random(),Math.sin(a)*5,1,.13,.08,.04); }
   if(h<=0){ const fast=-r.vy>D.vd, side=sp>D.vl, miss=off>D.R; r.y=g; if(fast||side||miss){ const w=miss?'You missed the clear patch.':fast?'You came down too hard.':'You were sliding sideways.'; if(-r.vy>D.vd*1.35||sp>D.vl*1.7){ if(ttHurt(w)) return; } else { tone(180,.2,'square',.07); buzz(40); } r.vy=2.4; r.y=g+.1; r.vx*=.3; r.vz*=.3; if(miss){ r.vx+=(s.x-r.x)/off*1.5; r.vz+=(s.z-r.z)/off*1.5; } ttMsg(w+' Up again.',3); }
-    else { r.vx=r.vy=r.vz=0; r.y=g; clank(.35); buzz(40); if(r.hull<3){ r.hull++; ttMsg('Safe on the ground. One hull plate patched.',3.5); } if(r.leg<3){ ttPhase('lab'); r.lab=ttLab(r,s); say('We are down. Warming up the laser.','tt_lz',0,'info'); } else { ttPhase('talk'); ttFind('t_lamp'); r.tk={m:'wait',t:0,r:0,miss:0,p:[],i:0,got:0,on:0}; r.yaw=0; say('We are at the shore. Rotors off. Listen.','tt_sr',0,'info'); } } }
+    else { r.vx=r.vy=r.vz=0; r.y=g; clank(.35); buzz(40); if(r.hull<3){ r.hull++; ttMsg('Safe on the ground. One hull plate patched.',3.5); } if(r.leg<3){ ttPhase('lab'); r.lab=ttLab(r,s); if(r.leg||!story('lake_a',3)) say('We are down. Warming up the laser.','tt_lz',0,'info'); } else { ttPhase('talk'); ttFind('t_lamp'); r.tk={m:'wait',t:0,r:0,miss:0,p:[],i:0,got:0,on:0}; r.yaw=0; say('We are at the shore. Rotors off. Listen.','tt_sr',0,'info'); } } }
 }
 /* the laser lab: aim at a grain, lift molecules off it, catch them by weight, read the peaks */
 function ttLab(r,s){
@@ -5207,7 +5293,7 @@ function ttFire(){
 }
 function mNoiseTry(f){ if(AC&&cfg.sound==='on'&&noiseBuf) try{ mNoise(AC.currentTime,.12,'highpass',f,.8,.09); }catch(e){} }
 function ttCatch(){ const r=tt, b=r.lab, D=r.D; if(!b||b.m!=='sort'||b.gate>0||b.mt<.7) return; let q=null, d=9; for(const g of b.g){ const e=Math.abs(b.mt-g.T); if(!g.c&&!g.x&&e<d){ d=e; q=g; } } if(q&&d<=D.win){ q.c=1; q.pf=d<D.win*.4; b.fl=.7; tone(330+q.i*110,.13,'triangle',.09); buzz(15); } else { b.gate=.32; b.bad=.32; tone(130,.12,'square',.06); } }
-function ttGuess(i){ const r=tt, b=r.lab, q=b.g[i]; if(b.m!=='match'||b.done) return; b.done=1; b.dt=0; b.pick=i; b.ok=q.odd; ttFind(b.s.find); if(q.odd){ r.right++; tone(660,.14,'triangle',.09); setTimeout(()=>tone(880,.25,'triangle',.09),130); if(r.leg===1) ttFind('t_miss'); } else { tone(190,.3,'square',.07); buzz(60); } say([`Acetylene is missing.`,`Hydrogen is vanishing too.`,`That could be cell walls.`][b.s.i],'tt_c'+b.s.i,0,'info'); }
+function ttGuess(i){ const r=tt, b=r.lab, q=b.g[i]; if(b.m!=='match'||b.done) return; b.done=1; b.dt=0; b.pick=i; b.ok=q.odd; ttFind(b.s.find); if(q.odd){ r.right++; tone(660,.14,'triangle',.09); setTimeout(()=>tone(880,.25,'triangle',.09),130); if(r.leg===1) ttFind('t_miss'); } else { tone(190,.3,'square',.07); buzz(60); } if(!(NATIVE&&b.s.i===2)&&!(b.s.i===1&&story('lake_c'))) say([`Acetylene is missing.`,`Hydrogen is vanishing too.`,`That could be cell walls.`][b.s.i],'tt_c'+b.s.i,0,'info'); }
 /* ---- contact: each color has a note and its own lanterns. Play back the whole chain, one longer every time ---- */
 function ttNew(r,n){ const p=r.tk.p; let v; do v=1<<Math.floor(Math.random()*4); while(p.length&&v===p[p.length-1]&&Math.random()<.75); if(r.dk==='hard'&&n>=3&&Math.random()<.4){ let u; do u=1<<Math.floor(Math.random()*4); while(u===v); v|=u; } p.push(v); }
 function ttGlow(r,v,d,vol){ for(let c=0;c<4;c++) if(v>>c&1){ r.fc[c]=1; r.lc=c; tone(TNT[c],d,'sine',.10*vol); tone(TNT[c]*2,d*.8,'sine',.022*vol); tone(TNT[c]*1.5,d*.9,'triangle',.018*vol); } }
@@ -5495,6 +5581,7 @@ function update(dt){
   GL.dt=(G.paused?0:dt)*slow;
   ambTick(dt);
   if(G.mode==='fly'&&run&&!G.paused&&run.state==='fly') voiceFlight(run);
+  if(NATIVE) storyTick(dt);
   if(G.mode==='dock'&&dock&&run){
     if(!G.paused){ acc+=dt; let n=0; while(acc>=1/120&&n<20){ stepDock(1/120); acc-=1/120; n++; } if(n>=20) acc=0; dockVoice(dock); if(dock.flash>0) dock.flash-=dt; }
     if(thrGain&&AC) thrGain.gain.value=(cfg.sound==='on'&&dock.state==='fly'&&!G.paused)?clamp((dock.use||0)*.08,0,.1):0;
