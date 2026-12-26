@@ -1,0 +1,19 @@
+# ExoFall for iPhone
+
+A native app around the web game in `../soft-landing`. The build copies the game in, so there is one source for both.
+
+- Open `SoftLander.xcodeproj` in Xcode 26, choose your team under Signing & Capabilities, plug in an iPhone and press Run.
+- Debug builds open every world and show the frame rate (`TestBuild.swift`). Release builds, which TestFlight and the App Store get, don't.
+- For TestFlight, raise `CURRENT_PROJECT_VERSION`, then archive and upload.
+- ExoFall is a working name. It is set in the project build settings, `Bridge.swift` and `brand/`. The bundle id can't change after the first App Store upload.
+
+## iCloud and Game Center
+
+- **iCloud:** `CloudSave.swift` keeps the career in iCloud's key-value store. `Bridge.swift` joins the careers of two devices: it keeps every star, find and best score, and takes money and upgrades from the device with more flights. Settings stay on each device. Erasing a career erases it on every device.
+- **Game Center:** `GameCenter.swift` sends achievements and the daily score. It stays quiet until these exist in App Store Connect, under the app's Game Center page.
+
+The leaderboard and achievements are listed in `gamecenter/game-center.json`, with a badge for each in `gamecenter/images/`. The daily board starts at 00:00 UTC and repeats every day; in the app the daily challenge changes at the same time. `exofall.lanterns` must stay hidden, because it gives away the ending. Once players can see an achievement, its id and points can't change.
+
+## Music and sound
+
+The music is recorded in `soft-landing/music/` and made by `ios/scripts/make-music.js`. In the app, `Music.swift` plays it, so it can fade and does not depend on the web view. Effects such as the engine are still made live by the page. Settings has a Sound test with one button for each way of making sound, which helps when a player reports silence.

@@ -1,0 +1,128 @@
+{
+  "leaderboards": [
+    {
+      "id": "exofall.daily",
+      "reference": "Daily challenge",
+      "name": "Daily Challenge",
+      "type": "recurring",
+      "start": "00:00 UTC",
+      "duration_days": 1,
+      "repeat_days": 1,
+      "sort": "high to low",
+      "submission": "best score",
+      "format": "integer",
+      "unit": "pts",
+      "image": "daily.png"
+    }
+  ],
+  "achievements": [
+    {
+      "id": "exofall.first",
+      "title": "First Touchdown",
+      "points": 25,
+      "hidden": false,
+      "before": "Finish any mission.",
+      "after": "You finished your first mission.",
+      "image": "first.png"
+    },
+    {
+      "id": "exofall.perfect",
+      "title": "Tranquil",
+      "points": 50,
+      "hidden": false,
+      "before": "Earn all three stars on the Moon.",
+      "after": "Three stars on the Moon. Barely a mark in the dust.",
+      "image": "perfect.png"
+    },
+    {
+      "id": "exofall.dock",
+      "title": "Soft Capture",
+      "points": 50,
+      "hidden": false,
+      "before": "Dock with the space station.",
+      "after": "You docked with the space station.",
+      "image": "dock.png"
+    },
+    {
+      "id": "exofall.spacewalk",
+      "title": "Outside",
+      "points": 50,
+      "hidden": false,
+      "before": "Finish a spacewalk.",
+      "after": "You finished a spacewalk and made it back inside.",
+      "image": "spacewalk.png"
+    },
+    {
+      "id": "exofall.miner",
+      "title": "Prospector",
+      "points": 100,
+      "hidden": false,
+      "before": "Mine Phobos, Vesta and Ceres.",
+      "after": "You mined Phobos, Vesta and Ceres.",
+      "image": "miner.png"
+    },
+    {
+      "id": "exofall.rescue",
+      "title": "Nobody Left Behind",
+      "points": 100,
+      "hidden": false,
+      "before": "Finish a rescue mission.",
+      "after": "You brought a stranded crew home.",
+      "image": "rescue.png"
+    },
+    {
+      "id": "exofall.bennu",
+      "title": "Sample Return",
+      "points": 100,
+      "hidden": false,
+      "before": "Bring home a sample from asteroid Bennu.",
+      "after": "Your Bennu sample is on its way to the lab.",
+      "image": "bennu.png"
+    },
+    {
+      "id": "exofall.proof",
+      "title": "Beyond Doubt",
+      "points": 100,
+      "hidden": false,
+      "before": "Prove a find on Mars.",
+      "after": "One clue is never proof. You found enough of them.",
+      "image": "proof.png"
+    },
+    {
+      "id": "exofall.survey",
+      "title": "Surveyor",
+      "points": 100,
+      "hidden": false,
+      "before": "Finish the Titan survey.",
+      "after": "You finished the Titan survey.",
+      "image": "survey.png"
+    },
+    {
+      "id": "exofall.streak",
+      "title": "Daily Driver",
+      "points": 75,
+      "hidden": false,
+      "before": "Clear the daily challenge 7 days in a row.",
+      "after": "Seven daily challenges in seven days.",
+      "image": "streak.png"
+    },
+    {
+      "id": "exofall.veteran",
+      "title": "Veteran",
+      "points": 100,
+      "hidden": false,
+      "before": "Finish 100 missions.",
+      "after": "100 missions flown and finished.",
+      "image": "veteran.png"
+    },
+    {
+      "id": "exofall.lanterns",
+      "title": "Seven Notes",
+      "points": 100,
+      "hidden": true,
+      "before": "Keep flying.",
+      "after": "You answered.",
+      "image": "lanterns.png"
+    }
+  ]
+}
