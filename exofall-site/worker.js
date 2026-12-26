@@ -24,7 +24,7 @@ export default {
 
     const type = path.split('.').pop();
     const age = status === 404 ? 'no-store' : type === 'woff2' ? 'public, max-age=31536000, immutable'
-      : /webp|png|jpg|svg/.test(type) ? 'public, max-age=86400' : 'public, max-age=300';
+      : /webp|png|jpg|svg/.test(type) ? 'public, max-age=86400' : 'public, max-age=300, no-transform';   // no-transform stops Cloudflare adding its analytics script, which /privacy says we don't have
     return new Response(request.method === 'HEAD' ? null : body, { status, headers: {
       'Content-Type': TYPES[type] || 'application/octet-stream', 'Cache-Control': age,
       'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
