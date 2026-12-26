@@ -47,9 +47,9 @@ function light(sun){
     let m=0; for(const [a,b] of [[7,0],[-7,0],[0,7],[0,-7]]) m+=H[clamp(v+b,0,h-1)*w+clamp(u+a,0,w-1)]; const q=((h-1-v)*w+u)*4; O[q]=s*255; O[q+1]=clamp(.95-(m/4-H[k])*.55,.45,1)*255; O[q+2]=0; O[q+3]=255; }
   if(D.tex) D.tex.dispose(); const x=D.tex=new THREE.DataTexture(O,w,h,THREE.RGBAFormat); x.magFilter=x.minFilter=THREE.LinearFilter; x.needsUpdate=true; return x;
 }
-function ground(){ if(!D.H) make(); Object.assign(HD,{H:D.H,P:D.P,R:D.R,i:D.hi,W:NU,V:NV,C}); }
+function ground(){ tE.set(...EARTH).normalize(); if(!D.H) make(); Object.assign(HD,{H:D.H,P:D.P,R:D.R,i:D.hi,W:NU,V:NV,C}); }
 const rim=z=>z<-52?-99:lerp(-24,-9,clamp((z+52)/60,0,1));
-function hold(q){ const a=q.x, b=q.z; q.x=clamp(q.x,Math.max(BOX.x0,rim(q.z)),BOX.x1); q.z=clamp(q.z,BOX.z0,BOX.z1); return a!==q.x||b!==q.z; }
+function hold(q){ if(S().hold) return S().hold(q); const a=q.x, b=q.z; q.x=clamp(q.x,Math.max(BOX.x0,rim(q.z)),BOX.x1); q.z=clamp(q.z,BOX.z0,BOX.z1); return a!==q.x||b!==q.z; }
 
 /* ---------- field notes. Sources are in tools/hadley/SOURCES.md ---------- */
 const NOTES=[
@@ -100,7 +100,7 @@ function drive(r,dt,thr,ste,brk){
     // rocks too tall to roll over, the ship and the lander
     for(const [al,si] of v>=0?[[1.5,-.75],[1.5,0],[1.5,.75]]:[[-1.5,-.75],[-1.5,0],[-1.5,.75]]){ const x=r.x+dx*al+rx*si, z=r.z+dz*al+rz*si; if(rockTop(x,z)-soil(x,z)>.44&&rockTop(x,z)>r.y-.5+r.p*al+.25){ const q=Math.abs(v); if(q>.1){ hit=Math.max(hit,q*1.15); const u=-Math.sign(v); r.vx=dx*u*Math.min(.5,q*.25); r.vz=dz*u*Math.min(.5,q*.25); r.x+=dx*u*.06; r.z+=dz*u*.06; } break; } }
     for(const o of S().solid) if(o.r>.5&&o!==S().rs) for(const al of [1,0,-1]){ const x=r.x+dx*al, z=r.z+dz*al, ex=x-o.x, ez=z-o.z, d=hyp(ex,ez)||1, w=o.r+.95-d; if(w>0){ const q=-(r.vx*ex+r.vz*ez)/d; r.x+=ex/d*w; r.z+=ez/d*w; if(q>0){ hit=Math.max(hit,q*1.15); r.vx+=ex/d*q*1.2; r.vz+=ez/d*q*1.2; } } }
-    if(hold(r)){ const v2=r.vx*dx+r.vz*dz; if(Math.abs(v2)>.3){ r.vx*=.9; r.vz*=.9; } if(!(S().far>0)){ S().far=8; msg(r.z>-60&&r.x<0?'Too close to the edge of the gorge.':'That is as far as your radio reaches.',3); } }
+    if(hold(r)){ const v2=r.vx*dx+r.vz*dz; if(Math.abs(v2)>.3){ r.vx*=.9; r.vz*=.9; } if(!(S().far>0)){ S().far=8; msg(!S().hold&&r.z>-60&&r.x<0?'Too close to the edge of the gorge.':'That is as far as your radio reaches.',3); } }
     r.spin+=v*h/WR;
   }
   return hit;
@@ -262,11 +262,15 @@ function todo(){
   if(s.fix){ const m=K.len(Math.max(1,Math.ceil(CLEAR-d))); return dr?`Heron is ready. Drive toward your ship, ${m} more`:up(); }
   if(dr) return d<13?'Stop here and tap Get off':`Drive to Heron, ${K.len(d)}`; if(d<16) return `Fix Heron: ${n} ${n===1?'repair':'repairs'} left`; return up();
 }
+function gauge(){ // speed, while you drive
+  const s=S(), r=s.rov, W=K.W, H=K.H, SA=K.SA, bg=H>W, T=K.clock0(); if(s.mode!=='drive') return;
+  const v=Math.abs(r.v), x=W/2, y=H-SA.b-(bg?52:34), f=clamp(v/VMAX,0,1); ctx.lineWidth=7; ctx.strokeStyle='rgba(8,6,12,.55)'; ctx.beginPath(); ctx.arc(x,y,34,Math.PI*.8,Math.PI*2.2); ctx.stroke(); ctx.strokeStyle=r.fen?'#35e0c9':'#ff9a3c'; ctx.beginPath(); ctx.arc(x,y,34,Math.PI*.8,Math.PI*(.8+1.4*f)); ctx.stroke(); const [a,u]=K.speed(v); txt(a,x,y+6,24,'#fbe9d0','center',1,800); txt(u,x,y+24,13,'#fbe9d0','center',.8,600); if(!r.fen) txt('Fender off',x,y-46,15,'#ff9a3c','center',.7+.3*Math.sin(T*5),700);
+}
 function hud(mark,x0,y0){
   const s=S(), r=s.rov, W=K.W, H=K.H, SA=K.SA, bg=H>W, T=K.clock0(); if(s.mode==='lift') return;
   if(s.mode==='tip'){ ctx.fillStyle='rgba(4,3,8,'+clamp(1-Math.abs(s.mt-1.6)*2.2,0,1)+')'; ctx.fillRect(0,0,W,H); return; }
   if(s.mode!=='job'){ const d=hyp(s.x-HERON.x,s.z-HERON.z), g=goal(); if(!s.fix&&d<16&&s.mode!=='drive') for(const j of JOBS){ if(s.jobs[j.id]) continue; const p=jobAt(j); mark({x:HERON.x+j.m[0],y:HERON.y,z:HERON.z+j.m[2]},j.m[1]+.35,hyp(p.x-s.x,p.z-s.z)<4.5?j.n:'','#ffd23d',0,1); } else if(hyp(g.x-s.x,g.z-s.z)>(g.n==='Rover'?2.9:6)) mark(g,g.h,g.n,g.n==='Ship'?'#5dff8a':'#ffd23d'); if(s.fix&&g.n!=='Ship') mark({...SHIP,e:.53,y:rockTop(0,0)},SHIP.h,'Ship','#5dff8a'); if(s.mode==='walk'&&hyp(r.x-s.x,r.z-s.z)>7&&(d>16||s.fix)&&g.n!=='Rover') mark({x:r.x,y:r.y,z:r.z},1.2,'Rover','#8fd3ff'); for(const n of NOTES) if(!s.got[n.id]&&hyp(n.x-s.x,n.z-s.z)<(s.mode==='drive'?110:35)) mark(n,1.35,'','#5fe0d0',1); }
-  if(s.mode==='drive'){ const v=Math.abs(r.v), x=W/2, y=H-SA.b-(bg?52:34), f=clamp(v/VMAX,0,1); ctx.lineWidth=7; ctx.strokeStyle='rgba(8,6,12,.55)'; ctx.beginPath(); ctx.arc(x,y,34,Math.PI*.8,Math.PI*2.2); ctx.stroke(); ctx.strokeStyle=r.fen?'#35e0c9':'#ff9a3c'; ctx.beginPath(); ctx.arc(x,y,34,Math.PI*.8,Math.PI*(.8+1.4*f)); ctx.stroke(); const [a,u]=K.speed(v); txt(a,x,y+6,24,'#fbe9d0','center',1,800); txt(u,x,y+24,13,'#fbe9d0','center',.8,600); if(!r.fen) txt('Fender off',x,y-46,15,'#ff9a3c','center',.7+.3*Math.sin(T*5),700); }
+  gauge();
   if(s.mode==='job'){ const b=s.jb, j=b.j, bw=bg?240:280, x=W/2-bw/2, y=bg?SA.t+134:SA.t+44, J=JD[s.dk]; txt(j.n,W/2,y-18,20,'#fbe9d0','center',1,700); const bar=()=>{ ctx.fillStyle='rgba(8,6,12,.72)'; ctx.fillRect(x-4,y-4,bw+8,24); }, green='rgba(93,255,138,.55)';
     if(j.id==='panel'){ bar(); ctx.fillStyle='#ffd23d'; ctx.fillRect(x,y,bw*clamp((s.clean||0)/.9,0,1),16); }
     else if(j.id==='jack'){ bar(); const p=clamp((s.jk-1)/1.1,-1,.6); ctx.fillStyle=green; ctx.fillRect(x+bw*(.5-J.jack/2.2),y,bw*J.jack/1.1,16); const ok=Math.abs(s.jk-1)<J.jack; ctx.fillStyle=ok?'#5dff8a':'#fff'; ctx.beginPath(); ctx.ellipse(x+bw*(.5+p*.48),y+8,11,7,0,0,TAU); ctx.fill(); if(ok) txt('Hold it there',W/2,y+42,16,'#5dff8a','center',1,700); }
@@ -284,5 +288,5 @@ const info=()=>`<p class="sub" style="font-size:16px">A cargo lander called Hero
 const facts=o2=>`<div><small>Gravity</small><b>${K.g(GR)}</b></div><div><small>Drive</small><b>${K.len(hyp(HERON.x,HERON.z))} each way</b></div><div><small>Oxygen</small><b>${o2}</b></div><div><small>Dangers</small><b>Rocks, crater edges</b></div>`;
 const HOW={h_rove:{t:'Driving on the Moon',s:'Drive to Heron, fix it, and come home. Oxygen is your timer.',r:[['stick','Drag on the left to drive and steer. Pull down to brake and back up. Drag on the right to look around.'],['rknock','Slow down for rocks and crater edges. A hard knock breaks a fender, and dust slows you down.'],['hnote','Stop beside a teal light to read a field note.'],['rfix','Get off beside Heron. Yellow markers show the four repairs.'],['ship','When Heron is fixed, drive toward your ship. Heron takes off once you are clear.']]}};
 const ICONS={ rknock:(c,x,y,s,T,L,D,B)=>{ const k=Math.abs(Math.sin(T*2.2))*.22; L('#cfc8bc',4,[-.95,.62],[-.1,.62],[.1,.36],[.35,.36],[.5,.62],[.95,.62]); B('#fbe9d0',-.6,-.22-k,1.1,.2); D('#b9bcc0',-.42,.34-k*.5,.24); D('#b9bcc0',.3,.1-k,.24); L('#ff9a3c',3,[.62,-.1],[.9,-.35]); L('#ff9a3c',3,[.7,.15],[.98,.08]); }, rfix:(c,x,y,s,T,L,D)=>{ const a=Math.sin(T*2)*.35-.7, X1=Math.cos(a), Y=Math.sin(a); L('#cfc8bc',7,[-.35,.45],[-.35+X1*.9,.45+Y*.9]); D('#ffd23d',-.35,.45,.3); D('#160c12',-.35,.45,.13); } };
-return {load,ready:()=>D.st===2,failed:()=>D.st===3,ground,light:s=>light(s),hold,NOTES,WANT,START,HERON,JOBS,BOX,start,step,action,act,btns,touch,build,place,pose,cam,intro,goal,todo,seated,hud,lines,result,stars,goals,resultHTML,info,facts,HOW,ICONS,track,dirt,rub,panelAt,wipe,endLift,turn,aimErr,drive,settle,api:{JOBS,HERON,NOTES,jobAt,aimErr,turn,wipe,leave}};
+return {load,ready:()=>D.st===2,failed:()=>D.st===3,ground,light:s=>light(s),hold,NOTES,WANT,START,HERON,JOBS,BOX,start,step,action,act,btns,touch,build,place,pose,cam,intro,goal,todo,seated,hud,lines,result,stars,goals,resultHTML,info,facts,HOW,ICONS,track,dirt,rub,tE,gauge,title:['Moon Rover Repair','The plain beside Hadley Rille. These craters are real.'],panelAt,wipe,endLift,turn,aimErr,drive,settle,api:{JOBS,HERON,NOTES,jobAt,aimErr,turn,wipe,leave}};
 };
