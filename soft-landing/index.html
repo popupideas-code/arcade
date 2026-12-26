@@ -496,6 +496,7 @@ const STORY={
 };
 const storyId=w=>({station:'dock',jezero:'jez'})[w.id]||w.id.replace('_','');
 const metLake=()=>!!(career.finds||{}).t_lamp;   // the player has seen the ending
+const shyMars=()=>!!NATIVE&&!metLake();   // until then the app's Mars has possible fossils only, nothing alive
 let storyQ=null;
 /* says a line now, at most max times ever. False means it was not said, so the caller can say its usual line */
 function story(k,max,lvl){
@@ -4286,7 +4287,7 @@ const RFIND=[
  {id:'orgn',n:'Organic molecules',tag:'Real',c:'sci',v:8,h:[.3,.5,.7],m:.7,clue:'streak',at:'channel',las:'Carbon',col:'#c9a98c',f:'Curiosity found carbon-based molecules in mudstone about 3 billion years old. Life can make them, but so can ordinary chemistry.'},
  {id:'brin',n:'Salty water',tag:'Possible',c:'sci',v:10,h:[.2,.65,.15],m:.5,clue:'streak',at:'crater',las:'Salt and hydrogen',col:'#6fd0e8',f:'Salt can keep water liquid far below its normal freezing point. Thin brines may form on Mars, but none has been confirmed.'},
  {id:'leop',n:'Leopard spots',tag:'Possible',c:'sci',v:12,h:[.45,.7,.55],m:1,clue:'streak',at:'channel',las:'Carbon, iron and phosphorus',col:'#d8a07a',f:'Perseverance found a rock with spots like these in 2024. Microbes may have made them, but chemistry alone could too.'},
- {id:'mats',n:'Fossil microbe mat',tag:'Fiction',c:'sci',scope:true,col:'#c9a0ff',f:'On Earth, layered mats like this are some of the oldest signs of life, about 3.5 billion years old. None has been found on Mars.'},
+ {id:'mats',n:NATIVE?'Possible fossil mat':'Fossil microbe mat',tag:'Fiction',c:'sci',scope:true,col:'#c9a0ff',f:'On Earth, layered mats like this are some of the oldest signs of life, about 3.5 billion years old. None has been found on Mars.'},
  {id:'bugs',n:'Living microbes',tag:'Fiction',c:'sci',scope:true,col:'#9dffb0',f:'Nothing alive has ever been found on Mars. This is a what-if. A real claim would need samples checked in labs on Earth.'}
 ];
 const RFBY=Object.fromEntries(RFIND.map(f=>[f.id,f])), CLUE={shine:'Shiny rock',pale:'Pale patch',streak:'Dark streaks'};
@@ -4351,7 +4352,7 @@ function startRover(){
 function rvEnd(ok,why){
   const r=rv; if(r.st!=='go') return; r.st=ok?'done':'lost'; r.lk=r.sk=r.bt=null; $('#pausebtn').hidden=true; showUiScreen('');
   if(ok){ const pay=r.tubes.reduce((a,t)=>a+t.v,0)*r.d.pay, pv=r.tubes.filter(t=>t.proof); const F=career.finds=career.finds||{}, nw=[]; r.tubes.forEach(t=>{ if(t.bad||(t.f.c==='sci'&&!t.proof)) return; if(!F[t.f.id]) nw.push(t.f.id); F[t.f.id]=(F[t.f.id]||0)+1; if(t.life){ if(!F[t.life]) nw.push(t.life); F[t.life]=(F[t.life]||0)+1; } }); career.rvn=(career.rvn||0)+1;
-    run.result={ok:true,kind:'rover',payout:round1(pay),raw:pay,n:r.tubes.length,proof:pv.length,time:r.t,tubes:r.tubes.map(t=>({n:t.f.n+(t.life==='bugs'?', alive':t.life?', fossils':''),id:t.f.id,v:round1(t.v*r.d.pay),q:t.q,proof:t.proof,bad:t.bad,sci:t.f.c==='sci'})),fresh2:nw,left:r.D.day-r.t}; r.lift=0; run.endT=4.6; tone(660,.15,'triangle',.1); setTimeout(()=>tone(880,.3,'triangle',.1),140); say('Samples are aboard. Lifting off.','rv_up',0,'crit'); }
+    run.result={ok:true,kind:'rover',payout:round1(pay),raw:pay,n:r.tubes.length,proof:pv.length,time:r.t,tubes:r.tubes.map(t=>({n:t.f.n+(t.life==='bugs'?', alive':t.life?(NATIVE?', possible fossil':', fossils'):''),id:t.f.id,v:round1(t.v*r.d.pay),q:t.q,proof:t.proof,bad:t.bad,sci:t.f.c==='sci'})),fresh2:nw,left:r.D.day-r.t}; r.lift=0; run.endT=4.6; tone(660,.15,'triangle',.1); setTimeout(()=>tone(880,.3,'triangle',.1),140); say('Samples are aboard. Lifting off.','rv_up',0,'crit'); }
   else { run.result={ok:false,kind:'rover',reason:why,cost:round1(run.world.crash*r.d.crash),noDmg:true}; run.endT=3.2; tone(120,.6,'sawtooth',.1); buzz(200); } run.after='results';
 }
 /* ---- controls ---- */
@@ -4406,10 +4407,10 @@ const rvToScope=r=>r.tubes.find(t=>SLIFE[t.f.id]&&!t.looked);
 function rvSlide(t){
   const rg=mulberry(hashStr(G.seed+'|scope|'+t.j)), L=SLIFE[t.f.id], has=!t.bad&&(!career.sl||rg()<L[1]), o=[];
   const put=(k,extra)=>{ let x=0,y=0; for(let i=0;i<60;i++){ const a=rg()*TAU, d=.18+Math.sqrt(rg())*1.25; x=Math.cos(a)*d; y=Math.sin(a)*d; if(o.every(q=>Math.hypot(q.x-x,q.y-y)>.46)) break; } o.push({k,x,y,z:.12+rg()*.76,a:rg()*TAU,s:.85+rg()*.3,ph:rg()*9,...extra}); };
-  if(t.bad) for(let i=0;i<3;i++) put('germ'); else if(has) for(let i=0;i<2;i++) put(L[0]);
+  if(t.bad) for(let i=0;i<3;i++) put('germ'); else if(has) for(let i=0;i<2;i++) put(shyMars()?'mat':L[0]);
   put('needle'); put('bead'); put('jit'); put(rg()<.5?'needle':'bead');
   const g=[]; for(let i=0;i<130;i++) g.push([(rg()-.5)*3.4,(rg()-.5)*3.4,.012+rg()*rg()*.09,rg()*TAU,rg(),rg()]);
-  return {t,o,g,has,px:0,py:0,fc:.5,miss:0,done:null,msg:'Find anything alive and tap it.',T:0,moved:false};
+  return {t,o,g,has,px:0,py:0,fc:.5,miss:0,done:null,msg:shyMars()?'Find anything like a fossil and tap it.':'Find anything alive and tap it.',T:0,moved:false};
 }
 function rvScopeOpen(r){
   const t=rvToScope(r); if(!t) return; r.scope=t.slide||(t.slide=rvSlide(t)); r.mode='scope'; r.v=0; r.w=0; r.sk=r.lk=r.bt=null; r.card=null; tone(520,.12,'sine',.07);
@@ -4440,8 +4441,8 @@ function rvScopeUp(ev){
 const rvScopeAt=(o,T)=>o.k==='bug'||o.k==='germ'?[o.x+Math.sin(T*.55+o.ph)*.13,o.y+Math.cos(T*.4+o.ph)*.1]:o.k==='jit'?[o.x+Math.sin(T*23+o.ph)*.009,o.y+Math.cos(T*29+o.ph)*.009]:[o.x,o.y];
 function rvScopeEnd(r,S,b){
   const t=S.t; t.looked=true; career.sl=(career.sl||0)+1;
-  if(b){ const bug=b.k==='bug'; t.life=bug?'bugs':'mats'; t.v*=bug?2.5:1.8; t.proof=true; const shy=NATIVE&&!metLake(); S.done={t:shy?'Worth a closer look':bug?'It is alive':'Fossil life',c:RFBY[t.life].col,s:(bug?(shy?'It moves by itself. Only a lab on Earth can say what it is.':'It swims and it is splitting in two.'):shy?'Wavy layers. Microbes can make these, and so can plain mud.':'Wavy layers, stacked the way microbes grow.')+' Now worth '+fmtM(t.v*r.d.pay)+'.'}; tone(660,.2,'triangle',.1); setTimeout(()=>tone(990,.35,'triangle',.1),180); buzz(120); if(!shy) say('Life detected. Check that twice.','rv_lf',0,'crit'); }
-  else if(!S.has){ t.v*=1.15; S.done={t:'Good call',c:'#5dff8a',s:(t.bad?'No Mars life here. The movers were Earth germs.':'No life in this one. An honest no is worth a little extra.')}; tone(720,.2,'triangle',.08); }
+  if(b){ const bug=b.k==='bug'; t.life=bug?'bugs':'mats'; t.v*=bug?2.5:1.8; t.proof=true; const shy=shyMars(); S.done={t:bug?'It is alive':shy?'Possible fossil':'Fossil life',c:RFBY[t.life].col,s:(bug?'It swims and it is splitting in two.':shy?'Wavy layers. Microbes can make these, and so can plain mud.':'Wavy layers, stacked the way microbes grow.')+' Now worth '+fmtM(t.v*r.d.pay)+'.'}; tone(660,.2,'triangle',.1); setTimeout(()=>tone(990,.35,'triangle',.1),180); buzz(120); if(!shy) say('Life detected. Check that twice.','rv_lf',0,'crit'); }
+  else if(!S.has){ t.v*=1.15; S.done={t:'Good call',c:'#5dff8a',s:(t.bad?shyMars()?'Nothing from Mars here. The movers were Earth germs.':'No Mars life here. The movers were Earth germs.':''+(shyMars()?'No fossils':'No life')+' in this one. An honest no is worth a little extra.')}; tone(720,.2,'triangle',.08); }
   else S.done={t:'Missed it',c:'#ffd23d',s:'There was something on that slide.'};
 }
 function rvDrawSpecimen(o,x,y,u,T,to){ const c2=to||ctx;
@@ -4464,12 +4465,12 @@ function rvDrawScope(r){
     ctx.globalAlpha=1; if(o.no||o.hit){ ctx.strokeStyle=o.hit?'#1f8f4a':'#b3263f'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(x,y,R*.19,0,TAU); ctx.stroke(); } }
   ctx.restore(); ctx.globalAlpha=1; ctx.strokeStyle='rgba(251,233,208,.8)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.stroke();
   if(!S.done) for(const o of S.o){ if(o.no) continue; const p=rvScopeAt(o,S.T), dx=X(p[0])-cx, dy=Y(p[1])-cy, d=Math.hypot(dx,dy); if(d<R*.96) continue; const a=Math.atan2(dy,dx); ctx.save(); ctx.translate(cx+Math.cos(a)*(R-14),cy+Math.sin(a)*(R-14)); ctx.rotate(a); ctx.fillStyle='#1f6fd0'; ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(10,0); ctx.lineTo(-7,-9); ctx.lineTo(-7,9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
-  if(g.port){ const y0=g.fy+58, y1=g.by-34, h=y1-y0; if(h>96){ const cw=(W-32)/2, s=Math.min(27,h*.2), T=S.T; [['Alive or fossil','#5dff8a',[['bug','Swims'],['mat','Wavy layers']]],['Not life','#ff8fa0',[['needle','Crystal'],['bead','Bead'],['jit','Jiggles']]]].forEach((q,i)=>{ const X0=12+i*(cw+8); ctx.fillStyle='rgba(30,18,26,.9)'; ctx.strokeStyle=q[1]; ctx.lineWidth=1.5; ctx.beginPath(); ctx.rect(X0,y0,cw,Math.min(h,s*2+64)); ctx.fill(); ctx.stroke(); txt(q[0],X0+cw/2,y0+20,14,q[1],'center'); const n=q[2].length; q[2].forEach((z,j)=>{ const x=X0+cw*(j+.5)/n; rvIcon(z[0],ctx,x,y0+32+s,s*(n>2?.95:1),T); txt(z[1],x,y0+s*2+50,n>2?11.5:12.5,'#fbe9d0','center',1,600); }); }); } }
+  if(g.port){ const y0=g.fy+58, y1=g.by-34, h=y1-y0; if(h>96){ const cw=(W-32)/2, s=Math.min(27,h*.2), T=S.T; [shyMars()?['Possible fossil','#5dff8a',[['mat','Wavy layers']]]:['Alive or fossil','#5dff8a',[['bug','Swims'],['mat','Wavy layers']]],[shyMars()?'Not a fossil':'Not life','#ff8fa0',[['needle','Crystal'],['bead','Bead'],['jit','Jiggles']]]].forEach((q,i)=>{ const X0=12+i*(cw+8); ctx.fillStyle='rgba(30,18,26,.9)'; ctx.strokeStyle=q[1]; ctx.lineWidth=1.5; ctx.beginPath(); ctx.rect(X0,y0,cw,Math.min(h,s*2+64)); ctx.fill(); ctx.stroke(); txt(q[0],X0+cw/2,y0+20,14,q[1],'center'); const n=q[2].length; q[2].forEach((z,j)=>{ const x=X0+cw*(j+.5)/n; rvIcon(z[0],ctx,x,y0+32+s,s*(n>2?.95:1),T); txt(z[1],x,y0+s*2+50,n>2?11.5:12.5,'#fbe9d0','center',1,600); }); }); } }
   if(S.done){ txt(S.done.t,g.mx,g.my+10,24,S.done.c,'center'); txtWrap(S.done.s,g.mx,g.my+34,15.5,'#fbe9d0',g.mw,'center',1,600); }
   else { txtWrap(S.msg,g.mx,g.my,14.5,'#fbe9d0',g.mw,'center',1,600);
     ctx.strokeStyle='rgba(251,233,208,.45)'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.beginPath(); let kx,ky; if(g.port){ ctx.moveTo(g.fx,g.fy); ctx.lineTo(g.fx+g.fw,g.fy); kx=g.fx+g.fw*S.fc; ky=g.fy; } else { ctx.moveTo(g.fx,g.fy-R*.8); ctx.lineTo(g.fx,g.fy+R*.8); kx=g.fx; ky=g.fy+R*1.6*(.5-S.fc); } ctx.stroke(); ctx.fillStyle='#35e0c9'; ctx.beginPath(); ctx.arc(kx,ky,15,0,TAU); ctx.fill(); txt('Focus',g.port?g.fx+g.fw/2:g.fx,g.port?g.fy+34:g.fy+R*.8+30,13,'#fbe9d0','center'); }
   const btn=(b,t,col)=>{ ctx.fillStyle='rgba(16,9,14,.8)'; ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.beginPath(); ctx.rect(b.x-b.w/2,b.y-b.h/2,b.w,b.h); ctx.fill(); ctx.stroke(); txt(t,b.x,b.y+6,16,col,'center'); };
-  if(S.done) btn(g.none,'Done','#5dff8a'); else { btn(g.none,'No life here','#ffd23d'); btn(g.close,'Later','#fbe9d0'); }
+  if(S.done) btn(g.none,'Done','#5dff8a'); else { btn(g.none,shyMars()?'No fossils here':'No life here','#ffd23d'); btn(g.close,'Later','#fbe9d0'); }
 }
 /* ---- how-to cards: shown once when a tool is first used, and again from the ? button ---- */
 const RHOW={
@@ -4477,7 +4478,8 @@ const RHOW={
  drone:{t:'Flying the drone',s:'Fly over the ground to spot places to dig.',r:[['stick','Drag on the left to fly.'],['turn','Drag on the right to turn.'],['batt','The mark on the battery shows what it needs to get back. Tap Return before then.']]},
  laser:{t:'Scanning rock',s:'Find solid rock and mark it. You only get a few shots.',r:[['aim','Drag to aim. Tap to fire.'],['frac','Blue is a fracture. It snags the bit a lot.'],['bas','Orange is hard basalt. Slow and hot.'],['reg','Yellow dots are crumbly. The core falls apart.'],['mark','No color is solid rock. Aim there and tap Mark.']]},
  drill:{t:'Drilling',s:'Three slips out of the green jam the bit.',r:[['pad','Hold the square. Up spins faster, right pushes harder.'],['green','Line both pointers up with the green. It keeps moving.'],['snag','Orange is a snag. Follow it fast, or lift your thumb until it passes.'],['ham','Double tap to hammer through hard rock. It adds heat.']]},
- scope:{t:'Looking for life',s:'Something on this slide may be alive. Find it and tap it.',r:[['pan','Drag the slide to look around. Arrows point to things to check.'],['focus','Slide Focus until a shape turns sharp.'],['bug','Alive: it swims and is splitting in two.'],['mat','Fossil life: wavy layers stacked up.'],['fake','Not life: crystals, round beads and specks that only jiggle.'],['none','Checked them all and found nothing? Tap No life here.']]}
+ get scope(){ return shyMars()?{t:'Looking for fossils',s:'Something on this slide may be a fossil. Find it and tap it.',r:[['pan','Drag the slide to look around. Arrows point to things to check.'],['focus','Slide Focus until a shape turns sharp.'],['mat','Possible fossil: wavy layers stacked up.'],['fake','Not fossils: crystals, round beads and specks that only jiggle.'],['none','Checked them all and found nothing? Tap No fossils here.']]}:this.scopeAll; },
+ scopeAll:{t:'Looking for life',s:'Something on this slide may be alive. Find it and tap it.',r:[['pan','Drag the slide to look around. Arrows point to things to check.'],['focus','Slide Focus until a shape turns sharp.'],['bug','Alive: it swims and is splitting in two.'],['mat','Fossil life: wavy layers stacked up.'],['fake','Not life: crystals, round beads and specks that only jiggle.'],['none','Checked them all and found nothing? Tap No life here.']]}
 };
 const HSP=k=>({k,x:0,y:0,a:k==='bug'?0:k==='needle'?-.6:.1,s:1,ph:1});
 function rvIcon(k,c,x,y,s,T){
@@ -4515,7 +4517,7 @@ function rvHelpHUD(r){
   ctx.fillStyle='#35e0c9'; ctx.fillRect(x+16,y+hh-56,w-32,42); ctx.font='700 17px '+FONT; ctx.textAlign='center'; ctx.fillStyle='#0d0714'; ctx.fillText('Got it',W/2,y+hh-29);
 }
 function renderHow(){
-  G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div></div><h2>How to play</h2><div class="stack">${(G.world.id==='eva3'?['c_scan','c_valve','c_bleed']:G.world.kind==='titan'?['t_drop','t_fly2','t_land','t_laser'].concat((career.finds||{}).t_lamp?['t_simon']:[]):G.world.kind==='bennu'?['b_scout','b_fall','b_grab','b_flee','b_stow']:['drive','drone','laser','drill','scope']).map(k=>`<div class="panel"><h3 style="color:#8fe9ff">${RHOW[k].t}</h3><p class="sub" style="font-size:16px">${RHOW[k].s}</p>${RHOW[k].r.map(q=>`<div class="row" style="gap:12px;margin-top:8px;align-items:center;flex-wrap:nowrap"><canvas data-ic="${q[0]}" width="132" height="132" style="position:static;inset:auto;width:44px;height:44px;flex:none"></canvas><span style="font-size:16px">${q[1]}</span></div>`).join('')}${k==='scope'?'<p class="sub" style="font-size:16px;margin-top:10px">Only science cores can hold life. Try salty water and ice for microbes, and organic molecules, leopard spots, clay and carbonate for fossils. Clean the bit before you drill them.</p>':''}</div>`).join('')}</div></div>`);
+  G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div></div><h2>How to play</h2><div class="stack">${(G.world.id==='eva3'?['c_scan','c_valve','c_bleed']:G.world.kind==='titan'?['t_drop','t_fly2','t_land','t_laser'].concat((career.finds||{}).t_lamp?['t_simon']:[]):G.world.kind==='bennu'?['b_scout','b_fall','b_grab','b_flee','b_stow']:['drive','drone','laser','drill','scope']).map(k=>`<div class="panel"><h3 style="color:#8fe9ff">${RHOW[k].t}</h3><p class="sub" style="font-size:16px">${RHOW[k].s}</p>${RHOW[k].r.map(q=>`<div class="row" style="gap:12px;margin-top:8px;align-items:center;flex-wrap:nowrap"><canvas data-ic="${q[0]}" width="132" height="132" style="position:static;inset:auto;width:44px;height:44px;flex:none"></canvas><span style="font-size:16px">${q[1]}</span></div>`).join('')}${k==='scope'?'<p class="sub" style="font-size:16px;margin-top:10px">'+(shyMars()?'Only science cores can hold fossils. Try salty water, ice, organic molecules, leopard spots, clay and carbonate. Clean the bit before you drill them.</p>':'Only science cores can hold life. Try salty water and ice for microbes, and organic molecules, leopard spots, clay and carbonate for fossils. Clean the bit before you drill them.</p>'):''}</div>`).join('')}</div></div>`);
   document.querySelectorAll('canvas[data-ic]').forEach(c=>{ const x=c.getContext('2d'); x.scale(3,3); rvIcon(c.dataset.ic,x,22,22,20,.7); });
 }
 /* ---- map ---- */
@@ -4663,7 +4665,7 @@ function rvBore(r,dt){
   if(q.dep>=1){ q.dep=1; q.ph='up'; tone(660,.14,'triangle',.1); }
 }
 function rvBank(r,q){
-  const s=q.s, f=s.f, ac=clamp(q.ok/Math.max(.5,q.all),0,1), ql=clamp((ac*1.12-.07*(q.jt||0)-(q.cr||0))*q.md.q,.2,1); s.dug=1; s.las=true; const bad=f.c==='sci'&&r.dirty, proof=f.c==='sci'&&!bad&&s.air&&!!s.lasB, v=f.v*s.q*(.35+.65*ql)*(f.c==='sci'?(bad?.3:proof?1.5:.65):1); r.dirty=true; r.tubes.push({f,q:ql,v,proof,bad,j:s.j}); if(SLIFE[f.id]) setTimeout(()=>{ if(rv===r&&r.st==='go') rvMsg('Stop and tap Scope to check that core for life.',5); },5600); r.card={f,q:ql,v,proof,bad,air:s.air,las:!!s.lasB,t:0}; 
+  const s=q.s, f=s.f, ac=clamp(q.ok/Math.max(.5,q.all),0,1), ql=clamp((ac*1.12-.07*(q.jt||0)-(q.cr||0))*q.md.q,.2,1); s.dug=1; s.las=true; const bad=f.c==='sci'&&r.dirty, proof=f.c==='sci'&&!bad&&s.air&&!!s.lasB, v=f.v*s.q*(.35+.65*ql)*(f.c==='sci'?(bad?.3:proof?1.5:.65):1); r.dirty=true; r.tubes.push({f,q:ql,v,proof,bad,j:s.j}); if(SLIFE[f.id]) setTimeout(()=>{ if(rv===r&&r.st==='go') rvMsg('Stop and tap Scope to check that core for '+(shyMars()?'fossils.':'life.'),5); },5600); r.card={f,q:ql,v,proof,bad,air:s.air,las:!!s.lasB,t:0}; 
   if(bad){ rvMsg('Germs from Earth got into the sample. It proves nothing now.',4); say('Sample is contaminated.','rv_ct',0,'warn'); } else if(proof) say('Confirmed. That is a real discovery.','rv_pf',0,'crit'); else say('Core is sealed.','rv_co',0,'info'); if(r.tubes.length>=CAP) setTimeout(()=>{ if(rv===r&&r.st==='go'){ rvMsg('All six tubes are full. Head for the lander.',5); } },5200);
 }
 /* ---- scene ---- */
