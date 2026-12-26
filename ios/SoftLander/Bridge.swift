@@ -18,6 +18,7 @@ enum Bridge {
             "open": TestBuild.opensAllWorlds,
             "fps": TestBuild.showsFrameRate,
             "auto": TestBuild.autoStart ?? NSNull(),
+            "sound": TestBuild.soundCheck,
         ]
         let data = (try? JSONSerialization.data(withJSONObject: settings)) ?? Data("{}".utf8)
         return "(\(source))(\(String(decoding: data, as: UTF8.self)));"
@@ -91,7 +92,7 @@ enum Bridge {
         if (ms > 0) send({kind:'buzz', ms}); return true;
       } });
       let level = 0;
-      window.SLNative = { gameCenter() { send({kind:'gamecenter'}); }, open(page) { send({kind:'open', page}); }, engine(v) { v = Math.round((v || 0) * 10) / 10; if (v !== level) { level = v; send({kind:'engine', level:v}); } } };
+      window.SLNative = { testSound() { send({kind:'testsound'}); }, gameCenter() { send({kind:'gamecenter'}); }, open(page) { send({kind:'open', page}); }, engine(v) { v = Math.round((v || 0) * 10) / 10; if (v !== level) { level = v; send({kind:'engine', level:v}); } } };
 
       window.SL_BRAND = {name:'ExoFall', logo:'brand/logo.webp'};
       if (S.only) window.SL_ONLY = S.only;
@@ -109,6 +110,9 @@ enum Bridge {
         };
         requestAnimationFrame(tick);
       });
+
+      if (S.fps) setInterval(() => { if (window.SL_SOUNDINFO) send({kind:'sound', text:SL_SOUNDINFO()}); }, 3000);
+      if (S.sound) addEventListener('load', () => [1, 2, 3, 4, 5].forEach(n => setTimeout(() => { send({kind:'sound', text:'--- test ' + n}); SL_SOUNDTEST(n); }, n * 5000)));
 
       if (S.auto) {
         try { localStorage.setItem(S.key, JSON.stringify({cfg:{gfx:'low'}, v6:1, v7:1, seen:true, seenMine:true, seenAscent:true})); } catch (e) {}

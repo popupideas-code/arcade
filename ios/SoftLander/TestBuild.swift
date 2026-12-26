@@ -20,4 +20,13 @@ enum TestBuild {
         return nil
         #endif
     }
+
+    /// Debug only: `SL_SOUND=1` plays the five steps of the sound test by itself, five seconds apart.
+    static var soundCheck: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["SL_SOUND"] != nil
+        #else
+        return false
+        #endif
+    }
 }
