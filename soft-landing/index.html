@@ -9,6 +9,7 @@
 <script src="lib/three.min.js"></script>
 <script src="facts.js"></script>
 <script src="climb.js"></script>
+<script src="second.js"></script>
 <style>
 @font-face{font-family:'Big Shoulders Display';font-weight:100 900;font-display:swap;src:url(lib/big-shoulders.woff2) format('woff2')}
 :root{
@@ -98,6 +99,15 @@ h2{font-size:38px;font-weight:900;line-height:1}
 #toast{position:fixed;left:50%;bottom:calc(var(--sab) + 140px);transform:translateX(-50%);background:rgba(18,9,31,.92);border:1.5px solid var(--coral);
   border-radius:10px;padding:9px 14px;font-weight:700;font-size:18px;pointer-events:none;opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
+#radio{position:fixed;left:calc(var(--sal,0px) + 14px);bottom:calc(var(--sab) + 104px);width:min(calc(100vw - 124px),420px);background:rgba(18,9,31,.86);border:1.5px solid rgba(255,79,184,.7);
+  border-radius:10px;padding:8px 12px 9px;font-weight:500;font-size:18px;line-height:1.18;pointer-events:none;opacity:0;transition:opacity .3s}
+#radio.on{opacity:1}
+#radio.drv{bottom:calc(var(--sab) + 172px)}
+#radio.low{left:16px;right:16px;margin:0 auto;width:auto;max-width:480px;bottom:calc(var(--sab) + 14px)}
+#radio small{display:block;font-weight:700;font-size:13px;color:#ff9fd6;margin-bottom:2px}
+@media (max-height:480px){#radio:not(.low){bottom:calc(var(--sab) + 12px);left:0;right:0;margin:0 auto;width:min(42vw,420px);font-size:16px}}
+.lant.sing{animation:sing .9s ease-out}
+@keyframes sing{25%{transform:scale(1.5)}}
 #gl{visibility:hidden}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,0) 50%,rgba(6,2,16,.62) 100%)}
 #dockctl{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;
@@ -180,7 +190,7 @@ h3{font-size:22px;margin-top:8px}
 .calpad{flex:0 0 220px;border-radius:18px;border:3px solid var(--teal);background:rgba(53,224,201,.1);color:var(--ink);font:900 34px var(--font);touch-action:none}
 .calpad.on{background:var(--teal);color:var(--night)}
 @media (max-height:480px){.lcol{flex-direction:row-reverse;align-items:flex-end}}
-@media (prefers-reduced-motion:reduce){.newpatch{animation:none}.btn:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.newpatch{animation:none}.lant.sing{animation-timing-function:steps(1)}.btn:active{transform:none}}
 </style>
 </head>
 <body>
@@ -301,8 +311,8 @@ const HANGAR=[
  {k:'bay',   grp:'Rescue',  name:'Crew bay',        max:2,cost:[10,18],   desc:'Carry one more survivor per level'},
  {k:'board', grp:'Rescue',  name:'Fast boarding',   max:3,cost:[6,10,16], desc:'Survivors board faster'}
 ];
-const PAINT={teal:'#35e0c9',coral:'#ff4f6d',gold:'#ffd23d',green:'#5dff8a',violet:'#a9a1ff',ink:'#fbe9d0'};
-const TRAIL={amber:{a:0xff9a3c,b:0xffd23d,p:[1,.6,.2]},teal:{a:0x35e0c9,b:0xbafff5,p:[.2,.9,.8]},coral:{a:0xff4f6d,b:0xffb0b8,p:[1,.3,.4]},violet:{a:0xa9a1ff,b:0xe0dcff,p:[.65,.6,1]}};
+const PAINT={teal:'#35e0c9',coral:'#ff4f6d',gold:'#ffd23d',green:'#5dff8a',violet:'#a9a1ff',ink:'#fbe9d0',lantern:'#ff4fb8'};
+const TRAIL={amber:{a:0xff9a3c,b:0xffd23d,p:[1,.6,.2]},teal:{a:0x35e0c9,b:0xbafff5,p:[.2,.9,.8]},coral:{a:0xff4f6d,b:0xffb0b8,p:[1,.3,.4]},violet:{a:0xa9a1ff,b:0xe0dcff,p:[.65,.6,1]},lantern:{a:0xff4fb8,b:0x8ff3ff,p:[1,.35,.8]}};   // lantern: rewards of the second career
 function shipVis(){ const lk=career.look||{}; return {legs:hl('legs'),thrust:hl('thrust'),vent:hl('vent'),eff:hl('eff'),level:hl('level'),scan:hl('scan'),guide:hl('guide'),cool:hl('cool'),timing:hl('timing'),od:hl('od'),rcs:hl('rcs'),roll:hl('roll'),paint:lk.paint||'teal',trail:lk.trail||'amber'}; }
 const upKeys = w => { const own=k=>(k==='scan'&&hl('scan'))||(k==='guide'&&hl('guide')); let ks; if(w.kind==='climb'||w.kind==='eva'||w.kind==='jet'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan') return []; if(w.kind==='dock') ks=['fuel','assist','cargo']; else if(w.kind==='probe') ks=['fuel','thrust','cradle','foil']; else if(w.kind==='rescue') ks=['fuel','thrust','legs','guide','scan','bay']; else ks=['fuel','thrust','legs','guide','scan'].concat(w.heat?['heat']:[]); return ks.filter(k=>!own(k)); };
 const ORE = {
@@ -327,6 +337,7 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem('softlanding.v1')) || {}; } catch(e) { saved = {}; }
 let cfg = Object.assign({}, DEFAULT_CFG, saved.cfg||{}); if(!saved.v7) cfg.look='real';
 if(!saved.v6&&cfg.voice==='full') cfg.voice='normal';
+let SC=null;   // the second career (second.js), set up once the rest is ready
 let career = saved.career || {budget: DIFF[cfg.difficulty].budget, score:0};
 let best = saved.best || {};
 career.hangar = career.hangar || {}; career.damage = career.damage || 0; career.medals = career.medals || {}; career.look = career.look || {paint:'teal',trail:'amber'};
@@ -348,7 +359,7 @@ const SCI={
  burn: {find:'t_rain',w:'tshore',name:'Methane engine',    desc:'Engines burn 5% less fuel',          hint:'Finish the survey on Titan', why:'Methane is a rocket fuel, and on Titan it falls as rain.'}
 };
 const sci=k=>NATIVE&&!G.chal&&(career.finds||{})[SCI[k].find]?1:0;
-const dif = () => G.chal?'realistic':cfg.difficulty;
+const dif = () => G.chal?'realistic':SC?SC.harder(cfg.difficulty):cfg.difficulty;   // the second career flies one step harder
 const dmg = () => G.chal?0:(career.damage||0);
 const G = {mode:'title', tab:'land', world:null, seed:'', sel:{}, crashes:{}, seen:!!saved.seen, seenMine:!!saved.seenMine, seenAscent:!!saved.seenAscent, paused:false, back:'title', tutorial:false, chal:null};
 function save(){ try{ localStorage.setItem('softlanding.v1', JSON.stringify({cfg,career,best,seen:G.seen,seenMine:G.seenMine,seenAscent:G.seenAscent,v6:1,v7:1})); }catch(e){} }
@@ -870,7 +881,7 @@ function groundAt(T,x){
 const bits=n=>((n&1)?1:0)+((n&2)?1:0)+((n&4)?1:0);
 const starsOf=id=>bits((career.stars&&career.stars[id])||0);
 const totalStars=()=>WORLDS.reduce((t,w)=>t+starsOf(w.id),0);
-const isOpen=w=>!!window.SL_OPEN||(cfg.budget!=='on'&&!(NATIVE&&w.id==='tshore'))||totalStars()>=(NEED[w.id]||0)||!!best[w.id];
+const isOpen=w=>!!window.SL_OPEN||!!SC&&SC.two()||(cfg.budget!=='on'&&!(NATIVE&&w.id==='tshore'))||totalStars()>=(NEED[w.id]||0)||!!best[w.id];
 const starStr=(m,big)=>`<span class="stars${big?' big':''}">${[1,2,4].map(b=>`<i class="${m&b?'on':''}">★</i>`).join('')}</span>`;
 const clockStr=t=>{ t=Math.max(0,Math.round(t)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
 function starGoals(w){
@@ -936,8 +947,8 @@ const COND={
   cold:{n:'Cold snap',d:'The battery drains a quarter faster.',pay:.2,on:w=>w.kind==='rover'},
   dust:{n:'Early dust storm',d:'A storm is coming soon after landing.',pay:.25,on:w=>w.kind==='rover'}
 };
-const condWorld=w=>NATIVE&&!G.chal&&(w.kind==='land'||w.kind==='mine'||w.kind==='rescue'||w.kind==='rover')&&!!(career.stars||{})[w.id];
-function condFor(w,seed){ if(!condWorld(w)) return []; const rg=mulberry(hashStr(seed+'|cond|'+w.id)), K=Object.keys(COND).filter(k=>COND[k].on(w)), o=[]; if(rg()<.18) return o; const n=rg()<.35?2:1; for(let t=0;t<20&&o.length<n;t++){ const k=K[Math.floor(rg()*K.length)], wind=q=>COND[q].on===COND.gale.on||q==='gale'||q==='gusts'||q==='calm'; if(o.includes(k)||o.some(q=>wind(q)&&wind(k))||(k==='leak'&&o.includes('full'))||(k==='full'&&o.includes('leak'))) continue; o.push(k); } return o; }
+const condWorld=w=>NATIVE&&!G.chal&&(w.kind==='land'||w.kind==='mine'||w.kind==='rescue'||w.kind==='rover')&&(!!(career.stars||{})[w.id]||!!SC&&SC.two());
+function condFor(w,seed){ if(!condWorld(w)) return []; const rg=mulberry(hashStr(seed+'|cond|'+w.id)), hard2=!!SC&&SC.two(), K=Object.keys(COND).filter(k=>COND[k].on(w)&&(!hard2||COND[k].pay&&!(k==='leak'&&SC.waits(w.id)))), o=[]; if(!hard2&&rg()<.18) return o; const n=hard2||rg()<.35?2:1; for(let t=0;t<20&&o.length<n;t++){ const k=K[Math.floor(rg()*K.length)], wind=q=>COND[q].on===COND.gale.on||q==='gale'||q==='gusts'||q==='calm'; if(o.includes(k)||o.some(q=>wind(q)&&wind(k))||(k==='leak'&&o.includes('full'))||(k==='full'&&o.includes('leak'))) continue; o.push(k); } return o; }
 /* contracts: one short job with a twist. Two are on offer at every place you have already finished, and they change after each flight */
 const fastT=w=>{ const t=Math.sqrt(2*w.alt*(1/w.g+1/(w.thrust-w.g))), v=w.drag?Math.sqrt(w.g/w.drag):1e9; return Math.max(34,Math.round(1.6*Math.max(t,w.alt/v*1.15)+9)); };
 const CONT={
@@ -963,7 +974,7 @@ const flightHTML=w=>{ if(!condWorld(w)) return ''; const C=condFor(w,G.seed), fr
 function condApply(r){
   const C=r.cond=condFor(r.world,r.seed||G.seed), c=k=>C.includes(k); r.con=G.con&&G.con.w===r.world.id&&contOffers(r.world).includes(G.con.k)?G.con.k:'';
   if(c('gale')) r.windA*=1.8; if(c('calm')) r.windA*=.3; if(c('gusts')) r.gst=1; if(c('gyro')) r.gy=mulberry(hashStr(r.seed+'g'))()<.5?-1:1; if(c('leak')) r.leak=r.fuelMax/120; if(c('tired')) r.thrust*=.9; if(c('full')) r.fuel=r.fuelMax=r.fuelMax*1.15; if(c('small')) r.pads.forEach(p=>{ p.w*=.8; });
-  if(r.con&&CONT[r.con].fx) CONT[r.con].fx(r); const l=C.map(k=>COND[k].n); if(r.con) l.push('Contract: '+CONT[r.con].n); if(l.length) setTimeout(()=>{ if(run===r) toast(l.join('. ')); },500);
+  if(r.con&&CONT[r.con].fx) CONT[r.con].fx(r); if(SC) SC.arm(r); const l=C.map(k=>COND[k].n); if(r.con) l.push('Contract: '+CONT[r.con].n); if(l.length) setTimeout(()=>{ if(run===r) toast(l.join('. ')); },500);
 }
 // pays the extra for hard conditions and settles the contract
 function flightBank(r,res){
@@ -2099,6 +2110,7 @@ function finish(){
     if(cfg.budget==='on') career.budget=Math.max(0,round1(career.budget-res.cost));
     G.crashes[key]=(G.crashes[key]||0)+1;
   }
+  if(SC) SC.bank(r,res,mask);
   res.opened=WORLDS.filter(w=>isOpen(w)&&before.indexOf(w)<0).map(w=>w.name);
   save(); showResults();
 }
@@ -2203,9 +2215,9 @@ function shareDaily(){
   if(navigator.share){ try{ navigator.share({text}).catch(e=>{ if(!e||e.name!=='AbortError') copy(); }); return; }catch(e){} } copy();
 }
 function renderCareer(){
-  G.mode='career'; const ts=totalStars(), mx=WORLDS.length*3, next=WORLDS.filter(w=>!isOpen(w)).sort((a,b)=>NEED[a.id]-NEED[b.id])[0], q=dailyRec();
+  G.mode='career'; const ts=SC?SC.total():totalStars(), mx=WORLDS.length*3, next=WORLDS.filter(w=>!isOpen(w)).sort((a,b)=>NEED[a.id]-NEED[b.id])[0], q=dailyRec();
   const grp=[['land','Explore'],['mine','Mine'],['dock','Station'],['rescue','Rescue']];
-  showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="back">Worlds</button><div class="grow"></div></div><h2>Career</h2>
+  showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="back">Worlds</button><div class="grow"></div></div><h2>${SC&&SC.two()?'Second career':'Career'}</h2>${SC&&SC.two()?SC.row():''}
     <div class="facts"><div><small>Stars</small><b class="gold">${ts} of ${mx}</b></div><div><small>Total score</small><b>${career.score.toLocaleString()}</b></div>
       <div><small>Missions flown</small><b>${career.flights}</b></div><div><small>Successful</small><b>${career.flights?Math.round(100*career.wins/career.flights)+'%':'None yet'}</b></div>
       <div><small>Daily streak</small><b>${q.last===dayKey()||q.last===dayKey(-1)?q.streak:0}</b></div><div><small>Best daily</small><b>${q.top?q.top.toLocaleString():'None yet'}</b></div></div>
@@ -2213,7 +2225,7 @@ function renderCareer(){
     <p class="sub">${cfg.budget!=='on'?(next?`Free play is on. ${next.name} still needs ${NEED[next.id]} stars.`:'Free play is on, so every world is open.'):next?`${NEED[next.id]-ts} more ${NEED[next.id]-ts===1?'star opens':'stars open'} ${next.name}.`:'Every world is open.'}</p>
     ${NATIVE?`<button class="up" data-act="patches" style="flex:none"><span><b>Mission patches</b><small>One for every mission, and gold for a perfect flight</small></span><span class="px">${patchCount()[0]} of ${WORLDS.length}</span></button>`:''}
     <h3>Rescue medals</h3><div class="stack">${Object.keys(MEDALS).map(m=>{ const n=career.medals[m]||0; return `<div class="crow ${n?'':'off'}"><span><b>${m}</b><small>${MEDALS[m]}</small></span><span class="px">${n?'x'+n:'Not yet'}</span></div>`; }).join('')}</div>
-    ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='land'&&(w.kind==='probe'||w.kind==='climb'))||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
+    ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='land'&&(w.kind==='probe'||w.kind==='climb'))||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(SC?SC.starsOf(w.id):career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
   </div>`);
 }
 function bestFor(w){ if(w.kind==='jet') return ((career.seen||[]).length)+' of '+ISSM.length+' found'; return best[w.id]?best[w.id].toLocaleString()+' pts':'Not flown'; }
@@ -2223,11 +2235,12 @@ function renderSelect(){
   const broke=cfg.budget==='on'&&career.budget<5;
   showUiScreen(`<div class="screen">
     <div class="row"><h2 class="grow">Worlds</h2><span class="chip">${bud}</span><button class="btn small" data-act="settings" data-back="select" aria-label="Settings">Settings</button></div>
+    ${SC?SC.selHTML():''}
     ${ONLY?'':`<button class="up daily" data-act="daily"><span><b>Daily challenge: ${dw.name}</b><small>${dq.best?'Your best '+dq.best.toLocaleString():'Same mission for everyone today'}</small></span><span class="px">${DAILY_TRIES-dq.tries>0?(DAILY_TRIES-dq.tries)+(DAILY_TRIES-dq.tries===1?' try':' tries'):'Done'}</span></button>`}
-    <div class="row"><button class="btn grow" data-act="hangar">Hangar</button><button class="btn grow" data-act="career">Career ${totalStars()} ★</button></div>
+    <div class="row"><button class="btn grow" data-act="hangar">Hangar</button><button class="btn grow" data-act="career">Career ${SC?SC.total():totalStars()} ★</button></div>
     ${ONLY?'<p class="sub">Test build with '+list.length+' missions.</p>':`<div class="tabs"><button class="${G.tab==='land'?'on':''}" data-act="tab" data-v="land">Explore</button><button class="${G.tab==='mine'?'on':''}" data-act="tab" data-v="mine">Mine</button><button class="${G.tab==='dock'?'on':''}" data-act="tab" data-v="dock">Station</button><button class="${G.tab==='rescue'?'on':''}" data-act="tab" data-v="rescue">Rescue</button></div>
     ${G.tab==='mine'?'<p class="sub">Explore Mars with a rover and drone, fly a drone across Titan, grab a piece of asteroid Bennu, or land on an asteroid and '+(boreOn()?'drill a core':'play the drill rhythm')+'.</p>':(G.tab==='rescue'?'<p class="sub">Land at a crew site, board survivors before their oxygen runs out, then fly them to orbit. More crew means more fuel.</p>':G.tab==='dock'?(issWant()?'<p class="sub">Dock with the space station, put on a suit and step outside, or just fly around it.</p>':'<p class="sub">Fly up to the station and dock gently. Line up the ring, then close slowly.</p>'):'<p class="sub">Every world uses its real surface gravity.</p>')}`}
-    <div class="grid">${list.map(w=>!isOpen(w)?`<button class="card lock" style="--c:${w.color}" data-act="locked" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${NEED[w.id]} ★ to unlock</span><span>You have ${totalStars()}</span></button>`:`<button class="card" style="--c:${w.color}" data-act="pick" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${w.diff} ${starStr(career.stars[w.id]||0)}</span><span>${bestFor(w)}</span></button>`).join('')}</div>
+    <div class="grid">${list.map(w=>!isOpen(w)?`<button class="card lock" style="--c:${w.color}" data-act="locked" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${NEED[w.id]} ★ to unlock</span><span>You have ${totalStars()}</span></button>`:`<button class="card" style="--c:${w.color}" data-act="pick" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${w.diff} ${starStr(SC?SC.starsOf(w.id):career.stars[w.id]||0)}</span><span>${bestFor(w)}</span>${SC?SC.tag(w.id):''}</button>`).join('')}</div>
     ${broke?'<button class="btn warn" data-act="bailout">Request a bailout (+$12.0M, -500 score)</button>':''}
   </div>`);
 }
@@ -2262,7 +2275,7 @@ function renderLoadout(){
     </div>
     <div class="seedrow"><span class="sub">Seed</span><input id="seedin" value="${G.seed}" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Seed">
       <button class="btn small" data-act="seedrand">New</button></div>
-    ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights. Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
+    ${goalsHTML(w,SC?SC.starsOf(w.id):career.stars[w.id]||0)}${SC?SC.loadHTML(w):''}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights. Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
     ${w.kind==='probe'?`<p class="sub" style="font-size:16px">${PB[w.id].how}</p>${pbHowHTML(w)}`:''}
     ${w.kind==='titan'?`<p class="sub" style="font-size:16px">Fly an eight-rotor drone across the only moon with thick air. Land at each site and work out what is odd about its chemistry.</p><p class="sub" style="font-size:16px">The missing gases are a real puzzle. Cassini measured them, and nobody has explained them yet.</p><button class="btn" data-act="rvhow">How to play</button><button class="btn" data-act="finds">Titan finds</button>`:''}
     ${w.kind==='climb'?CL.info():''}
@@ -2336,7 +2349,7 @@ function showResults(){
   const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='probe'||w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })();
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
     <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">Seed ${G.seed}</span></div>
-    ${head}${rewardHTML(w,res)}${res.ok&&!G.chal?flightResHTML(r,res):''}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${retry}
+    ${head}${SC&&!G.chal?SC.resHTML(w,res):''}${rewardHTML(w,res)}${res.ok&&!G.chal?flightResHTML(r,res):''}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${retry}
     ${broke?'<button class="btn warn" data-act="bailout2">Request a bailout (+$12.0M, -500 score)</button>':''}
     <button class="btn" data-act="quit">Back to worlds</button></div></div>`);
 }
@@ -2347,7 +2360,7 @@ function segHTML(label,key,opts){
 function renderSettings(){
   showUiScreen(`<div class="screen">
     <div class="row"><h2 class="grow">Settings</h2><button class="btn small" data-act="closeset">Done</button></div>
-    ${segHTML('Difficulty','difficulty',[['easy','Easy'],['realistic','Realistic'],['hard','Hard']])}
+    ${segHTML('Difficulty','difficulty',[['easy','Easy'],['realistic','Realistic'],['hard','Hard']])}${SC&&SC.two()&&cfg.difficulty!=='hard'?'<p class="sub" style="font-size:15px">Your second career flies one step harder than this.</p>':''}
     ${segHTML('Controls','controls',[['buttons','Buttons'],['tilt','Tilt']])}
     ${cfg.controls==='tilt'?`<div class="set"><div class="lbl">Tilt sensitivity</div><input type="range" min=".5" max="1.8" step=".1" value="${cfg.tiltSens}" data-k="tiltSens"></div>`:''}
     ${THREED?segHTML('Look','look',[['real','Realistic'],['arcade','Arcade']]):''}
@@ -2470,6 +2483,7 @@ function act(a,d){
     case 'sndtest': sndTest(+d.n); break;
     case 'link': if(NATIVE&&NATIVE.open) NATIVE.open(d.k); break;
     case 'resetcareer': if(!(G.rst>performance.now())){ G.rst=performance.now()+4000; toast('Tap again to erase your career'); break; } G.rst=0; career={budget:DIFF[dif()].budget,score:0,hangar:{},look:{paint:'teal',trail:'amber'},damage:0,medals:{},reset:Date.now()}; best={}; fixCareer(); save(); toast('Career reset'); break;
+    default: if(SC) SC.act(a,d);
   }
 }
 $('#pausebtn').addEventListener('click',()=>{ ensureAudio(); togglePause(); });
@@ -2765,7 +2779,7 @@ function fxFree(){ if(FX.rt) FX.rt.dispose(); (FX.dn||[]).concat(FX.up||[],FX.ra
 function fxPass(m,to){ FX.q.material=m; FX.r.setRenderTarget(to); FX.r.render(FX.sc,FX.cam); }
 const fxId=()=>G.mode==='hangar'?'hangar':G.mode==='tour'?'station':run&&run.world&&G.mode!=='menu'?(run.world.base||run.world.id):PREV&&PREV.r&&PREV.r.world?(PREV.r.world.base||PREV.r.world.id):'moon';
 function draw3(){
-  holdFps(); airTick();
+  holdFps(); airTick(); if(SC) SC.pose();
   const rr=GL.renderer; if(FX.r!==rr){ FX.rt=null; FX.w=0; FX.bad=false; fxInit(); } if(cfg.fx==='off'||cfg.gfx!=='high'||FX.bad||!FX.lv){ if(FX.rt){ fxFree(); FX.w=0; } rimC.value.setRGB(0,0,0); rr.setRenderTarget(null); rr.render(GL.scene,GL.camera); return; }
   // if the phone can't keep up, drop the pass on its own for this visit
   if(!FX.lock&&GL.dt){ FX.slow=GL.dt>.042?FX.slow+GL.dt:Math.max(0,FX.slow-GL.dt*2); if(FX.slow>5){ FX.lv=0; FX.slow=0; } }
@@ -3845,7 +3859,7 @@ function drawOverlay3D(r){
   HUDP=(x,y)=>proj(x,y,0); if(r.mode!=='ascent'&&!r.caught) drawPadChevrons(r,HUDP);
   if(r.up.scan&&r.state==='fly'&&r.mode!=='liftoff'){ const pr=predict(r); if(pr){ const s=proj(L.x+dxw(pr.x,L.x,T.W),pr.y,0); drawScanMark(r,s.x,s.y,pr); } }
   if(r.pb) pbOverlay(r);
-  drawHUD(r,a.x,a.y);
+  drawHUD(r,a.x,a.y); if(SC) SC.hud();
 }
 function updatePreview3D(){
   const r=PREV.r, L=r.L, t=clock;
@@ -4778,7 +4792,7 @@ function renderHangar(){
     const rmc=round1(h.cost[Math.max(0,lv-1)]*.35);
     return `<div class="uprow"><button class="up ${full?'on':''}" data-act="buyh" data-k="${h.k}" ${full?'disabled':''}><span><b>${h.name}</b><small>${h.desc}</small></span><span class="px"><span class="pips">${'●'.repeat(lv)+'○'.repeat(h.max-lv)}</span><br>${full?'Max':(free||!cost?'Free':fmtM(cost))}</span></button>${lv>0?`<button class="btn rm" data-act="sellh" data-k="${h.k}" aria-label="Remove one level of ${h.name}">Remove<small>${free?'free':fmtM(rmc)}</small></button>`:''}</div>`;
   }).join('')).join('');
-  const sw=(kind,map,cur)=>`<div class="swrow">${Object.keys(map).map(n=>`<button class="sw ${cur===n?'on':''}" data-act="${kind}" data-v="${n}" style="background:${kind==='paint'?PAINT[n]:('#'+TRAIL[n].a.toString(16).padStart(6,'0'))}" aria-label="${n}"></button>`).join('')}</div>`;
+  const sw=(kind,map,cur)=>`<div class="swrow">${Object.keys(map).filter(n=>n!=='lantern'||SC&&SC.look(kind)).map(n=>`<button class="sw ${cur===n?'on':''}" data-act="${kind}" data-v="${n}" style="background:${kind==='paint'?PAINT[n]:('#'+TRAIL[n].a.toString(16).padStart(6,'0'))}" aria-label="${n}"></button>`).join('')}</div>`;
   showUiScreen(`<div class="screen clear"><div class="row"><button class="btn small" data-act="back">Worlds</button><h2 class="grow" style="font-size:32px;text-align:center">Hangar</h2><span class="chip">${bud}</span></div>
     <div style="flex:0 0 34vh"></div>
     <div class="panel"><p class="sub">Permanent upgrades. They apply to every mission, on top of what you buy at launch.</p>${career.vou>0&&!free?`<p class="good"><b>Your next upgrade is free</b>, paid by your contracts.</p>`:''}${dmgRow}${NATIVE?sciRows():''}${rows}
@@ -5436,7 +5450,7 @@ function updateRover(){
 }
 /* ---- display ---- */
 function rvBar(x,y,w,v,col,t){ ctx.fillStyle='rgba(8,6,12,.5)'; ctx.fillRect(x,y,w,7); ctx.fillStyle=col; ctx.fillRect(x,y,w*clamp(v,0,1),7); if(t!=null){ ctx.fillStyle='#fff'; ctx.fillRect(x+w*clamp(t,0,1)-1,y-2,2,11); } }
-function drawRoverHUD(){ rvHUD(); const r=rv; if(r.st!=='go'||G.mode==='results') return; if(r.help){ rvHelpHUD(r); return; } if(!r.big&&RHOW[r.mode]){ const h=rvHelpAt(); ctx.fillStyle='rgba(16,9,14,.62)'; ctx.strokeStyle='#8fe9ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(h.x,h.y,h.r,0,TAU); ctx.fill(); ctx.stroke(); txt('?',h.x,h.y+6,18,'#8fe9ff','center'); } }
+function drawRoverHUD(){ rvHUD(); const r=rv; if(r.st!=='go'||G.mode==='results') return; if(r.help){ rvHelpHUD(r); return; } if(SC) SC.hud(); if(!r.big&&RHOW[r.mode]){ const h=rvHelpAt(); ctx.fillStyle='rgba(16,9,14,.62)'; ctx.strokeStyle='#8fe9ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(h.x,h.y,h.r,0,TAU); ctx.fill(); ctx.stroke(); txt('?',h.x,h.y+6,18,'#8fe9ff','center'); } }
 function rvHUD(){
   const r=rv, L=r.L, O=GL.rvO, D=r.D, d=r.drone, lx=SA.l+16, big=H>W; let ty=SA.t+32; if(r.st!=='go'||G.mode==='results') return; ctx.lineCap='round'; const left=D.day-r.t, F=r.mode==='drone';
   txt(left>0?'Dark in '+clockStr(left):'It is dark',lx,ty,18,left<30?'#ff6b7d':left<90?'#ffd23d':'#fbe9d0'); ty+=11; const bar=(n,v,c,t)=>{ rvBar(lx,ty,92,v,c,t); txt(n,lx+100,ty+8,13,'#fbe9d0','left',.9,600); ty+=17; };
@@ -6378,6 +6392,10 @@ function climbGate(){
   if(!CL||!GL.on){ toast('This mission needs 3D graphics.'); return; } emuLoad(); CL.load(); const ok=()=>EMU.st===2&&CL.ready(), bad=()=>EMU.st===3||CL.failed(); if(ok()){ CL.start(); return; } if(climbGate.w) return; climbGate.w=true; toast('Suiting up'); const t0=performance.now(), mode=G.mode;
   const tick=()=>{ if(ok()||bad()||performance.now()-t0>20000){ climbGate.w=false; if(G.mode!==mode) return; if(ok()) CL.start(); else toast('The gorge could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
 }
+/* ---------- the second career, after the ending: all of it is in second.js ---------- */
+SC=NATIVE&&window.SLSecond&&THREED?SLSecond({THREE,G,GL,ctx,cfg,clamp,TAU,mulberry,hashStr,txt,tone,buzz,save,chime,proj,cam,wrapX,dxw,native:NATIVE,worlds:WORLDS,world:k=>WBY[k],glow:mkGlow,ground:groundAt,dif,money:fmtM,len:U.len,
+  career:()=>career,run:()=>run,rover:()=>rv,clock:()=>clock,get W(){ return W; },get H(){ return H; },get SA(){ return SA; },screen:showUiScreen,select:goSelect,
+  leave(){ goSelect(); },say(t,k){ Voice.lastInfo=-99; stopClip(); say(t,k,0,'info'); }}):null;
 /* ---------- main loop ---------- */
 let acc=0,last=performance.now(),clock=0;
 function update(dt){
@@ -6403,6 +6421,7 @@ function update(dt){
   tuneTick(dt);
   if(G.mode==='fly'&&run&&!G.paused&&run.state==='fly') voiceFlight(run);
   if(NATIVE) storyTick(dt);
+  if(SC) SC.tick(dt);
   if(G.mode==='dock'&&dock&&run){
     if(!G.paused){ acc+=dt; let n=0; while(acc>=1/120&&n<20){ stepDock(1/120); acc-=1/120; n++; } if(n>=20) acc=0; dockVoice(dock); if(dock.flash>0) dock.flash-=dt; }
     if(thrGain&&AC) thrGain.gain.value=(cfg.sound==='on'&&dock.state==='fly'&&!G.paused)?clamp((dock.use||0)*.08,0,.1):0;

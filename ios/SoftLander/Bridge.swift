@@ -57,6 +57,7 @@ enum Bridge {
         c.finds = most(x.finds, y.finds); c.story = most(x.story, y.story); c.gold = most(x.gold, y.gold); c.rvw = most(x.rvw, y.rvw);
         c.cores = {}; for (const k in {...x.cores, ...y.cores}) c.cores[k] = most((x.cores || {})[k], (y.cores || {})[k]);
         const {known: kx, ...hx} = x.hs || {}, {known: ky, ...hy} = y.hs || {}; if (x.hs || y.hs) c.hs = {...most(hx, hy), known: most(kx, ky)};   // Moon samples
+        if (x.c2 || y.c2) { const p = x.c2 || {}, q = y.c2 || {}, st = {...p.stars}; for (const k in q.stars) st[k] = (st[k] || 0) | q.stars[k]; c.c2 = {on: (c.c2 || x.c2 || y.c2).on || 0, stars: st, signs: most(p.signs, q.signs), said: most(p.said, q.said)}; }   // second career
         c.wins = Math.max(x.wins || 0, y.wins || 0);
         const p = x.daily || {}, q = y.daily || {}, d = (q.d || '') > (p.d || '') ? {...q} : {...p};
         if (p.d && p.d === q.d) Object.assign(d, most({tries: p.tries, best: p.best, top: p.top}, {tries: q.tries, best: q.best, top: q.top}), {st: (p.st || 0) | (q.st || 0)});
