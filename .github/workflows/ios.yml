@@ -11,11 +11,11 @@ concurrency:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        mission: [moon, station, tshore]
+        mission: [moon, station, tshore, hclimb]
     steps:
       - uses: actions/checkout@v4
       - name: Build for iPhone (unsigned) and simulator

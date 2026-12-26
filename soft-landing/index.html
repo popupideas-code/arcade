@@ -8,6 +8,7 @@
 <link rel="preload" href="lib/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
 <script src="lib/three.min.js"></script>
 <script src="facts.js"></script>
+<script src="climb.js"></script>
 <style>
 @font-face{font-family:'Big Shoulders Display';font-weight:100 900;font-display:swap;src:url(lib/big-shoulders.woff2) format('woff2')}
 :root{
@@ -246,6 +247,7 @@ const WORLDS = [
  {id:'eva',name:'Spacewalk',kind:'eva',g:0,atmo:'Vacuum',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#f2e6c9',glow:'242,230,201',diff:'Medium',pay:24,crash:7,cost:1},
  {id:'eva2',name:'Debris Strike',kind:'eva',g:0,atmo:'Vacuum',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#ff9a5c',glow:'255,154,92',diff:'Hard',pay:38,crash:9,cost:1},
  {id:'eva3',name:'Coolant Leak',kind:'eva',g:0,atmo:'Vacuum',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#7fdcff',glow:'127,220,255',diff:'Hard',pay:42,crash:9,cost:1},
+ {id:'hclimb',name:'Hadley Rille on Foot',kind:'climb',g:1.62,atmo:'None',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#8fd3ff',glow:'143,211,255',diff:'Medium',pay:0,crash:7,cost:1},
  {id:'jet',name:'Fly Around',kind:'jet',g:0,atmo:'Vacuum',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#9ad7ff',glow:'154,215,255',diff:'Relaxed',pay:0,crash:0,cost:0},
  {id:'hadley',name:'Moon: Hadley Rille',base:'moon',kind:'probe',g:1.62,atmo:'None',drag:0,wind:0,thrust:6,fuel:92,alt:95,vx:4,vy:-4,amp:0,jag:0,craters:0,color:'#7fd6c8',glow:'127,214,200',diff:'Medium',pay:24,crash:8,cost:1},
  {id:'enceladus',name:'Enceladus',kind:'probe',g:.113,atmo:'Vapor plumes',drag:0,wind:0,thrust:1.5,fuel:75,alt:70,vx:2,vy:-2.5,amp:0,jag:0,craters:0,color:'#9fe0ff',glow:'159,224,255',diff:'Hard',pay:36,crash:10,cost:1.3}
@@ -295,7 +297,7 @@ const HANGAR=[
 const PAINT={teal:'#35e0c9',coral:'#ff4f6d',gold:'#ffd23d',green:'#5dff8a',violet:'#a9a1ff',ink:'#fbe9d0'};
 const TRAIL={amber:{a:0xff9a3c,b:0xffd23d,p:[1,.6,.2]},teal:{a:0x35e0c9,b:0xbafff5,p:[.2,.9,.8]},coral:{a:0xff4f6d,b:0xffb0b8,p:[1,.3,.4]},violet:{a:0xa9a1ff,b:0xe0dcff,p:[.65,.6,1]}};
 function shipVis(){ const lk=career.look||{}; return {legs:hl('legs'),thrust:hl('thrust'),vent:hl('vent'),eff:hl('eff'),level:hl('level'),scan:hl('scan'),guide:hl('guide'),cool:hl('cool'),timing:hl('timing'),od:hl('od'),rcs:hl('rcs'),roll:hl('roll'),paint:lk.paint||'teal',trail:lk.trail||'amber'}; }
-const upKeys = w => { const own=k=>(k==='scan'&&hl('scan'))||(k==='guide'&&hl('guide')); let ks; if(w.kind==='eva'||w.kind==='jet'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan') return []; if(w.kind==='dock') ks=['fuel','assist','cargo']; else if(w.kind==='probe') ks=['fuel','thrust','cradle','foil']; else if(w.kind==='rescue') ks=['fuel','thrust','legs','guide','scan','bay']; else ks=['fuel','thrust','legs','guide','scan'].concat(w.heat?['heat']:[]); return ks.filter(k=>!own(k)); };
+const upKeys = w => { const own=k=>(k==='scan'&&hl('scan'))||(k==='guide'&&hl('guide')); let ks; if(w.kind==='climb'||w.kind==='eva'||w.kind==='jet'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan') return []; if(w.kind==='dock') ks=['fuel','assist','cargo']; else if(w.kind==='probe') ks=['fuel','thrust','cradle','foil']; else if(w.kind==='rescue') ks=['fuel','thrust','legs','guide','scan','bay']; else ks=['fuel','thrust','legs','guide','scan'].concat(w.heat?['heat']:[]); return ks.filter(k=>!own(k)); };
 const ORE = {
   rock: {lanes:3,bpm:84, beats:28,y:.2, name:'Rock',      col:'#cfc4b4',root:55,   types:{hold:0,  crystal:0,  dud:.08}},
   metal:{lanes:3,bpm:104,beats:34,y:.24,name:'Metallic',  col:'#ffd23d',root:58.27,types:{hold:.08,crystal:.07,dud:.1}},
@@ -305,7 +307,7 @@ const LANE_F=[440,523.25,587.33,659.25];
 const PAD_COL = {1:'#5dff8a',2:'#ffd23d',3:'#ff4f6d'};
 
 /* stars needed to open each world */
-const NEED={moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,hadley:3,enceladus:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
+const NEED={hclimb:0,moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,hadley:3,enceladus:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
 // the app tells a story, so its big missions open one by one and the Titan lake, where it ends, comes late
 if(NATIVE) Object.assign(NEED,{rover:5,bennu:8,jezero:11,tshore:24});
 const DOCKLIMR={tol:1.2,vc:.35,vl:.25,sway:1.2};   // rescue return: tired crew, gentler limits
@@ -714,7 +716,7 @@ function tuneName(){
   if(m==='titan'||m==='results'&&run&&run.mode==='titan'){ const c=scoreCue(); return c?'t'+c:''; }
   if(m==='mine') return mine&&mine.useAC?'':'drill';
   if(m==='fly'||m==='board'||m==='ascent') return w&&w.kind==='rescue'?'rescue':'land';
-  return {dock:'dock',eva:'walk',jet:'walk',tour:'walk',bennu:'walk',rover:'rover'}[m]||'title';
+  return {dock:'dock',eva:'walk',jet:'walk',tour:'walk',bennu:'walk',climb:'walk',rover:'rover'}[m]||'title';
 }
 function tuneSend(name,level,fade,at){
   if(NATIVE&&NATIVE.music){ NATIVE.music(name,level,fade,at); return; }
@@ -785,7 +787,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{ const k=KEYS[e.key]; if(k) inp[k]=false; const d2=DK[e.key]; if(d2) kd[d2]=false; if(mine&&mine.bore) mine.R.keys[e.code]=0;
   if(G.mode==='mine'&&mine&&!mine.bore){ let i=MKEYS.indexOf(e.key.toLowerCase()); if(i<0) i=MKEYS2.indexOf(e.key); if(i>=0) mineUp('k'+Math.min(i,mine.o.lanes-1)); } });
 window.addEventListener('blur',()=>{ inp.left=inp.right=inp.thrust=inp.down=inp.fwd=inp.brk=inp.rl=inp.rr=false; for(const k in kd) kd[k]=false; });
-document.addEventListener('visibilitychange',()=>{ if(document.hidden && (G.mode==='fly'||G.mode==='mine'||G.mode==='dock'||G.mode==='ascent'||G.mode==='board'||G.mode==='eva'||G.mode==='rover'||G.mode==='bennu'||G.mode==='titan') && !G.paused) togglePause(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && (G.mode==='fly'||G.mode==='mine'||G.mode==='dock'||G.mode==='ascent'||G.mode==='board'||G.mode==='eva'||G.mode==='rover'||G.mode==='bennu'||G.mode==='climb'||G.mode==='titan') && !G.paused) togglePause(); });
 function onOrient(e){
   if(e.beta==null&&e.gamma==null) return;
   const a = (screen.orientation && typeof screen.orientation.angle==='number') ? screen.orientation.angle : (window.orientation||0);
@@ -803,6 +805,7 @@ function enableTilt(){
 cv.addEventListener('pointerdown',e=>{
   ensureAudio();
   if(G.mode==='tour'&&tour){ tourDown(e); return; }
+  if(G.mode==='climb'&&CL&&CL.s){ if(!G.paused) CL.down(e); return; }
   if(G.mode==='jet'&&jet){ jetDown(e); return; }
   if(G.mode==='rover'&&rv){ if(!G.paused) rvDown(e); return; }
   if(G.mode==='bennu'&&bn){ if(!G.paused) bnDown(e); return; }
@@ -817,8 +820,8 @@ cv.addEventListener('pointerdown',e=>{
   }
 });
 cv.addEventListener('wheel',e=>{ if(G.mode==='tour'&&tour){ tour.td=clamp(tour.td*Math.exp(e.deltaY*.0012),34,640); e.preventDefault(); } },{passive:false});
-cv.addEventListener('pointermove',e=>{ if(G.mode==='tour'&&tour){ tourMove(e); return; } if(G.mode==='jet'&&jet){ jetMove(e); return; } if(G.mode==='rover'&&rv){ rvMove(e); return; } if(G.mode==='bennu'&&bn){ bnMove(e); return; } if(G.mode==='titan'&&tt){ ttMove(e); return; } if(G.mode==='eva'&&eva){ evaMove(e); return; } const m=mine; if(G.mode!=='mine'||!m||m.phase!=='run') return; if(m.bore){ rvMove(e); return; } const q=m.ptr[e.pointerId]; if(!q||q.sw) return; if(Math.abs(e.clientX-q.x0)>W/m.o.lanes*.5){ if(mineSwipe(q.lane)) q.sw=true; } });
-const cvUp=e=>{ if(G.mode==='tour'&&tour){ tourUp(e); return; } if(G.mode==='jet'&&jet){ jetUp(e); return; } if(G.mode==='rover'&&rv){ rvUp(e); return; } if(G.mode==='bennu'&&bn){ bnUp(e); return; } if(G.mode==='titan'&&tt){ ttUp(e); return; } if(G.mode==='eva'&&eva){ evaUp(e); return; } const m=mine; if(!m) return; if(m.bore){ rvUp(e); return; } mineUp(e.pointerId); delete m.ptr[e.pointerId]; };
+cv.addEventListener('pointermove',e=>{ if(G.mode==='climb'&&CL&&CL.s){ CL.move(e); return; } if(G.mode==='tour'&&tour){ tourMove(e); return; } if(G.mode==='jet'&&jet){ jetMove(e); return; } if(G.mode==='rover'&&rv){ rvMove(e); return; } if(G.mode==='bennu'&&bn){ bnMove(e); return; } if(G.mode==='titan'&&tt){ ttMove(e); return; } if(G.mode==='eva'&&eva){ evaMove(e); return; } const m=mine; if(G.mode!=='mine'||!m||m.phase!=='run') return; if(m.bore){ rvMove(e); return; } const q=m.ptr[e.pointerId]; if(!q||q.sw) return; if(Math.abs(e.clientX-q.x0)>W/m.o.lanes*.5){ if(mineSwipe(q.lane)) q.sw=true; } });
+const cvUp=e=>{ if(G.mode==='climb'&&CL&&CL.s){ CL.up(e); return; } if(G.mode==='tour'&&tour){ tourUp(e); return; } if(G.mode==='jet'&&jet){ jetUp(e); return; } if(G.mode==='rover'&&rv){ rvUp(e); return; } if(G.mode==='bennu'&&bn){ bnUp(e); return; } if(G.mode==='titan'&&tt){ ttUp(e); return; } if(G.mode==='eva'&&eva){ evaUp(e); return; } const m=mine; if(!m) return; if(m.bore){ rvUp(e); return; } mineUp(e.pointerId); delete m.ptr[e.pointerId]; };
 cv.addEventListener('pointerup',cvUp); cv.addEventListener('pointercancel',cvUp);
 
 /* ---------- terrain ---------- */
@@ -870,6 +873,7 @@ function starGoals(w){
   if(w.kind==='titan') return ['Finish the survey','Read all three clues right','Never crash or need a rescue'];
   if(w.kind==='bennu') return ['Bring home 60 grams','Bring home 120 grams','Take no hits'];
   if(w.kind==='rover') return ['Bring home 3 samples','Prove a science discovery','Fill all six tubes'];
+  if(w.kind==='climb') return CL.goals();
   if(w.kind==='jet') return ['Find 8 parts of the station','Find 16 parts','Find them all'];
   if(w.id==='eva3') return ['Fix the leak and get back','Never miss and drift off','Fix it on the first try'];
   if(w.kind==='eva') return ['Swap the battery and get back','Never miss and drift off','Return with 25% oxygen or more'];
@@ -879,6 +883,7 @@ function starGoals(w){
 function earnedStars(r,res){
   if(!res.ok) return 0; let m=1;
   if(res.kind==='probe') return 1|(res.data>=90?2:0)|(res.touch?0:4);
+  if(res.kind==='climb') return CL.stars(res);
   if(res.kind==='titan') return (res.contact?1:0)|(res.right>=3?2:0)|(res.resc?0:4);
   if(res.kind==='bennu') return (res.n>=60?1:0)|(res.n>=120?2:0)|(res.hits?0:4);
   if(res.kind==='rover') return (res.n>=3?1:0)|(res.proof?2:0)|(res.n>=6?4:0);
@@ -892,7 +897,7 @@ function earnedStars(r,res){
 const goalsHTML=(w,m)=>`<div class="goals">${starGoals(w).map((g,i)=>`<div class="${m&(1<<i)?'on':''}"><i>★</i>${g}</div>`).join('')}</div>`;
 function dayKey(off){ const d=new Date(); if(NATIVE) return new Date(d.getTime()+(off||0)*864e5).toISOString().slice(0,10);   // the app's leaderboard needs one day for everyone
   d.setDate(d.getDate()+(off||0)); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function dailyWorld(){ const p=dayKey().split('-').map(Number), n=Math.round(Date.UTC(p[0],p[1]-1,p[2])/864e5), pool=WORLDS.filter(w=>w.kind!=='probe'&&w.kind!=='rescue'&&w.kind!=='eva'&&w.kind!=='jet'&&w.kind!=='rover'&&w.kind!=='bennu'&&w.kind!=='titan'); return pool[(n*4)%pool.length]; }
+function dailyWorld(){ const p=dayKey().split('-').map(Number), n=Math.round(Date.UTC(p[0],p[1]-1,p[2])/864e5), pool=WORLDS.filter(w=>w.kind!=='probe'&&w.kind!=='climb'&&w.kind!=='rescue'&&w.kind!=='eva'&&w.kind!=='jet'&&w.kind!=='rover'&&w.kind!=='bennu'&&w.kind!=='titan'); return pool[(n*4)%pool.length]; }
 function dailyRec(){ const k=dayKey(); let q=career.daily; if(q.d!==k){ q=career.daily={d:k,tries:0,best:0,st:0,streak:q.streak||0,last:q.last||'',top:q.top||0}; } return q; }
 const dayLabel=()=>new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:NATIVE?'UTC':undefined});
 
@@ -2020,7 +2025,7 @@ function startFlightUi(){
 function stopMineAudio(){ musicStop(); Music.od=false; if(AC&&AC.state!=='running'){ try{AC.resume();}catch(e){} } }
 function goSelect(){
   G.chal=null;
-  stopMineAudio(); G.mode='select'; G.paused=false; run=null; mine=null; dock=null; resc=null; asc=null; eva=null; rv=null; bn=null; tt=null; setDockCtl(false); setControls(false); $('#pausebtn').hidden=true; $('#banner').hidden=true; renderSelect();
+  stopMineAudio(); G.mode='select'; G.paused=false; run=null; mine=null; dock=null; resc=null; asc=null; eva=null; rv=null; bn=null; tt=null; if(CL) CL.clear(); setDockCtl(false); setControls(false); $('#pausebtn').hidden=true; $('#banner').hidden=true; renderSelect();
 }
 function newWorldSeed(){ G.seed=newSeed(); }
 function selectedCost(){
@@ -2033,7 +2038,7 @@ function upCost(k,w){
   return round1(UPG[k].cost*w.cost*DIFF[dif()].cost*esc);
 }
 function launch(){
-  const w=G.world, cost=selectedCost(); if(w.kind==='rescue') issLoad(); if(w.kind==='eva'){ evaGate(startEva); return; } if(w.kind==='rover'){ rvGate(startRover); return; } if(w.kind==='bennu'){ bnGate(startBennu); return; } if(w.kind==='titan'){ ttGate(startTitan); return; } if(w.kind==='dock'&&issWant()&&(ISS.st===0||ISS.st===1)&&!launch.go){ issGate(()=>{ launch.go=1; try{ launch(); } finally{ launch.go=0; } }); return; }
+  const w=G.world, cost=selectedCost(); if(w.kind==='rescue') issLoad(); if(w.kind==='eva'){ evaGate(startEva); return; } if(w.kind==='rover'){ rvGate(startRover); return; } if(w.kind==='bennu'){ bnGate(startBennu); return; } if(w.kind==='climb'){ climbGate(); return; } if(w.kind==='titan'){ ttGate(startTitan); return; } if(w.kind==='dock'&&issWant()&&(ISS.st===0||ISS.st===1)&&!launch.go){ issGate(()=>{ launch.go=1; try{ launch(); } finally{ launch.go=0; } }); return; }
   if(cfg.budget==='on' && cost>career.budget+1e-9){ toast('Not enough budget'); return; }
   if(cfg.budget==='on'){ career.budget=round1(career.budget-cost); save(); }
   warmClips(w.kind==='dock'?'dock':'fly'); if(w.kind==='mine'||w.kind==='rescue') warmClips(w.kind); if(w.kind==='rescue') warmClips('dock');
@@ -2045,7 +2050,7 @@ function launch(){
   run=newRun(w,G.seed,up); if(w.kind==='rescue'){ run.pads=run.pads.slice(0,1); run.crew=makeCrew(run); } G.tutorial=false; if(w.kind==='probe') pbInit(run); condApply(run); startFlightUi(); if(run.pb) pbIntro();
 }
 function togglePause(){
-  if(G.mode!=='fly'&&G.mode!=='mine'&&G.mode!=='dock'&&G.mode!=='ascent'&&G.mode!=='board'&&G.mode!=='eva'&&G.mode!=='rover'&&G.mode!=='bennu'&&G.mode!=='titan') return; if(G.mode==='titan'&&tt){ if(tt.st!=='go') return; tt.sk=tt.lk=tt.bt=null; } if(G.mode==='bennu'&&bn){ if(bn.st!=='go') return; bn.sk=bn.bt=null; } if(G.mode==='eva'&&eva&&eva.st!=='fly') return; if(G.mode==='rover'&&rv){ if(rv.st!=='go') return; rv.sk=rv.lk=rv.bt=null; }
+  if(G.mode!=='fly'&&G.mode!=='mine'&&G.mode!=='dock'&&G.mode!=='ascent'&&G.mode!=='board'&&G.mode!=='eva'&&G.mode!=='rover'&&G.mode!=='bennu'&&G.mode!=='climb'&&G.mode!=='titan') return; if(G.mode==='climb'){ if(!CL.s||CL.s.st!=='go') return; CL.letAll(); } if(G.mode==='titan'&&tt){ if(tt.st!=='go') return; tt.sk=tt.lk=tt.bt=null; } if(G.mode==='bennu'&&bn){ if(bn.st!=='go') return; bn.sk=bn.bt=null; } if(G.mode==='eva'&&eva&&eva.st!=='fly') return; if(G.mode==='rover'&&rv){ if(rv.st!=='go') return; rv.sk=rv.lk=rv.bt=null; }
   if(mine&&mine.phase==='choice') return;
   G.paused=!G.paused; if(G.mode==='eva'&&eva){ eva.pl=eva.gr=null; if(eva.air) eva.air.th=eva.air.pre=null; }
   if(G.mode==='mine'&&AC){ try{ if(G.paused) AC.suspend(); else AC.resume(); }catch(e){} }
@@ -2096,9 +2101,9 @@ function showUiScreen(html){ ui.innerHTML=html; }
 /* mission patches (app): one for finishing a mission, gold for all three goals in a single flight */
 const patchOf=w=>{ const m=(career.stars||{})[w.id]||0; return (career.gold||{})[w.id]||(w.kind==='jet'&&m===7)?2:m&1; };   // 0 none, 1 patch, 2 gold
 const PSHAPE={land:'M60 5 A55 55 0 1 1 59.9 5 Z',mine:'M60 4 L108 31 V89 L60 116 L12 89 V31 Z',dock:'M20 8 H100 Q112 8 112 20 V100 Q112 112 100 112 H20 Q8 112 8 100 V20 Q8 8 20 8 Z',eva:'M60 5 C100 5 115 25 115 60 C115 95 100 115 60 115 C20 115 5 95 5 60 C5 25 20 5 60 5 Z',rescue:'M38 6 H82 L114 38 V82 L82 114 H38 L6 82 V38 Z',trip:'M10 12 Q36 16 60 5 Q84 16 110 12 V62 Q108 98 60 116 Q12 98 10 62 Z'};
-PSHAPE.jet=PSHAPE.eva; PSHAPE.probe=PSHAPE.land; PSHAPE.rover=PSHAPE.bennu=PSHAPE.titan=PSHAPE.trip;
+PSHAPE.jet=PSHAPE.eva; PSHAPE.probe=PSHAPE.land; PSHAPE.climb=PSHAPE.rover=PSHAPE.bennu=PSHAPE.titan=PSHAPE.trip;
 function patchSvg(w,lv,px){
-  const d=PSHAPE[w.kind], id='p'+(patchSvg.n=(patchSvg.n||0)+1), c=w.color, on=lv>0, rim=lv===2?`url(#${id}g)`:on?c:'#4b4256', ink=on?'#fff3df':'#7a7085', nm=w.name.toUpperCase(), fs=Math.min(15,(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?68:w.kind==='rescue'?78:88)/nm.length/.47), star='M0 -6 L1.8 -2 L6 -1.7 L2.8 1.1 L3.8 5.4 L0 3 L-3.8 5.4 L-2.8 1.1 L-6 -1.7 L-1.8 -2 Z';
+  const d=PSHAPE[w.kind], id='p'+(patchSvg.n=(patchSvg.n||0)+1), c=w.color, on=lv>0, rim=lv===2?`url(#${id}g)`:on?c:'#4b4256', ink=on?'#fff3df':'#7a7085', nm=w.name.toUpperCase(), fs=Math.min(15,(w.kind==='climb'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?68:w.kind==='rescue'?78:88)/nm.length/.47), star='M0 -6 L1.8 -2 L6 -1.7 L2.8 1.1 L3.8 5.4 L0 3 L-3.8 5.4 L-2.8 1.1 L-6 -1.7 L-1.8 -2 Z';
   return `<svg class="patch" viewBox="0 0 120 120" width="${px}" height="${px}" role="img" aria-label="${w.name} patch, ${lv===2?'gold':on?'earned':'not earned yet'}"><defs>
     <clipPath id="${id}c"><path d="${d}"/></clipPath><radialGradient id="${id}s" cx=".5" cy="1.05" r="1.05"><stop offset="0" stop-color="${on?c:'#2c2536'}" stop-opacity="${on?.75:1}"/><stop offset=".55" stop-color="${on?'#2a1747':'#1d1726'}"/><stop offset="1" stop-color="${on?'#140a26':'#17111f'}"/></radialGradient>
     <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".4" stop-color="#ffc72e"/><stop offset=".65" stop-color="#c98212"/><stop offset="1" stop-color="#ffe27a"/></linearGradient>
@@ -2134,6 +2139,7 @@ function planetSvg(w){
   if(w.kind==='titan') return '<svg '+a+'><path d="M6 14 H22 M42 14 H58 M14 14 V22 L24 26 M50 14 V22 L40 26 M24 22 H40 V32 H24 Z M26 32 L20 38 M38 32 L44 38 M4 48 Q12 43 20 48 T36 48 T52 48 T62 48 M12 56 Q20 51 28 56 T44 56 T56 56"/></svg>';
   if(w.kind==='bennu') return '<svg '+a+'><path d="M32 30 L52 40 L54 48 L38 60 H26 L10 48 L12 40 Z M22 44 L26 41 M38 50 L43 47 M30 54 H33 M32 30 V18 M26 8 H38 V18 H26 Z M26 13 H10 M38 13 H54 M10 9 V17 M54 9 V17"/></svg>';
   if(w.kind==='rover') return '<svg '+a+'><circle cx="13" cy="49" r="6"/><circle cx="32" cy="49" r="6"/><circle cx="51" cy="49" r="6"/><path d="M10 28 H50 V38 H10 Z M13 43 L22 38 M32 43 L24 38 M51 43 L42 38 M20 28 V14 M14 8 H27 V14 H14 Z M50 31 L59 26 L61 35"/></svg>';
+  if(w.kind==='climb') return '<svg '+a+'><path d="M6 14 H24 V58 M24 34 H34 M58 58 V30 H46"/><circle cx="38" cy="14" r="5"/><path d="M38 19 L34 31 L40 38 L37 47 M34 31 L29 42 M37 23 L28 20 M38 23 L46 27"/></svg>';
   if(w.kind==='jet') return '<svg '+a+'><circle cx="32" cy="32" r="5"/><path d="M4 26 H22 V38 H4 Z M42 26 H60 V38 H42 Z M22 32 H27 M37 32 H42 M13 26 V38 M51 26 V38 M32 27 V14 M27 14 H37"/><path d="M14 50 Q32 60 50 50 M46 47 L51 50 L48 55"/></svg>';
   if(w.kind==='eva') return '<svg '+a+'><circle cx="32" cy="17" r="10"/><path d="M25 16 Q32 11 39 16 V20 Q32 24 25 20 Z"/><path d="M22 28 H42 V44 H22 Z M22 31 L11 40 M42 31 L53 24 M27 44 V57 M37 44 V57"/></svg>';
   if(w.kind==='dock') return '<svg '+a+'><circle cx="32" cy="32" r="7"/><path d="M32 25 V10 M32 39 V54 M25 32 H10 M39 32 H54"/><rect x="4" y="25" width="10" height="14"/><rect x="50" y="25" width="10" height="14"/></svg>';
@@ -2200,13 +2206,13 @@ function renderCareer(){
     <p class="sub">${cfg.budget!=='on'?(next?`Free play is on. ${next.name} still needs ${NEED[next.id]} stars.`:'Free play is on, so every world is open.'):next?`${NEED[next.id]-ts} more ${NEED[next.id]-ts===1?'star opens':'stars open'} ${next.name}.`:'Every world is open.'}</p>
     ${NATIVE?`<button class="up" data-act="patches" style="flex:none"><span><b>Mission patches</b><small>One for every mission, and gold for a perfect flight</small></span><span class="px">${patchCount()[0]} of ${WORLDS.length}</span></button>`:''}
     <h3>Rescue medals</h3><div class="stack">${Object.keys(MEDALS).map(m=>{ const n=career.medals[m]||0; return `<div class="crow ${n?'':'off'}"><span><b>${m}</b><small>${MEDALS[m]}</small></span><span class="px">${n?'x'+n:'Not yet'}</span></div>`; }).join('')}</div>
-    ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='land'&&w.kind==='probe')||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
+    ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='land'&&(w.kind==='probe'||w.kind==='climb'))||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
   </div>`);
 }
 function bestFor(w){ if(w.kind==='jet') return ((career.seen||[]).length)+' of '+ISSM.length+' found'; return best[w.id]?best[w.id].toLocaleString()+' pts':'Not flown'; }
 function renderSelect(){
   const bud=cfg.budget==='on'?fmtM(career.budget):'Free play';
-  const list=WORLDS.filter(w=>ONLY?ONLY.includes(w.id):w.kind===G.tab||(G.tab==='land'&&w.kind==='probe')||(G.tab==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&GL.on)||(G.tab==='dock'&&(w.kind==='eva'||w.kind==='jet')&&issWant())).sort((a,b)=>NEED[a.id]-NEED[b.id]||((b.kind==='rover')*3+(b.kind==='titan')*2+(b.kind==='bennu'))-((a.kind==='rover')*3+(a.kind==='titan')*2+(a.kind==='bennu'))), dw=dailyWorld(), dq=dailyRec();
+  const list=WORLDS.filter(w=>ONLY?ONLY.includes(w.id):w.kind===G.tab||(G.tab==='land'&&(w.kind==='probe'||w.kind==='climb'&&CL&&issWant()))||(G.tab==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&GL.on)||(G.tab==='dock'&&(w.kind==='eva'||w.kind==='jet')&&issWant())).sort((a,b)=>NEED[a.id]-NEED[b.id]||((b.kind==='rover')*3+(b.kind==='titan')*2+(b.kind==='bennu'))-((a.kind==='rover')*3+(a.kind==='titan')*2+(a.kind==='bennu'))), dw=dailyWorld(), dq=dailyRec();
   const broke=cfg.budget==='on'&&career.budget<5;
   showUiScreen(`<div class="screen">
     <div class="row"><h2 class="grow">Worlds</h2><span class="chip">${bud}</span><button class="btn small" data-act="settings" data-back="select" aria-label="Settings">Settings</button></div>
@@ -2219,7 +2225,7 @@ function renderSelect(){
   </div>`);
 }
 function renderLoadout(){
-  if(G.world.kind==='bennu') bnLoad(); if(G.world.kind==='titan') ttLoad(); if(G.world.kind==='rover') rvLoad(); if(G.world.id==='jezero') jzLoad();
+  if(G.world.kind==='bennu') bnLoad(); if(G.world.kind==='climb') emuLoad(); if(G.world.kind==='titan') ttLoad(); if(G.world.kind==='rover') rvLoad(); if(G.world.id==='jezero') jzLoad();
   if(G.world.kind==='dock'||G.world.kind==='eva') issLoad(); if(G.world.kind==='eva') emuLoad();
   const w=G.world, d=DIFF[dif()], lim=limitsFor(w,{},dif()), free=cfg.budget!=='on';
   const keys=upKeys(w);
@@ -2238,6 +2244,7 @@ function renderLoadout(){
       ? `<div><small>Gravity</small><b>${U.g(w.g)}</b></div><div><small>Gorge depth</small><b>${U.len(PB[w.id].depth)}</b></div><div><small>${w.id==='enceladus'?'Hazard':'Cable'}</small><b>${w.id==='enceladus'?'Vapor jets':U.len(PBCAB)}</b></div><div><small>Payout</small><b>By data saved</b></div>`
       : w.kind==='titan'
       ? `<div><small>Gravity</small><b>${U.g(w.g)}</b></div><div><small>Air</small><b>4x thicker than Earth</b></div><div><small>Temperature</small><b>-179 °C</b></div><div><small>Finds</small><b>${TFIND.filter(f=>(career.finds||{})[f.id]).length} of ${TFIND.length}</b></div>`
+      : w.kind==='climb' ? CL.facts()
       : w.kind==='bennu'
       ? `<div><small>Gravity</small><b>Almost none</b></div><div><small>Gas shots</small><b>3</b></div><div><small>Width</small><b>${U.len(490)}</b></div><div><small>Finds</small><b>${BFIND.filter(f=>(career.finds||{})[f.id]).length} of ${BFIND.length}</b></div>`
       : w.kind==='rover'
@@ -2251,6 +2258,7 @@ function renderLoadout(){
     ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights. Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
     ${w.kind==='probe'?`<p class="sub" style="font-size:16px">${PB[w.id].how}</p>${pbHowHTML(w)}`:''}
     ${w.kind==='titan'?`<p class="sub" style="font-size:16px">Fly an eight-rotor drone across the only moon with thick air. Land at each site and work out what is odd about its chemistry.</p><p class="sub" style="font-size:16px">The missing gases are a real puzzle. Cassini measured them, and nobody has explained them yet.</p><button class="btn" data-act="rvhow">How to play</button><button class="btn" data-act="finds">Titan finds</button>`:''}
+    ${w.kind==='climb'?CL.info():''}
     ${w.kind==='bennu'?`<p class="sub" style="font-size:16px">A pile of rubble left over from the birth of the solar system, in its real shape. Touch it, grab some rock and get away, just as NASA did in 2020.</p><button class="btn" data-act="rvhow">How to play</button><button class="btn" data-act="finds">Bennu finds</button>`:''}
     ${w.kind==='mine'?coreRowHTML(w):''}
     ${flightHTML(w)}
@@ -2290,6 +2298,8 @@ function showResults(){
   } else if(res.ok && res.kind==='titan'){
     head=`<h2 class="good">Contact</h2>`;
     body=`<p>${res.right} of 3 clues right.${res.resc?'':' You never crashed or needed a rescue.'}</p>${res.fresh2.length?`<p class="good">New in Titan finds: ${res.fresh2.map(i=>TFBY[i].n).join(', ')}</p>`:''}<p class="sub">The missing gases are real. Cassini measured them. NASA plans to send a drone called Dragonfly to look around for itself.</p><div class="stats"><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>Score</small><b>${res.score.toLocaleString()}</b></div></div>`;
+  } else if(res.ok && res.kind==='climb'){
+    head=''; body=CL.resultHTML(res)+`<div class="stats"><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>Score</small><b>${res.score.toLocaleString()}</b></div></div>`;
   } else if(res.ok && res.kind==='bennu'){
     head=`<h2 class="good">${res.n} grams home</h2>`;
     body=`<p>${res.n>=122?'More than the real mission. It brought home 121.6 grams.':res.n>=60?'NASA needed 60 grams. You did it.':'NASA needed 60 grams. Try for more next time.'}</p>${res.finds.length?`<p>In the sample: ${res.finds.map(i=>`<span style="color:${BFBY[i].col}">${BFBY[i].n}</span>`).join(', ')}</p>`:''}${res.fresh2.length?`<p class="good">New in Bennu finds: ${res.fresh2.map(i=>BFBY[i].n).join(', ')}</p>`:''}<div class="stats"><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>Score</small><b>${res.score.toLocaleString()}</b></div></div>`;
@@ -2313,10 +2323,10 @@ function showResults(){
       <div><small>Fuel left</small><b>${U.kg(res.fuelLeft)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>`;
   } else {
     head='<h2 class="bad">Mission lost</h2>';
-    body=`<p>${res.reason}</p><div class="stats"><div><small>${w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Mission cost':'Repair cost'}</small><b class="bad">${free?'Free play':'-'+fmtM(res.cost)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>
-      <p class="sub">${w.kind==='probe'?'Trying again keeps the same gorge. Slow down before each bend.':w.kind==='eva'?'Clip in at the blue rings, and save full-power launches for rails you are sure of.':w.kind==='titan'?'Trying again keeps the same land and the same sites.':w.kind==='bennu'?'Trying again keeps the same sites.':w.kind==='rover'?'Trying again keeps this terrain and the same dig sites.':'Retry keeps this terrain, so you can learn it.'}</p>`;
+    body=`<p>${res.reason}</p><div class="stats"><div><small>${w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Mission cost':'Repair cost'}</small><b class="bad">${free?'Free play':'-'+fmtM(res.cost)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>
+      <p class="sub">${w.kind==='probe'?'Trying again keeps the same gorge. Slow down before each bend.':w.kind==='eva'?'Clip in at the blue rings, and save full-power launches for rails you are sure of.':w.kind==='titan'?'Trying again keeps the same land and the same sites.':w.kind==='bennu'?'Trying again keeps the same sites.':w.kind==='climb'?'Walking uses little oxygen. Falls use the most, so clip in at every blue ring.':w.kind==='rover'?'Trying again keeps this terrain and the same dig sites.':'Retry keeps this terrain, so you can learn it.'}</p>`;
   }
-  const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='probe'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })();
+  const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='probe'||w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })();
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
     <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">Seed ${G.seed}</span></div>
     ${head}${rewardHTML(w,res)}${res.ok&&!G.chal?flightResHTML(r,res):''}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${retry}
@@ -2421,7 +2431,7 @@ function act(a,d){
     case 'finds': renderFinds(); break;
     case 'rvhow': renderHow(); break;
     case 'findsx': G.mode='loadout'; renderLoadout(); break;
-    case 'newseed': rv=null; bn=null; tt=null; stopMineAudio(); newWorldSeed(); G.sel={}; run=null; dock=null; setDockCtl(false); G.paused=false; G.mode='loadout'; setControls(false); $('#pausebtn').hidden=true; renderLoadout(); break;
+    case 'newseed': rv=null; bn=null; tt=null; if(CL) CL.clear(); stopMineAudio(); newWorldSeed(); G.sel={}; run=null; dock=null; setDockCtl(false); G.paused=false; G.mode='loadout'; setControls(false); $('#pausebtn').hidden=true; renderLoadout(); break;
     case 'clip': evaClip(); break;
     case 'tour': issGate(startTour); break;
     case 'jetx': jet=null; G.tab='dock'; goSelect(); break;
@@ -2718,7 +2728,7 @@ function initGL(){
 const BUMP='vec3 bmp(vec3 vp,vec3 n,float h,float k){ if(k<=0.) return n; vec3 sx=dFdx(-vp), sy=dFdy(-vp), a=cross(sy,n), b=cross(n,sx); float d=dot(sx,a); return normalize(abs(d)*n-k*sign(d)*(dFdx(h)*a+dFdy(h)*b)); }';
 const FX={on:false,bad:false,lv:1,slow:0,lock:false,w:0,h:0};
 // per world: e exposure, b glow strength, t where glow starts, s saturation, r rim strength
-const FXD={e:1,b:.5,t:.86,s:1.06,r:.5}, FXW={moon:{e:1.06},europa:{e:.9,t:.97,b:.38},titan:{t:.95,b:.35},mars:{e:1.02,t:.95,b:.35},mercury:{e:1.06},venus:{e:.96,t:.97,b:.3},earth:{e:1,t:.97,b:.32,s:1.1},vesta:{e:1.08},ceres:{e:1.1},rover:{e:1.02,t:.95,b:.35,r:.35},jezero:{e:1.02,t:.95,b:.35,r:.35},bennu:{e:.98,t:.95,b:.4,r:.45},tshore:{e:1.02,b:.5,t:.93,s:1.05,r:.35},station:{b:.5,t:.9},eva:{t:.96,b:.38,r:.4},eva2:{t:.96,b:.38,r:.4},eva3:{t:.96,b:.38,r:.4},hangar:{b:.45}};
+const FXD={e:1,b:.5,t:.86,s:1.06,r:.5}, FXW={hclimb:{e:1.06,b:.4,r:.4},moon:{e:1.06},europa:{e:.9,t:.97,b:.38},titan:{t:.95,b:.35},mars:{e:1.02,t:.95,b:.35},mercury:{e:1.06},venus:{e:.96,t:.97,b:.3},earth:{e:1,t:.97,b:.32,s:1.1},vesta:{e:1.08},ceres:{e:1.1},rover:{e:1.02,t:.95,b:.35,r:.35},jezero:{e:1.02,t:.95,b:.35,r:.35},bennu:{e:.98,t:.95,b:.4,r:.45},tshore:{e:1.02,b:.5,t:.93,s:1.05,r:.35},station:{b:.5,t:.9},eva:{t:.96,b:.38,r:.4},eva2:{t:.96,b:.38,r:.4},eva3:{t:.96,b:.38,r:.4},hangar:{b:.45}};
 function fxInit(){
   const rr=GL.renderer, gl=rr.getContext(); FX.r=rr; if(!rr.capabilities.isWebGL2){ FX.bad=true; return; } FX.hf=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));
   FX.cam=new THREE.Camera(); FX.sc=new THREE.Scene(); FX.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2)); FX.q.frustumCulled=false; FX.sc.add(FX.q);
@@ -3270,12 +3280,12 @@ function pbStep(r,dt){
       if(d<D.grab){ if(Math.hypot(H.vx,H.vy)<D.vg+1){ q.st=2; q.h=null; q.len=Math.max(PBLEN,Math.hypot(P.x-L.x,P.y-pbBelly(L).y)); P.vx=P.vy=0; q.t2=r.t; q.heat=0; clank(1); buzz(70); tone(660,.12,'triangle',.1); setTimeout(()=>tone(990,.2,'triangle',.1),110); say('Got it. Blast shield closed. Bring Echo home.','pb_ok',0,'crit'); pbBtn(); } } }
   } else if(q.st===2){
     if(q.len>PBLEN){ q.len=Math.max(PBLEN,q.len-3.4*dt); q.rel=3.4; }
-    const hit=pbHang(r,P,q.mu,PBRAD,g,dt); if(hit>1&&r.t-q.bumpT>.35){ q.bumpT=r.t; const n=Math.min(34,(hit-.8)*6.5*D.bump*q.cradle); q.bump+=n; tone(150,.16,'square',.08); buzz(50); if(r.t-q.t2>2) say('Easy. Echo hit the wall.','pb_bump',7,'warn'); pbHurt(r,n,'Echo took too many knocks, and its memory failed.'); if(r.state!=='fly') return; }
+    const hit=pbHang(r,P,q.mu,PBRAD,g,dt); if(hit>1&&r.t-q.bumpT>.35){ q.bumpT=r.t; const n=Math.min(34,(hit-.8)*6.5*D.bump*q.cradle); q.bump+=n; tone(150,.16,'square',.08); buzz(50); if(r.t-q.t2>2) nag('Easy. Echo hit the wall.','pb_bump',true); pbHurt(r,n,'Echo took too many knocks, and its memory failed.'); if(r.state!=='fly') return; }
   }
   // engine blast on the probe, until the shield on the hook covers it
   if(q.st<2){
     let h=0; if(L.thr>.05){ const N=footW(L,0,-5), X=P.x-N.x, Y=P.y-N.y, d=Math.hypot(X,Y), c=(-X*Math.sin(L.th)-Y*Math.cos(L.th))/d; if(d<90&&pbFree(T,(N.x+P.x)/2,(N.y+P.y)/2)>0) h=L.thr*pbS((c-.84)/.12)*Math.min(1.7,Math.pow(22/(d+3),2)); }
-    q.hot=h; q.heat=clamp(q.heat+(h*.5*q.C.heat*D.heat*q.foil-.085)*dt,0,1); if(q.heat>.65){ say('You are cooking it. Back off.','pb_hot',5,'warn'); pbHurt(r,(q.heat-.65)/.35*9*dt,'The engine blast burned out Echo and its data.'); if(r.state!=='fly') return; }
+    q.hot=h; q.heat=clamp(q.heat+(h*.5*q.C.heat*D.heat*q.foil-.085)*dt,0,1); if(q.heat>.65){ nag('You are cooking it. Back off.','pb_hot',q.heat>.85); pbHurt(r,(q.heat-.65)/.35*9*dt,'The engine blast burned out Echo and its data.'); if(r.state!=='fly') return; }
   }
   // the ship against the rock
   let w=0, wp=null; for(const a of [HULL,FEET]) for(const k of a){ const p=footW(L,k[0],k[1]), f=pbFree(T,p.x,p.y); if(f<w){ w=f; wp=p; } }
@@ -4763,6 +4773,7 @@ function render3D(){
   if(tt&&(m==='titan'||(m==='results'&&run&&run.mode==='titan'))){ ensureScene(tt.key,buildTitan); updateTitan(); setGLVis(true); draw3(); drawTitanHUD(); return true; }
   if(bn&&(m==='bennu'||(m==='results'&&run&&run.mode==='bennu'))){ ensureScene(bn.key,buildBennu); updateBennu(); setGLVis(true); draw3(); drawBennuHUD(); return true; }
   if(rv&&(m==='rover'||(m==='results'&&run&&run.mode==='rover'))){ ensureScene(rv,buildRoverScene); updateRover(); setGLVis(true); draw3(); drawRoverHUD(); return true; }
+  if(CL&&CL.s&&(m==='climb'||(m==='results'&&run&&run.mode==='climb'))){ ensureScene(CL.s,CL.build); CL.update(); setGLVis(true); draw3(); CL.hud(); return true; }
   if(m==='jet'&&jet){ ensureScene(jet,buildJetScene); updateJet(); setGLVis(true); draw3(); drawJetHUD(); return true; }
   if(m==='tour'&&tour){ ensureScene('tour',buildTourScene); updateTour(); setGLVis(true); draw3(); return true; }
   if(m==='hangar'){ ensureScene('hangar',buildHangarScene); updateHangar3D(); stepParticles(GL.dt,1); setGLVis(true); draw3(); return true; }
@@ -5100,7 +5111,7 @@ function rvHelpHUD(r){
   ctx.fillStyle='#35e0c9'; ctx.fillRect(x+16,y+hh-56,w-32,42); ctx.font='700 17px '+FONT; ctx.textAlign='center'; ctx.fillStyle='#0d0714'; ctx.fillText('Got it',W/2,y+hh-29);
 }
 function renderHow(){
-  G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div></div><h2>How to play</h2><div class="stack">${(G.world.id==='eva3'?['c_scan','c_valve','c_bleed']:G.world.kind==='titan'?['t_drop','t_fly2','t_land','t_laser'].concat((career.finds||{}).t_lamp?['t_simon']:[]):G.world.kind==='bennu'?['b_scout','b_fall','b_grab','b_flee','b_stow']:['drive','drone','laser','drill','scope']).map(k=>`<div class="panel"><h3 style="color:#8fe9ff">${RHOW[k].t}</h3><p class="sub" style="font-size:16px">${RHOW[k].s}</p>${RHOW[k].r.map(q=>`<div class="row" style="gap:12px;margin-top:8px;align-items:center;flex-wrap:nowrap"><canvas data-ic="${q[0]}" width="132" height="132" style="position:static;inset:auto;width:44px;height:44px;flex:none"></canvas><span style="font-size:16px">${q[1]}</span></div>`).join('')}${k==='scope'?'<p class="sub" style="font-size:16px;margin-top:10px">'+(shyMars()?'Only science cores can hold fossils. Try salty water, ice, organic molecules, leopard spots, clay and carbonate. Clean the bit before you drill them.</p>':'Only science cores can hold life. Try salty water and ice for microbes, and organic molecules, leopard spots, clay and carbonate for fossils. Clean the bit before you drill them.</p>'):''}</div>`).join('')}</div></div>`);
+  G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div></div><h2>How to play</h2><div class="stack">${(G.world.id==='eva3'?['c_scan','c_valve','c_bleed']:G.world.kind==='titan'?['t_drop','t_fly2','t_land','t_laser'].concat((career.finds||{}).t_lamp?['t_simon']:[]):G.world.kind==='climb'?['h_climb']:G.world.kind==='bennu'?['b_scout','b_fall','b_grab','b_flee','b_stow']:['drive','drone','laser','drill','scope']).map(k=>`<div class="panel"><h3 style="color:#8fe9ff">${RHOW[k].t}</h3><p class="sub" style="font-size:16px">${RHOW[k].s}</p>${RHOW[k].r.map(q=>`<div class="row" style="gap:12px;margin-top:8px;align-items:center;flex-wrap:nowrap"><canvas data-ic="${q[0]}" width="132" height="132" style="position:static;inset:auto;width:44px;height:44px;flex:none"></canvas><span style="font-size:16px">${q[1]}</span></div>`).join('')}${k==='scope'?'<p class="sub" style="font-size:16px;margin-top:10px">'+(shyMars()?'Only science cores can hold fossils. Try salty water, ice, organic molecules, leopard spots, clay and carbonate. Clean the bit before you drill them.</p>':'Only science cores can hold life. Try salty water and ice for microbes, and organic molecules, leopard spots, clay and carbonate for fossils. Clean the bit before you drill them.</p>'):''}</div>`).join('')}</div></div>`);
   document.querySelectorAll('canvas[data-ic]').forEach(c=>{ const x=c.getContext('2d'); x.scale(3,3); rvIcon(c.dataset.ic,x,22,22,20,.7); });
 }
 /* ---- map ---- */
@@ -6331,6 +6342,17 @@ Object.assign(BNI,{
  cllev:(c,x,y,s,T,L,D,B)=>{ const z=Math.sin(T*1.2)*.25; B('rgba(255,79,109,.4)',-.28,-.9,.56,.9); B('rgba(251,233,208,.15)',-.28,0,.56,.9); B('#5dff8a',-.28,z-.2,.56,.4); B('#fbe9d0',-.48,z-.08,.96,.16); },
  clfrost:(c,x,y,s,T,L,D,B)=>{ D('#0b1a26',0,0,.8); for(let i=0;i<6;i++){ const a=i/6*TAU; L('#dff4ff',2.5,[Math.cos(a)*.8,Math.sin(a)*.8],[Math.cos(a)*.25,Math.sin(a)*.25]); L('#dff4ff',2,[Math.cos(a)*.5,Math.sin(a)*.5],[Math.cos(a+.5)*.65,Math.sin(a+.5)*.65]); } }
 });
+/* ---------- Hadley Rille on foot: the level itself is in climb.js ---------- */
+const CL=window.SLClimb?SLClimb({THREE:THREED?THREE:null,G,cfg,ctx,cv,GL,clamp,lerp,TAU,mulberry,hashStr,txt,txtWrap,tone,buzz,FONT,proj,updateSky,makeSky,clearScene,struts,earthTex,loadImg,save,
+  get W(){ return W; },get H(){ return H; },get SA(){ return SA; },dif,diff:k=>DIFF[k],career:()=>career,clock:clockStr,clock0:()=>clock,len:U.len,g:U.g,glow:mkGlow,rockMat:bnRockMat,rocks:bnRocks,rockGeo:rvRockGeo,
+  lander:g=>buildLanderReal(g,shipVis()),suit:buildSuit,reach,helpAt:rvHelpAt,helpHUD:rvHelpHUD,probe:typeof pbProbeModel==='function'?pbProbeModel:null,
+  begin(mode,d){ ensureAudio(); run={world:G.world,state:'fly',result:null,particles:[],L:{x:0,y:0,th:0,thr:0,vx:0,vy:0},mode,tutorial:false,T:null,d,endT:0,after:''}; G.tutorial=false; G.paused=false; mine=null; dock=null; eva=null; rv=null; bn=null; tt=null; setControls(false); setDockCtl(false); $('#pausebtn').hidden=false; $('#banner').hidden=true; showUiScreen(''); },
+  end(res,wait){ $('#pausebtn').hidden=true; run.result=res; run.endT=wait; run.after='results'; }}):null;
+if(CL){ Object.assign(RHOW,CL.HOW); Object.assign(BNI,CL.ICONS); }
+function climbGate(){
+  if(!CL||!GL.on){ toast('This mission needs 3D graphics.'); return; } emuLoad(); if(EMU.st===2){ CL.start(); return; } if(climbGate.w) return; climbGate.w=true; toast('Suiting up'); const t0=performance.now(), mode=G.mode;
+  const tick=()=>{ if(EMU.st!==1||performance.now()-t0>12000){ climbGate.w=false; if(G.mode!==mode) return; if(EMU.st===2) CL.start(); else toast('The suit could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
+}
 /* ---------- main loop ---------- */
 let acc=0,last=performance.now(),clock=0;
 function update(dt){
@@ -6362,6 +6384,7 @@ function update(dt){
   }
   if(NATIVE) NATIVE.engine(G.paused||cfg.haptics!=='on'?0:G.mode==='fly'&&run&&run.state==='fly'?run.L.thr:G.mode==='dock'&&dock&&dock.state==='fly'?clamp((dock.use||0)*.35,0,.4):G.mode==='titan'&&tt&&tt.st==='go'&&!tt.help&&(tt.ph==='drop'||tt.ph==='fly'||tt.ph==='land')?clamp((tt.spin||0)*.1+(tt.up>0?.18:0),0,.35):0);
   if(G.mode==='jet'&&jet&&GL.jetO) stepJet(dt);
+  if(G.mode==='climb'&&CL&&CL.s&&GL.clO&&GL.key===CL.s&&!G.paused) CL.step(dt);
   if(G.mode==='rover'&&rv&&GL.rvO&&!G.paused) stepRover(dt);
   if(G.mode==='bennu'&&bn&&GL.bnO&&GL.key===bn.key&&!G.paused) stepBennu(dt);
   if(G.mode==='titan'&&tt&&GL.ttO&&GL.key===tt.key&&!G.paused) stepTitan(dt);
