@@ -167,6 +167,7 @@ function fixed(){ const s=S(), j=s.jb.j; s.jobs[j.id]=1; s.mode='walk'; s.mt=0; 
   m.k=m.k||{}; if(!m.k[j.id]){ m.k[j.id]=1; K.save(); openCard({t:j.t,d:j.d,hd:'Repair done',after:all}); } else all(); }
 function lift(dt){
   const s=S(), t=s.mt-1.6; if(t>0){ s.hv+=(.55+Math.min(1.4,t*.35))*dt; s.hy+=s.hv*dt; s.hs.off=1; const h=s.hy-HERON.y; if(h<16) for(let i=0;i<5;i++) if(Math.random()<dt*60){ const a=Math.random()*TAU, v=(5+Math.random()*5)*(1-h/20); X.spray(HERON.x+Math.cos(a)*(1+h*.2),HERON.y+.1,HERON.z+Math.sin(a)*(1+h*.2),Math.cos(a)*v,.3+Math.random()*1.4,Math.sin(a)*v); } if((s.lf=(s.lf||0)-dt)<0&&t<1.5){ s.lf=.12; tone(40+Math.random()*12,.2,'sine',.09); } }
+  if(s.mt>4&&!s.flt){ s.flt=1; const q=K.fleet&&K.fleet(); if(q) msg('“'+q+'”',4.5); }
   if(s.mt>9.5) endLift();
 }
 function endLift(){ const s=S(); s.away=1; s.mode=s.lb||'drive'; s.mt=0; s.snap=1; s.hs.off=1; const m=mem(); if(!m.lift){ m.lift=1; K.save(); openCard({...LIFT}); } }
