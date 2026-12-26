@@ -1,0 +1,95 @@
+@font-face{font-family:"Big Shoulders";font-weight:100 900;font-display:swap;src:url(/fonts/big-shoulders.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(/fonts/barlow-400.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(/fonts/barlow-600.woff2) format("woff2")}
+
+/* Colors come from the logo. */
+:root{
+  --navy:#01061a;--panel:#0a1430;--line:#26345a;--cream:#fff3e2;--soft:#b9bfd0;--teal:#25e0c8;
+  --display:"Big Shoulders","Arial Narrow",Impact,sans-serif;--body:Barlow,system-ui,sans-serif;
+  --gutter:clamp(1.25rem,4vw,4rem);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--navy);color:var(--cream);font:400 1.125rem/1.55 var(--body)}
+h1,h2,h3,p,ul,figure{margin:0}
+h2,h3{font-family:var(--display);font-weight:900;line-height:1;text-wrap:balance}
+h2{font-size:clamp(2.5rem,6vw,4.5rem)}
+p{text-wrap:pretty}
+a{color:var(--teal);text-underline-offset:.2em}
+a:hover{color:var(--cream)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+img{display:block;max-width:100%;height:auto}
+
+/* ---- top of the page: the drop ---- */
+.drop{min-height:100svh;display:grid;grid-template-rows:auto minmax(25rem,1fr) auto}
+.intro{display:grid;gap:1.25rem 4rem;padding:1.5rem var(--gutter);align-items:center}
+.intro img{width:min(100%,38rem)}
+.pitch{display:grid;gap:1rem;justify-items:start;max-width:34rem}
+.pitch p{font-size:1.25rem;line-height:1.4}
+.act{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.25rem}
+.act span{color:var(--soft);font-size:1rem}
+button{font:800 1.5rem/1 var(--display);color:var(--navy);background:var(--teal);border:0;border-radius:.5rem;padding:.85rem 1.4rem;cursor:pointer;touch-action:manipulation}
+button:hover{background:var(--cream)}
+button:active{translate:0 2px}
+
+.worlds{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;list-style:none;padding:0}
+.worlds li{display:grid;grid-template-rows:1fr auto;min-width:0}
+.sky{position:relative;overflow:hidden;background:var(--panel)}
+.sky>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+/* The track is 100 meters tall. --s is how far the ship has fallen, from 0 to 1. */
+.track{position:absolute;inset:4.5rem 0 14%}
+.ship{position:absolute;left:50%;top:calc(var(--s,0)*100%);width:clamp(2.1rem,4.6vw,4.2rem);translate:-50% -100%;fill:var(--cream);stroke:var(--cream);filter:drop-shadow(0 0 2px var(--navy)) drop-shadow(0 0 5px var(--navy))}
+.hard .ship{rotate:11deg}
+.dust{position:absolute;left:50%;top:100%;width:min(9rem,90%);height:1.2rem;translate:-50% -65%;border-radius:50%;background:var(--cream);opacity:0;filter:blur(7px)}
+@media (prefers-reduced-motion:no-preference){
+  .down .dust{animation:dust 1.1s ease-out}
+  @keyframes dust{from{opacity:.75;scale:.2 .6}to{opacity:0;scale:1.2 1.5}}
+}
+.read{padding:.7rem .35rem .8rem;text-align:center;font-family:var(--display);line-height:1.1;font-variant-numeric:tabular-nums}
+.read b{display:block;font-weight:900;font-size:clamp(1.15rem,2.2vw,1.9rem)}
+.read .g{display:block;color:var(--soft);font-weight:500;font-size:clamp(.9rem,1.3vw,1.15rem)}
+.read .t{display:block;margin-top:.45rem;font-weight:800;color:var(--teal);font-size:clamp(1.15rem,2vw,1.7rem)}
+.read .v{display:block;min-height:1.1em;font-weight:500;font-size:clamp(.875rem,1.3vw,1.15rem)}
+.unit{white-space:nowrap}
+@media (max-width:40rem){.unit{display:block}}
+.result{padding:1.1rem var(--gutter) 1.4rem;border-top:1px solid var(--line);min-height:5.6rem}
+.result p{max-width:62rem}
+.result .fine{color:var(--soft);font-size:1rem}
+@media (min-width:62rem){
+  .intro{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);padding-block:1.75rem}
+  .intro img{width:100%;max-width:46rem}
+}
+
+/* ---- missions ---- */
+.jobs{padding:clamp(4rem,9vw,8rem) 0 clamp(3rem,7vw,6rem)}
+.jobs>header{padding:0 var(--gutter);display:grid;gap:1rem;max-width:56rem}
+.jobs>header p{font-size:1.25rem;color:var(--soft);max-width:40rem}
+.reel{display:flex;gap:clamp(1.25rem,2.5vw,2.25rem);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:var(--gutter);list-style:none;margin-top:2.5rem;padding:4px var(--gutter) 1.75rem;scrollbar-color:var(--teal) var(--panel)}
+.reel li{flex:0 0 min(17.5rem,74vw);scroll-snap-align:start;display:grid;gap:.6rem;align-content:start}
+.reel img{width:100%;border-radius:1rem;border:1px solid var(--line);margin-bottom:.5rem}
+.reel h3{font-size:2rem}
+.reel p{font-size:1.0625rem;line-height:1.45}
+.reel .real{color:var(--soft);border-top:1px solid var(--line);padding-top:.6rem}
+.real b{color:var(--teal);font-weight:600}
+
+/* ---- close ---- */
+.soon{background:var(--teal);color:var(--navy);padding:clamp(3rem,7vw,6rem) var(--gutter);display:grid;gap:clamp(1.25rem,3vw,2.5rem)}
+.soon h2{font-size:clamp(3.25rem,11vw,9rem);line-height:.9}
+.soon p{max-width:40rem;font-size:1.25rem;line-height:1.45}
+.soon :focus-visible{outline-color:var(--navy)}
+
+footer{padding:2.5rem var(--gutter) 3rem;display:grid;gap:1.25rem;color:var(--soft);font-size:1rem}
+footer nav{display:flex;flex-wrap:wrap;gap:.25rem 1.75rem}
+footer nav a{padding:.5rem 0}
+footer small{font-size:.9375rem;max-width:64rem}
+
+/* ---- support and privacy ---- */
+.plain header{padding:1.5rem var(--gutter);border-bottom:1px solid var(--line)}
+.plain header img{width:12rem}
+.plain header a{display:inline-block}
+.plain main{padding:clamp(2.5rem,6vw,5rem) var(--gutter);max-width:calc(42rem + 2*var(--gutter));display:grid;gap:1rem}
+.plain h1{font:900 clamp(3rem,8vw,5rem)/.95 var(--display)}
+.plain h2{font-size:1.9rem;margin-top:1.5rem}
+.plain .when{color:var(--soft)}
+.plain footer{border-top:1px solid var(--line)}

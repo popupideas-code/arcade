@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExoFall: a spaceflight game with real gravity</title>
+<meta name="description" content="Land, dock, drill, drive and walk in space, with the real pull of every world. Coming to iPhone.">
+<meta name="theme-color" content="#01061a">
+<link rel="canonical" href="https://exofall.app/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ExoFall: a spaceflight game with real gravity">
+<meta property="og:description" content="Land, dock, drill, drive and walk in space, with the real pull of every world. Coming to iPhone.">
+<meta property="og:url" content="https://exofall.app/">
+<meta property="og:image" content="https://exofall.app/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.png" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/drop.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" hidden><defs><g id="lander" stroke="none"><circle cx="524" cy="297" r="27"/><path d="M514 318h20v32h-20zM442 347h164l64 117v46l52 9-10 20H604l-38-113h-84l-38 113H336l-10-20 52-9v-46zM364 395l58-38-48 94-10-8zM684 395l-58-38 48 94 10-8zM384 546h30v84l-30-12zM664 546h-30v84l30-12zM428 546h192v84H428zM467 644h114v28H467zM185 740h113v30H185zM750 740h113v30H750z"/><path d="M335 525 240 755M713 525l95 230M345 540l55 72-118 66M703 540l-55 72 118 66" fill="none" stroke="#fff3e2" stroke-width="22"/></g></defs></svg>
+<main>
+  <section class="drop">
+    <div class="intro">
+      <h1><img src="/img/logo.webp" width="1400" height="363" alt="ExoFall" fetchpriority="high"></h1>
+      <div class="pitch">
+        <p>A spaceflight game where every world pulls as hard as the real one. Coming to iPhone.</p>
+        <div class="act" hidden><button type="button" id="go">Drop the landers</button><span>100 meters up, engines off</span></div>
+      </div>
+    </div>
+    <ul class="worlds">
+      <li data-g="0.0057" data-name="Phobos">
+        <div class="sky"><img src="/img/drop-phobos.webp" width="480" height="1600" alt="">
+          <div class="track"><i class="dust"></i><svg class="ship" viewBox="170 260 710 520" aria-hidden="true"><use href="#lander"/></svg></div></div>
+        <div class="read"><b>Phobos</b><span class="g">0.0057 <span class="unit">m/s²</span></span><span class="t">3:07</span><span class="v">1 m/s</span></div>
+      </li>
+      <li data-g="0.25" data-name="Vesta">
+        <div class="sky"><img src="/img/drop-vesta.webp" width="480" height="1600" alt="">
+          <div class="track"><i class="dust"></i><svg class="ship" viewBox="170 260 710 520" aria-hidden="true"><use href="#lander"/></svg></div></div>
+        <div class="read"><b>Vesta</b><span class="g">0.25 <span class="unit">m/s²</span></span><span class="t">28.3 s</span><span class="v">7 m/s</span></div>
+      </li>
+      <li data-g="1.62" data-name="Moon">
+        <div class="sky"><img src="/img/drop-moon.webp" width="480" height="1600" alt="">
+          <div class="track"><i class="dust"></i><svg class="ship" viewBox="170 260 710 520" aria-hidden="true"><use href="#lander"/></svg></div></div>
+        <div class="read"><b>Moon</b><span class="g">1.62 <span class="unit">m/s²</span></span><span class="t">11.1 s</span><span class="v">18 m/s</span></div>
+      </li>
+      <li data-g="3.71" data-name="Mars">
+        <div class="sky"><img src="/img/drop-mars.webp" width="480" height="1600" alt="">
+          <div class="track"><i class="dust"></i><svg class="ship" viewBox="170 260 710 520" aria-hidden="true"><use href="#lander"/></svg></div></div>
+        <div class="read"><b>Mars</b><span class="g">3.71 <span class="unit">m/s²</span></span><span class="t">7.3 s</span><span class="v">27 m/s</span></div>
+      </li>
+      <li data-g="8.87" data-name="Venus">
+        <div class="sky"><img src="/img/drop-venus.webp" width="480" height="1600" alt="">
+          <div class="track"><i class="dust"></i><svg class="ship" viewBox="170 260 710 520" aria-hidden="true"><use href="#lander"/></svg></div></div>
+        <div class="read"><b>Venus</b><span class="g">8.87 <span class="unit">m/s²</span></span><span class="t">4.7 s</span><span class="v">42 m/s</span></div>
+      </li>
+      <li data-g="9.81" data-name="Earth">
+        <div class="sky"><img src="/img/drop-earth.webp" width="480" height="1600" alt="">
+          <div class="track"><i class="dust"></i><svg class="ship" viewBox="170 260 710 520" aria-hidden="true"><use href="#lander"/></svg></div></div>
+        <div class="read"><b>Earth</b><span class="g">9.81 <span class="unit">m/s²</span></span><span class="t">4.5 s</span><span class="v">44 m/s</span></div>
+      </li>
+    </ul>
+    <div class="result">
+      <p id="say" role="status">How long a 100 meter fall takes on six worlds, and how fast you hit the ground.</p>
+      <p class="fine">Real surface gravity, with the air left out so it’s a fair race.</p>
+    </div>
+  </section>
+
+  <section class="jobs" aria-labelledby="jobs">
+    <header><h2 id="jobs">Falling is only the first job</h2>
+      <p>Start with one lander and work your way out across the solar system. Every kind of mission has some real spaceflight in it.</p></header>
+    <ul class="reel" tabindex="0" aria-label="Missions, scrolls sideways">
+      <li><img src="/img/land.webp" width="640" height="1387" loading="lazy" alt="The lander falling toward ice cliffs on Europa, with Jupiter filling the sky"><h3>Land</h3><p>Bring the ship down softly on seven worlds, from icy Europa to the crushing air of Venus.</p><p class="real"><b>In real life:</b> Europa is a little smaller than our Moon, and its icy crust probably hides an ocean of salt water.</p></li>
+      <li><img src="/img/dock.webp" width="640" height="1387" loading="lazy" alt="Docking controls lined up on the space station’s front port, with Europe and Africa below"><h3>Dock</h3><p>Line up with the space station and ease in. Mission control stops you twice on the way.</p><p class="real"><b>In real life:</b> Crews aim to touch at about 0.1 meters per second, slower than a crawl. Both ships are doing 7.7 kilometers per second.</p></li>
+      <li><img src="/img/walk.webp" width="640" height="1387" loading="lazy" alt="A spacewalker holding a handrail on the outside of the space station"><h3>Walk in space</h3><p>Climb the outside of the station by its handrails, clip your tether and fix what broke.</p><p class="real"><b>In real life:</b> A drifting spacewalker can’t stop alone. With nothing to push on, you keep moving at the same speed.</p></li>
+      <li><img src="/img/drill.webp" width="640" height="1387" loading="lazy" alt="The lander coming down on Phobos, with Mars behind it"><h3>Drill</h3><p>Anchor to Phobos, Vesta and Ceres, then keep the drill in the green while the heat climbs.</p><p class="real"><b>In real life:</b> On Phobos, a 70 kilogram person weighs about as much as a golf ball does on Earth.</p></li>
+      <li><img src="/img/drive.webp" width="640" height="1387" loading="lazy" alt="A six-wheeled rover on the red ground of Jezero Crater"><h3>Drive</h3><p>Take a rover across Jezero Crater, scout with a drone and get your samples back before dark.</p><p class="real"><b>In real life:</b> The game’s ground is built from maps of the real crater, where the Perseverance rover landed in 2021.</p></li>
+      <li><img src="/img/sample.webp" width="640" height="1387" loading="lazy" alt="A spacecraft circling the boulder-covered asteroid Bennu"><h3>Grab a piece of an asteroid</h3><p>Scout Bennu, pick a gap between the boulders, touch down for seconds and get away.</p><p class="real"><b>In real life:</b> NASA did this in 2020. The capsule that came home in 2023 held 121.6 grams of Bennu.</p></li>
+      <li><img src="/img/rescue.webp" width="640" height="1387" loading="lazy" alt="The lander over the Moon’s cratered surface, with an arrow pointing to the stranded crew"><h3>Bring people home</h3><p>Find a stranded crew, get them aboard, then fly back up to orbit before the air runs out.</p><p class="real"><b>In real life:</b> There’s no air to slow you on the Moon, so a low orbit means going about 1.7 kilometers per second sideways.</p></li>
+    </ul>
+  </section>
+
+  <section class="soon">
+    <h2>Coming to iPhone</h2>
+    <p id="phobos">ExoFall is being built and tested now. The App Store link will be here when it’s ready.</p>
+  </section>
+</main>
+<footer>
+  <nav aria-label="Footer"><a href="/">ExoFall</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="https://popupideas.com">Made by PopUpIdeas</a></nav>
+  <small>Space station, spacesuit, rover, OSIRIS-REx and Bennu models: NASA. Earth imagery: NASA Blue Marble. Clouds: shadedrelief.com. Mars ground and skyline photos: NASA/JPL-Caltech/MSSS/ASU. Jezero terrain: USGS Astrogeology, NASA/JPL-Caltech/MSSS. Star map: NASA/Goddard Scientific Visualization Studio, Gaia DR2: ESA/Gaia/DPAC. NASA does not endorse this game.</small>
+</footer>
+</body>
+</html>
