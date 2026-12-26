@@ -55,3 +55,25 @@ Put the inputs in this folder and run the numbered scripts in order. Inputs: `su
 | White crust rock | Sample 15415 and the magma ocean idea, which is why the note says "scientists think" |
 
 The places are made up. The tools match the ones used on Apollo: tongs, scoop, rake, hammer and drive tube.
+
+## Moon Rover Repair
+
+`img/hadley-drive.bin` holds the plain north of the ship: heights every 2 m from `NAC_DTM_APOLLO15`, and 1,475 craters found in the orbiter photo M111578606 by `7_drive.py`. The game carves the craters in when the mission starts. Made up: ground detail under 2 m, the stones, and the smallest hollows.
+
+Inputs for `7_drive.py`: `dtm.npy` (rows 6284 to 7308 of the height map), `ortoN.npy` (the photo from 200 m west and 640 m north of the ship) and `zero.npy` (the height the game calls 0).
+
+| Note or card | Checked against |
+| --- | --- |
+| Rover: 210 kg, woven steel wheels, gyro and wheel counting, farthest 7.6 km from the lander | nssdc.gsfc.nasa.gov/planetary/lunar/apollo_lrv.html |
+| Titanium treads, rubber tires heavier, folded up | Smithsonian, lunar rover wheel A19750830000, and NASA's roving vehicle guide |
+| Walk-back rule | NASA SP-4204, chapter 23, and SP-350 |
+| 18 km/h downhill | Guinness World Records, lunar speed record, 13 December 1972 |
+| Fender made of four maps, tape and clamps | nasa.gov, "Duct Tape Saves the Day", and airandspace.si.edu, "Duct Tape Auto Repair on the Moon" |
+| Moonquakes over ten minutes | NASA, "Moonquakes", 2006 (phys.org/news/2006-03-moonquakes) |
+| Two landers tipped over in 2024 | Japan's SLIM in January and Odysseus in February |
+| Dust had to be brushed off cameras, batteries and radiators at every stop | NASA reports on Apollo dust problems (ntrs.nasa.gov) |
+| Apollo 15 stood tilted by about 11 degrees | nasa.gov, "50 Years Ago, Apollo 15 on the Moon at Hadley-Apennine": 6.9 degrees back and 8.6 left, 11 together |
+| Antenna pointed at Earth by hand through a sight | Apollo Lunar Surface Journal, Apollo 15 mission summary |
+| Lift-off filmed by the rover's camera, steered from Houston | airandspace.si.edu, "Apollo 17 Liftoff from Moon" |
+
+The rover model follows the real one's size: 3.1 m long, 2.3 m between the axles, wheels 82 cm across. In the game it is a little quicker to turn, and its springs are softer.
