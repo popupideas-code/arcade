@@ -115,6 +115,9 @@ h2{font-size:38px;font-weight:900;line-height:1}
 .ctl.rbtn{width:48px;height:48px;border-radius:14px}
 .ctl.dbtn{width:104px;height:70px;border-radius:16px;font:700 22px var(--font);color:var(--ink)}
 .rcol{display:flex;flex-direction:column;align-items:center;gap:14px}
+#bW{position:absolute;left:calc(var(--sal) + 57px);bottom:calc(var(--sab) + 106px);width:84px;height:84px;font:700 19px/1 var(--font);border-color:var(--gold);color:var(--gold)}
+#bW.call{background:rgba(255,210,61,.3);animation:bwcall .8s ease-in-out infinite alternate}
+@keyframes bwcall{to{box-shadow:0 0 0 9px rgba(255,210,61,.25)}}
 .ctl.dn{width:64px;height:64px;border-color:rgba(143,211,255,.75)}
 .ctl.dn.on{background:rgba(143,211,255,.3);border-color:#8fd3ff}
 .sw{width:40px;height:40px;border-radius:50%;border:2px solid rgba(251,233,208,.3);padding:0}
@@ -183,6 +186,7 @@ h3{font-size:22px;margin-top:8px}
     <button class="ctl" id="bL" aria-label="Rotate left"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7 L10 17 L20 27"/></svg></button>
     <button class="ctl" id="bR" aria-label="Rotate right"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7 L24 17 L14 27"/></svg></button>
   </div>
+  <button class="ctl" id="bW" hidden>Cable</button>
   <div class="rcol"><button class="ctl dn" id="bD" aria-label="Down thrusters"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L15 22"/><path d="M8 16 L15 24 L22 16"/></svg></button><button class="ctl thrust" id="bT" aria-label="Thrust"><svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 5 L23 29"/><path d="M13 20 L23 5 L33 20"/><path d="M17 36 Q23 44 29 36" stroke="#ff9a3c"/></svg></button></div>
 </div>
 <div id="dockctl">
@@ -241,7 +245,9 @@ const WORLDS = [
  {id:'eva',name:'Spacewalk',kind:'eva',g:0,atmo:'Vacuum',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#f2e6c9',glow:'242,230,201',diff:'Medium',pay:24,crash:7,cost:1},
  {id:'eva2',name:'Debris Strike',kind:'eva',g:0,atmo:'Vacuum',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#ff9a5c',glow:'255,154,92',diff:'Hard',pay:38,crash:9,cost:1},
  {id:'eva3',name:'Coolant Leak',kind:'eva',g:0,atmo:'Vacuum',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#7fdcff',glow:'127,220,255',diff:'Hard',pay:42,crash:9,cost:1},
- {id:'jet',name:'Fly Around',kind:'jet',g:0,atmo:'Vacuum',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#9ad7ff',glow:'154,215,255',diff:'Relaxed',pay:0,crash:0,cost:0}
+ {id:'jet',name:'Fly Around',kind:'jet',g:0,atmo:'Vacuum',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#9ad7ff',glow:'154,215,255',diff:'Relaxed',pay:0,crash:0,cost:0},
+ {id:'hadley',name:'Moon: Hadley Rille',base:'moon',kind:'probe',g:1.62,atmo:'None',drag:0,wind:0,thrust:6,fuel:92,alt:95,vx:4,vy:-4,amp:0,jag:0,craters:0,color:'#7fd6c8',glow:'127,214,200',diff:'Medium',pay:24,crash:8,cost:1},
+ {id:'enceladus',name:'Enceladus',kind:'probe',g:.113,atmo:'Vapor plumes',drag:0,wind:0,thrust:1.5,fuel:75,alt:70,vx:2,vy:-2.5,amp:0,jag:0,craters:0,color:'#9fe0ff',glow:'159,224,255',diff:'Hard',pay:36,crash:10,cost:1.3}
 ];
 const WBY = Object.fromEntries(WORLDS.map(w=>[w.id,w]));
 const RESCUE=[
@@ -262,6 +268,8 @@ const UPG = {
   legs:  {name:'Landing legs',      desc:'Survive faster, tilted touchdowns',cost:5},
   guide: {name:'Pad guide',         desc:'Arrow to the widest pad',          cost:3},
   scan:  {name:'Hazard scanner',    desc:'Shows where you would hit',        cost:4},
+  cradle:{name:'Padded cradle',     desc:'Knocks cost the probe half as much',cost:4},
+  foil:  {name:'Cooler exhaust',    desc:'The probe heats up 40% less',      cost:4},
   heat:  {name:'Heat shield',       desc:'40% more time in the atmosphere',  cost:5},
   assist:{name:'Docking assist',    desc:'Holds position and brakes near the port',cost:4},
   cargo: {name:'Cargo contract',    desc:'Pays $12M more on a clean dock',   cost:4}
@@ -286,7 +294,7 @@ const HANGAR=[
 const PAINT={teal:'#35e0c9',coral:'#ff4f6d',gold:'#ffd23d',green:'#5dff8a',violet:'#a9a1ff',ink:'#fbe9d0'};
 const TRAIL={amber:{a:0xff9a3c,b:0xffd23d,p:[1,.6,.2]},teal:{a:0x35e0c9,b:0xbafff5,p:[.2,.9,.8]},coral:{a:0xff4f6d,b:0xffb0b8,p:[1,.3,.4]},violet:{a:0xa9a1ff,b:0xe0dcff,p:[.65,.6,1]}};
 function shipVis(){ const lk=career.look||{}; return {legs:hl('legs'),thrust:hl('thrust'),vent:hl('vent'),eff:hl('eff'),level:hl('level'),scan:hl('scan'),guide:hl('guide'),cool:hl('cool'),timing:hl('timing'),od:hl('od'),rcs:hl('rcs'),roll:hl('roll'),paint:lk.paint||'teal',trail:lk.trail||'amber'}; }
-const upKeys = w => { const own=k=>(k==='scan'&&hl('scan'))||(k==='guide'&&hl('guide')); let ks; if(w.kind==='eva'||w.kind==='jet'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan') return []; if(w.kind==='dock') ks=['fuel','assist','cargo']; else if(w.kind==='rescue') ks=['fuel','thrust','legs','guide','scan','bay']; else ks=['fuel','thrust','legs','guide','scan'].concat(w.heat?['heat']:[]); return ks.filter(k=>!own(k)); };
+const upKeys = w => { const own=k=>(k==='scan'&&hl('scan'))||(k==='guide'&&hl('guide')); let ks; if(w.kind==='eva'||w.kind==='jet'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan') return []; if(w.kind==='dock') ks=['fuel','assist','cargo']; else if(w.kind==='probe') ks=['fuel','thrust','cradle','foil']; else if(w.kind==='rescue') ks=['fuel','thrust','legs','guide','scan','bay']; else ks=['fuel','thrust','legs','guide','scan'].concat(w.heat?['heat']:[]); return ks.filter(k=>!own(k)); };
 const ORE = {
   rock: {lanes:3,bpm:84, beats:28,y:.2, name:'Rock',      col:'#cfc4b4',root:55,   types:{hold:0,  crystal:0,  dud:.08}},
   metal:{lanes:3,bpm:104,beats:34,y:.24,name:'Metallic',  col:'#ffd23d',root:58.27,types:{hold:.08,crystal:.07,dud:.1}},
@@ -296,7 +304,7 @@ const LANE_F=[440,523.25,587.33,659.25];
 const PAD_COL = {1:'#5dff8a',2:'#ffd23d',3:'#ff4f6d'};
 
 /* stars needed to open each world */
-const NEED={moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
+const NEED={moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,hadley:3,enceladus:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
 // the app tells a story, so its big missions open one by one and the Titan lake, where it ends, comes late
 if(NATIVE) Object.assign(NEED,{rover:5,bennu:8,jezero:11,tshore:24});
 const DOCKLIMR={tol:1.2,vc:.35,vl:.25,sway:1.2};   // rescue return: tired crew, gentler limits
@@ -325,6 +333,8 @@ const SCI={
  gas:  {find:'carb',  w:'jezero',name:'Carbonate gas',     desc:'8% more thruster fuel for docking',  hint:'Prove a pale patch in an old Mars river channel', why:'Heat carbonate rock and it gives off carbon dioxide, a gas that can push a small thruster.'},
  thrust:{find:'b_carb',w:'bennu',name:'Carbon nozzle',     desc:'5% more engine thrust',              hint:'Bring home the dark dust of Bennu', why:'Carbon stays strong at heat that melts steel, so rocket nozzles are lined with it.'},
  air:  {find:'b_clay',w:'bennu', name:'Mineral air filter',desc:'Rescued crews have 8% more oxygen',  hint:'Bring home a mineral that remembers water', why:'Clay and its mineral cousins soak up gases. The space station traps carbon dioxide with a similar mineral.'},
+ cable:{find:'p_rille',w:'hadley',name:'Basalt cable',    desc:'Loads swing less below the ship',    hint:'Bring back the probe from a gorge on the Moon', why:'Melted basalt can be spun into strong fibers, and the Moon is full of basalt.'},
+ vent: {find:'p_plume',w:'enceladus',name:'Steam jets',   desc:'Down thrusters push 10% harder',     hint:'Bring back the probe from the cracks on Enceladus', why:'Hot steam makes a simple thruster. Small satellites have already flown with water as their fuel.'},
  burn: {find:'t_rain',w:'tshore',name:'Methane engine',    desc:'Engines burn 5% less fuel',          hint:'Finish the survey on Titan', why:'Methane is a rocket fuel, and on Titan it falls as rain.'}
 };
 const sci=k=>NATIVE&&!G.chal&&(career.finds||{})[SCI[k].find]?1:0;
@@ -549,6 +559,10 @@ const STORY={
  jet_a:"No job today. Sixteen sunrises a day up here. Go and catch one.",
  reuropa_a:"Jupiter's radiation is rough out here. Don't leave them standing in it.",
  rvesta_a:"Weak gravity cuts both ways. Easy to leave, easy to overshoot.",
+ hadley_a:"Echo slid in while it was reading the walls. It is still talking. Go and get it.",
+ hadley_c:"Every layer in that wall was once a river of lava. Now we can count them.",
+ enceladus_a:"This ice is thinner than it looks, and there is an ocean pushing up through the cracks.",
+ enceladus_c:"Most of that vapor escapes to space. It makes one of Saturn's rings. You just flew through the source.",
  rceres_a:"You weigh almost nothing here. Your momentum hasn't heard.",
  rmercury_a:"Hot in the sunlight, brutally cold in the shade. Be quick either way."
 };
@@ -590,7 +604,7 @@ function storyTick(dt){
   else if(G.mode==='titan'&&tt){ if(tt.leg===0&&tt.lab&&tt.lab.g.some(g=>g.c)) once('lake_b',3,0); }
 }
 function voiceFlight(r){
-  if(r.state!=='fly') return;
+  if(r.state!=='fly') return; if(r.pb){ pbVoice(r); return; }
   const L=r.L, lim=r.lim, alt=altOf(r), sv=-L.vy, v=r.vc||(r.vc={prev:alt,started:false,f25:false,f10:false,f0:false,heat:false});
   if(!v.started&&r.t>.4){
     v.started=true;
@@ -680,6 +694,7 @@ function bindHold(el,key){
   el.addEventListener('contextmenu',e=>e.preventDefault());
 }
 bindHold($('#bL'),'left'); bindHold($('#bR'),'right'); bindHold($('#bT'),'thrust'); bindHold($('#bD'),'down'); bindHold($('#dF'),'fwd'); bindHold($('#dB'),'brk'); bindHold($('#rL'),'rl'); bindHold($('#rR'),'rr'); $('#dA').addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAudio(); dockAbort(); });
+$('#bW').addEventListener('pointerdown',e=>{ e.preventDefault(); ensureAudio(); pbCable(); });
 const jb=$('#joy'), kn=$('#knob');
 function joySet(e){
   const r=jb.getBoundingClientRect(), R=r.width/2; let dx=(e.clientX-(r.left+R))/R, dy=(e.clientY-(r.top+R))/R; const m=Math.hypot(dx,dy);
@@ -708,6 +723,7 @@ window.addEventListener('keydown',e=>{
     if(e.key==='Escape'||e.key==='p') togglePause();
     return;
   }
+  if((e.key==='c'||e.key==='C')&&!e.repeat) pbCable();
   const k = KEYS[e.key];
   if(k){ inp[k]=true; e.preventDefault(); ensureAudio(); }
   if(e.key==='Escape'||e.key==='p'||e.key==='P') togglePause();
@@ -780,6 +796,7 @@ function makeTerrain(w,rng,pads,Wt,step){
   return {h,N,W:Wt,step,max:mx};
 }
 function groundAt(T,x){
+  if(T.at) return T.at(x);
   let f=x/T.step; f=((f%T.N)+T.N)%T.N;
   const i=Math.floor(f), t=f-i, a=T.h[i], b=T.h[(i+1)%T.N];
   return a+(b-a)*t;
@@ -794,6 +811,7 @@ const starStr=(m,big)=>`<span class="stars${big?' big':''}">${[1,2,4].map(b=>`<i
 const clockStr=t=>{ t=Math.max(0,Math.round(t)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
 function starGoals(w){
   if(w.kind==='mine') return ['Bank the ore',boreOn()?'Drill with 3 slips or fewer':'Drill with 3 misses or fewer','Bring back metal or rare ore'];
+  if(w.kind==='probe') return ['Bring Echo home','Save 90% of its data','Never scrape a wall'];
   if(w.kind==='dock') return ['Dock safely','Keep every speed gate clean','Dock within '+clockStr(DOCKPAR[dif()])];
   if(w.kind==='titan') return ['Finish the survey','Read all three clues right','Never crash or need a rescue'];
   if(w.kind==='bennu') return ['Bring home 60 grams','Bring home 120 grams','Take no hits'];
@@ -806,6 +824,7 @@ function starGoals(w){
 }
 function earnedStars(r,res){
   if(!res.ok) return 0; let m=1;
+  if(res.kind==='probe') return 1|(res.data>=90?2:0)|(res.touch?0:4);
   if(res.kind==='titan') return (res.contact?1:0)|(res.right>=3?2:0)|(res.resc?0:4);
   if(res.kind==='bennu') return (res.n>=60?1:0)|(res.n>=120?2:0)|(res.hits?0:4);
   if(res.kind==='rover') return (res.n>=3?1:0)|(res.proof?2:0)|(res.n>=6?4:0);
@@ -819,7 +838,7 @@ function earnedStars(r,res){
 const goalsHTML=(w,m)=>`<div class="goals">${starGoals(w).map((g,i)=>`<div class="${m&(1<<i)?'on':''}"><i>★</i>${g}</div>`).join('')}</div>`;
 function dayKey(off){ const d=new Date(); if(NATIVE) return new Date(d.getTime()+(off||0)*864e5).toISOString().slice(0,10);   // the app's leaderboard needs one day for everyone
   d.setDate(d.getDate()+(off||0)); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function dailyWorld(){ const p=dayKey().split('-').map(Number), n=Math.round(Date.UTC(p[0],p[1]-1,p[2])/864e5), pool=WORLDS.filter(w=>w.kind!=='rescue'&&w.kind!=='eva'&&w.kind!=='jet'&&w.kind!=='rover'&&w.kind!=='bennu'&&w.kind!=='titan'); return pool[(n*4)%pool.length]; }
+function dailyWorld(){ const p=dayKey().split('-').map(Number), n=Math.round(Date.UTC(p[0],p[1]-1,p[2])/864e5), pool=WORLDS.filter(w=>w.kind!=='probe'&&w.kind!=='rescue'&&w.kind!=='eva'&&w.kind!=='jet'&&w.kind!=='rover'&&w.kind!=='bennu'&&w.kind!=='titan'); return pool[(n*4)%pool.length]; }
 function dailyRec(){ const k=dayKey(); let q=career.daily; if(q.d!==k){ q=career.daily={d:k,tries:0,best:0,st:0,streak:q.streak||0,last:q.last||'',top:q.top||0}; } return q; }
 const dayLabel=()=>new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:NATIVE?'UTC':undefined});
 
@@ -904,14 +923,14 @@ function newRun(world,seed,sel,opts){
   const L={x:sx,y:groundAt(T,sx)+world.alt,vx:(rng()*2-1)*world.vx,vy:world.vy,th:0,om:0,thr:0,dthr:0};
   const fuelMax=world.fuel*2*d.fuel*(up.fuel?1.3:1)*(1+.08*sci('fuel'));
   return {world,seed,T,pads,stars,up,lim,diff:dk,d,L,state:'fly',mode:'fly',t:0,thrTime:0,
-    fuel:fuelMax,fuelMax,thrust:world.thrust*(up.thrust?1.25:1)*(1+.1*hl('thrust'))*(1+.05*sci('thrust'))*(1-dmg()*.0012),vent:(.4+.15*hl('vent'))*({easy:1.2,realistic:1,hard:.8}[dk]),burn:(1-.08*hl('eff'))*(1-.05*sci('burn')),level:hl('level'),legD:0,
+    fuel:fuelMax,fuelMax,thrust:world.thrust*(up.thrust?1.25:1)*(1+.1*hl('thrust'))*(1+.05*sci('thrust'))*(1-dmg()*.0012),vent:(.4+.15*hl('vent'))*(1+.1*sci('vent'))*({easy:1.2,realistic:1,hard:.8}[dk]),burn:(1-.08*hl('eff'))*(1-.05*sci('burn')),level:hl('level'),legD:0,
     windA:world.wind*d.wind*(rng()<.5?-1:1),wp1:rng()*TAU,wp2:rng()*TAU,
     heatLeft:world.heat?world.heat*(up.heat?1.4:1)*(1+.15*sci('heat')):undefined,heatMax:world.heat?world.heat*(up.heat?1.4:1)*(1+.15*sci('heat')):0,
     endT:0,after:'',result:null,particles:[],flash:0,tutorial:!!opts.tutorial,strand:0,cargo:0,patch:null,vyIn:0,startAlt:world.alt};
 }
 const windAt = r => r.windA*(.6*Math.sin(.35*r.t+r.wp1)+.4*Math.sin(.9*r.t+r.wp2)+(r.gst?2.4*Math.pow(Math.max(0,Math.sin(.95*r.t+r.wp2)),14)*(Math.sin(.31*r.t+r.wp1)<0?-1:1):0));
 const footW = (L,lx,ly) => { const c=Math.cos(L.th), s=Math.sin(L.th); return {x:L.x+lx*c+ly*s, y:L.y-lx*s+ly*c}; };
-const altOf = r => Math.max(0, r.L.y-6-groundAt(r.T,r.L.x));
+const altOf = r => r.pb?r.pb.alt:Math.max(0, r.L.y-6-groundAt(r.T,r.L.x));
 
 function stepFlight(dt){
   const r=run;
@@ -937,6 +956,7 @@ function stepFlight(dt){
   if(w.drag){ const sp=Math.hypot(L.vx,L.vy), dk=w.drag*(r.mode==='ascent'&&r.asc?Math.exp(-Math.max(0,L.y-6-r.asc.y0)/150):1); ax-=dk*sp*L.vx; ay-=dk*sp*L.vy; }
   if(w.wind) ax+=windAt(r);
   L.vx+=ax*dt; L.vy+=ay*dt; L.x+=L.vx*dt; L.y+=L.vy*dt;
+  if(r.pb){ pbStep(r,dt); return; }
   L.x=wrapX(L.x,r.T.W);
   if(r.leak&&r.mode==='fly'){ r.fuel=Math.max(0,r.fuel-r.leak*dt); if(Math.random()<dt*14) r.particles.push({x:L.x+3,y:L.y-1,vx:L.vx+1+Math.random()*2,vy:L.vy-1-Math.random()*2,a:0,va:0,l:.5,life:.7}); }
   if(r.heatLeft!==undefined){ r.heatLeft-=dt; if(r.heatLeft<=0){ doCrash(r,'The hull overheated'); return; } }
@@ -1941,7 +1961,7 @@ function drawAscentHUD(r,lsx,lsy){
 /* ---------- flow ---------- */
 const DOWN_HTML=$('#bD').innerHTML, STAGE_HTML='<span class="stagelbl">Drop<br>stage</span>';
 function setControls(on){
-  const c=$('#controls'); c.classList.toggle('on',!!on); const asc_=(G.mode==='fly'&&!!run&&run.mode==='ascent'); if($('#bD').dataset.m!==(asc_?'s':'d')){ $('#bD').dataset.m=asc_?'s':'d'; $('#bD').innerHTML=asc_?STAGE_HTML:DOWN_HTML; }
+  const c=$('#controls'); c.classList.toggle('on',!!on); pbBtn(); const asc_=(G.mode==='fly'&&!!run&&run.mode==='ascent'); if($('#bD').dataset.m!==(asc_?'s':'d')){ $('#bD').dataset.m=asc_?'s':'d'; $('#bD').innerHTML=asc_?STAGE_HTML:DOWN_HTML; }
   $('#rotpair').style.visibility=(cfg.controls==='tilt'&&tilt.ok)?'hidden':'visible';
 }
 function startFlightUi(){
@@ -1974,7 +1994,7 @@ function launch(){
   const up={}; for(const k of Object.keys(G.sel)) if(G.sel[k]) up[k]=true;
   if(up.heat && !w.heat) delete up.heat;
   if(hl('scan')) up.scan=true; if(hl('guide')) up.guide=true;
-  run=newRun(w,G.seed,up); if(w.kind==='rescue'){ run.pads=run.pads.slice(0,1); run.crew=makeCrew(run); } G.tutorial=false; condApply(run); startFlightUi();
+  run=newRun(w,G.seed,up); if(w.kind==='rescue'){ run.pads=run.pads.slice(0,1); run.crew=makeCrew(run); } G.tutorial=false; if(w.kind==='probe') pbInit(run); condApply(run); startFlightUi(); if(run.pb) pbIntro();
 }
 function togglePause(){
   if(G.mode!=='fly'&&G.mode!=='mine'&&G.mode!=='dock'&&G.mode!=='ascent'&&G.mode!=='board'&&G.mode!=='eva'&&G.mode!=='rover'&&G.mode!=='bennu'&&G.mode!=='titan') return; if(G.mode==='titan'&&tt){ if(tt.st!=='go') return; tt.sk=tt.lk=tt.bt=null; } if(G.mode==='bennu'&&bn){ if(bn.st!=='go') return; bn.sk=bn.bt=null; } if(G.mode==='eva'&&eva&&eva.st!=='fly') return; if(G.mode==='rover'&&rv){ if(rv.st!=='go') return; rv.sk=rv.lk=rv.bt=null; }
@@ -2028,7 +2048,7 @@ function showUiScreen(html){ ui.innerHTML=html; }
 /* mission patches (app): one for finishing a mission, gold for all three goals in a single flight */
 const patchOf=w=>{ const m=(career.stars||{})[w.id]||0; return (career.gold||{})[w.id]||(w.kind==='jet'&&m===7)?2:m&1; };   // 0 none, 1 patch, 2 gold
 const PSHAPE={land:'M60 5 A55 55 0 1 1 59.9 5 Z',mine:'M60 4 L108 31 V89 L60 116 L12 89 V31 Z',dock:'M20 8 H100 Q112 8 112 20 V100 Q112 112 100 112 H20 Q8 112 8 100 V20 Q8 8 20 8 Z',eva:'M60 5 C100 5 115 25 115 60 C115 95 100 115 60 115 C20 115 5 95 5 60 C5 25 20 5 60 5 Z',rescue:'M38 6 H82 L114 38 V82 L82 114 H38 L6 82 V38 Z',trip:'M10 12 Q36 16 60 5 Q84 16 110 12 V62 Q108 98 60 116 Q12 98 10 62 Z'};
-PSHAPE.jet=PSHAPE.eva; PSHAPE.rover=PSHAPE.bennu=PSHAPE.titan=PSHAPE.trip;
+PSHAPE.jet=PSHAPE.eva; PSHAPE.probe=PSHAPE.land; PSHAPE.rover=PSHAPE.bennu=PSHAPE.titan=PSHAPE.trip;
 function patchSvg(w,lv,px){
   const d=PSHAPE[w.kind], id='p'+(patchSvg.n=(patchSvg.n||0)+1), c=w.color, on=lv>0, rim=lv===2?`url(#${id}g)`:on?c:'#4b4256', ink=on?'#fff3df':'#7a7085', nm=w.name.toUpperCase(), fs=Math.min(15,(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?68:w.kind==='rescue'?78:88)/nm.length/.47), star='M0 -6 L1.8 -2 L6 -1.7 L2.8 1.1 L3.8 5.4 L0 3 L-3.8 5.4 L-2.8 1.1 L-6 -1.7 L-1.8 -2 Z';
   return `<svg class="patch" viewBox="0 0 120 120" width="${px}" height="${px}" role="img" aria-label="${w.name} patch, ${lv===2?'gold':on?'earned':'not earned yet'}"><defs>
@@ -2062,6 +2082,7 @@ function rewardHTML(w,res){
 function planetSvg(w){
   const c=w.color, a='viewBox="0 0 64 64" width="54" height="54" fill="none" stroke="'+c+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
   if(w.kind==='rescue'){ return planetSvg(WBY[w.base]).replace('</svg>','<path d="M50 6 V20 M43 13 H57" stroke="#ff4f6d" stroke-width="3"/></svg>'); }
+  if(w.kind==='probe') return '<svg '+a+'><path d="M4 18 H17 L20 32 L15 44 L22 57 H40 L45 43 L41 31 L46 18 H60 M31 6 V38 M25 6 H37 M26 38 H36 V47 H26 Z"/></svg>';
   if(w.kind==='titan') return '<svg '+a+'><path d="M6 14 H22 M42 14 H58 M14 14 V22 L24 26 M50 14 V22 L40 26 M24 22 H40 V32 H24 Z M26 32 L20 38 M38 32 L44 38 M4 48 Q12 43 20 48 T36 48 T52 48 T62 48 M12 56 Q20 51 28 56 T44 56 T56 56"/></svg>';
   if(w.kind==='bennu') return '<svg '+a+'><path d="M32 30 L52 40 L54 48 L38 60 H26 L10 48 L12 40 Z M22 44 L26 41 M38 50 L43 47 M30 54 H33 M32 30 V18 M26 8 H38 V18 H26 Z M26 13 H10 M38 13 H54 M10 9 V17 M54 9 V17"/></svg>';
   if(w.kind==='rover') return '<svg '+a+'><circle cx="13" cy="49" r="6"/><circle cx="32" cy="49" r="6"/><circle cx="51" cy="49" r="6"/><path d="M10 28 H50 V38 H10 Z M13 43 L22 38 M32 43 L24 38 M51 43 L42 38 M20 28 V14 M14 8 H27 V14 H14 Z M50 31 L59 26 L61 35"/></svg>';
@@ -2131,13 +2152,13 @@ function renderCareer(){
     <p class="sub">${cfg.budget!=='on'?(next?`Free play is on. ${next.name} still needs ${NEED[next.id]} stars.`:'Free play is on, so every world is open.'):next?`${NEED[next.id]-ts} more ${NEED[next.id]-ts===1?'star opens':'stars open'} ${next.name}.`:'Every world is open.'}</p>
     ${NATIVE?`<button class="up" data-act="patches" style="flex:none"><span><b>Mission patches</b><small>One for every mission, and gold for a perfect flight</small></span><span class="px">${patchCount()[0]} of ${WORLDS.length}</span></button>`:''}
     <h3>Rescue medals</h3><div class="stack">${Object.keys(MEDALS).map(m=>{ const n=career.medals[m]||0; return `<div class="crow ${n?'':'off'}"><span><b>${m}</b><small>${MEDALS[m]}</small></span><span class="px">${n?'x'+n:'Not yet'}</span></div>`; }).join('')}</div>
-    ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
+    ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='land'&&w.kind==='probe')||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
   </div>`);
 }
 function bestFor(w){ if(w.kind==='jet') return ((career.seen||[]).length)+' of '+ISSM.length+' found'; return best[w.id]?best[w.id].toLocaleString()+' pts':'Not flown'; }
 function renderSelect(){
   const bud=cfg.budget==='on'?fmtM(career.budget):'Free play';
-  const list=WORLDS.filter(w=>ONLY?ONLY.includes(w.id):w.kind===G.tab||(G.tab==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&GL.on)||(G.tab==='dock'&&(w.kind==='eva'||w.kind==='jet')&&issWant())).sort((a,b)=>NEED[a.id]-NEED[b.id]||((b.kind==='rover')*3+(b.kind==='titan')*2+(b.kind==='bennu'))-((a.kind==='rover')*3+(a.kind==='titan')*2+(a.kind==='bennu'))), dw=dailyWorld(), dq=dailyRec();
+  const list=WORLDS.filter(w=>ONLY?ONLY.includes(w.id):w.kind===G.tab||(G.tab==='land'&&w.kind==='probe')||(G.tab==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&GL.on)||(G.tab==='dock'&&(w.kind==='eva'||w.kind==='jet')&&issWant())).sort((a,b)=>NEED[a.id]-NEED[b.id]||((b.kind==='rover')*3+(b.kind==='titan')*2+(b.kind==='bennu'))-((a.kind==='rover')*3+(a.kind==='titan')*2+(a.kind==='bennu'))), dw=dailyWorld(), dq=dailyRec();
   const broke=cfg.budget==='on'&&career.budget<5;
   showUiScreen(`<div class="screen">
     <div class="row"><h2 class="grow">Worlds</h2><span class="chip">${bud}</span><button class="btn small" data-act="settings" data-back="select" aria-label="Settings">Settings</button></div>
@@ -2165,6 +2186,8 @@ function renderLoadout(){
       ? `<div><small>Survivors</small><b>${w.crew}</b></div><div><small>Fuel lifts</small><b>${seatsFor(w)} of ${w.crew}</b></div><div><small>Orbit speed</small><b>${(w.vorb/1000).toFixed(2)} km/s</b></div><div><small>Hazard</small><b>${hazName(w)}</b></div>`
       : w.kind==='eva'
       ? `<div><small>Gravity</small><b>Weightless</b></div><div><small>Distance</small><b>${U.len(28)} each way</b></div><div><small>Oxygen</small><b>${clockStr(EVAD[dif()].o2)}</b></div><div><small>${w.id==='eva3'?'Coolant lasts':'Payout'}</small><b>${w.id==='eva3'?CLD[dif()].T+' s':'Battery swap'}</b></div>`
+      : w.kind==='probe'
+      ? `<div><small>Gravity</small><b>${U.g(w.g)}</b></div><div><small>Gorge depth</small><b>${U.len(PB[w.id].depth)}</b></div><div><small>${w.id==='enceladus'?'Hazard':'Cable'}</small><b>${w.id==='enceladus'?'Vapor jets':U.len(PBCAB)}</b></div><div><small>Payout</small><b>By data saved</b></div>`
       : w.kind==='titan'
       ? `<div><small>Gravity</small><b>${U.g(w.g)}</b></div><div><small>Air</small><b>4x thicker than Earth</b></div><div><small>Temperature</small><b>-179 °C</b></div><div><small>Finds</small><b>${TFIND.filter(f=>(career.finds||{})[f.id]).length} of ${TFIND.length}</b></div>`
       : w.kind==='bennu'
@@ -2178,6 +2201,7 @@ function renderLoadout(){
     <div class="seedrow"><span class="sub">Seed</span><input id="seedin" value="${G.seed}" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Seed">
       <button class="btn small" data-act="seedrand">New</button></div>
     ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights.${dif()==='easy'?'':' You stop at '+U.len(30)+' and '+U.len(12)+' until mission control says go.'} Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
+    ${w.kind==='probe'?`<p class="sub" style="font-size:16px">${PB[w.id].how}</p>${pbHowHTML(w)}`:''}
     ${w.kind==='titan'?`<p class="sub" style="font-size:16px">Fly an eight-rotor drone across the only moon with thick air. Land at each site and work out what is odd about its chemistry.</p><p class="sub" style="font-size:16px">The missing gases are a real puzzle. Cassini measured them, and nobody has explained them yet.</p><button class="btn" data-act="rvhow">How to play</button><button class="btn" data-act="finds">Titan finds</button>`:''}
     ${w.kind==='bennu'?`<p class="sub" style="font-size:16px">A pile of rubble left over from the birth of the solar system, in its real shape. Touch it, grab some rock and get away, just as NASA did in 2020.</p><button class="btn" data-act="rvhow">How to play</button><button class="btn" data-act="finds">Bennu finds</button>`:''}
     ${w.kind==='mine'?coreRowHTML(w):''}
@@ -2210,6 +2234,8 @@ function showResults(){
     body=`<div class="stats"><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>Pad multiplier</small><b>x${res.mult}</b></div>
       <div><small>Vertical speed</small><b>${U.spd(res.vy)}</b></div><div><small>Fuel left</small><b>${U.kg(res.fuelLeft)}</b></div>
       <div><small>Score</small><b>${res.score.toLocaleString()}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>`;
+  } else if(res.ok && res.kind==='probe'){
+    head=pbHead(); body=pbBody(r,res,free);
   } else if(res.ok && res.kind==='eva'){
     head='<h2 class="good">Spacewalk complete</h2>';
     body=`<div class="stats"><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>Oxygen left</small><b>${Math.round(res.o2*100)}%</b></div><div><small>Time outside</small><b>${clockStr(res.time)}</b></div><div><small>Misses</small><b>${res.slips||'None'}</b></div>${res.tries?`<div><small>Tries at the leak</small><b>${res.tries}</b></div>`:''}<div><small>Best drift</small><b>${res.combo?'x'+res.combo:'-'}</b></div><div><small>Score</small><b>${res.score.toLocaleString()}</b></div></div>`;
@@ -2240,9 +2266,9 @@ function showResults(){
   } else {
     head='<h2 class="bad">Mission lost</h2>';
     body=`<p>${res.reason}</p><div class="stats"><div><small>${w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Mission cost':'Repair cost'}</small><b class="bad">${free?'Free play':'-'+fmtM(res.cost)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>
-      <p class="sub">${w.kind==='eva'?'Clip in at the blue rings, and save full-power launches for rails you are sure of.':w.kind==='titan'?'Trying again keeps the same land and the same sites.':w.kind==='bennu'?'Trying again keeps the same sites.':w.kind==='rover'?'Trying again keeps this terrain and the same dig sites.':'Retry keeps this terrain, so you can learn it.'}</p>`;
+      <p class="sub">${w.kind==='probe'?'Trying again keeps the same gorge. Slow down before each bend.':w.kind==='eva'?'Clip in at the blue rings, and save full-power launches for rails you are sure of.':w.kind==='titan'?'Trying again keeps the same land and the same sites.':w.kind==='bennu'?'Trying again keeps the same sites.':w.kind==='rover'?'Trying again keeps this terrain and the same dig sites.':'Retry keeps this terrain, so you can learn it.'}</p>`;
   }
-  const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })();
+  const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='probe'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })();
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
     <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">Seed ${G.seed}</span></div>
     ${head}${rewardHTML(w,res)}${res.ok&&!G.chal?flightResHTML(r,res):''}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${retry}
@@ -2324,6 +2350,7 @@ function act(a,d){
     case 'callsurv': callSurv(+d.i); break;
     case 'callall': callAll(); break;
     case 'ballast': dropGear(); break;
+    case 'pbgo': pbGo(); break;
     case 'ascgo': ascGo(); break;
     case 'unload': unloadOne(); break;
     case 'takeoff': startAscent(); break;
@@ -2464,7 +2491,7 @@ function drawParticles(r){
 function drawFlight(r){
   const L=r.L, w=r.world;
   drawSky(w,r.stars,cam.x);
-  drawTerrain(r.T,w); drawPads(r);
+  if(r.pb) pbGround2D(r); else drawTerrain(r.T,w); drawPads(r);
   HUDP=(x,y)=>({x:W/2+dxw(x,cam.x,r.T.W)*cam.s,y:cam.sy(y),z:0}); if(r.mode!=='ascent') drawPadChevrons(r,HUDP);
   const lsx=W/2, lsy=cam.sy(L.y);
   if(r.up.scan&&r.state==='fly'&&r.mode!=='liftoff'){
@@ -2475,17 +2502,19 @@ function drawFlight(r){
   }
   const k=cam.s*Math.max(1,20/(13.6*cam.s));
   if(r.state!=='crashed') drawLander(r,lsx,lsy,k);
-  drawParticles(r);
+  drawParticles(r); if(r.pb) pbOverlay(r);
   if(r.flash>0){ ctx.strokeStyle='rgba(255,210,61,'+r.flash*2+')'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(lsx,lsy,(.5-r.flash)*260,0,TAU); ctx.stroke(); }
   drawHUD(r,lsx,lsy);
 }
 function drawHUD(r,lsx,lsy){
   if(G.mode==='results') return;
   const L=r.L, w=r.world, lim=r.lim;
+  if(r.pb&&r.state==='done'){ const ok=r.result&&r.result.ok; txt(ok?'Echo secured':'Signal lost',W/2,H*.2,44,ok?'#5dff8a':'#ff4f6d','center'); if(!ok) txtWrap(r.result.reason,W/2,H*.2+30,19,'#fbe9d0',W-60,'center',.95,500); return; }
   if((r.state==='landed'||r.state==='done')&&G.mode!=='board'){ if(r.mode==='ascent'){ const st=resc&&resc.asc?resc.asc.stars:0; txt('Orbit achieved',W/2,H*.2,44,'#5dff8a','center'); txt('★'.repeat(st)+'☆'.repeat(3-st),W/2,H*.2+40,34,'#ffd23d','center'); } else txt(r.caught?(GL.catch&&!GL.catch.hit?'Arms closing':'Caught'):r.mode==='liftoff'?'Ore secured':(r.world.kind==='mine'?'On the ore patch':'Touchdown'),W/2,H*.2,44,'#5dff8a','center'); }
   if(r.state==='crashed'&&r.result){ txt(r.mode==='liftoff'||r.result.reason&&r.result.reason.indexOf('rig')>=0?'Mission lost':'Crashed',W/2,H*.2,44,'#ff4f6d','center'); txtWrap(r.result.reason,W/2,H*.2+30,19,'#fbe9d0',W-SA.l-SA.r-40,'center',.95,500); }
   if(r.mode==='ascent'&&r.state==='fly'){ drawAscentHUD(r,lsx,lsy); return; }
   if(cfg.hud==='off'||r.state!=='fly') return;
+  if(r.pb){ pbHUD(r,lsx,lsy); return; }
   const alt=hudAlt(r), arms=alt!==altOf(r), sv=-L.vy, ratio=sv/lim.vy, full=cfg.hud==='full';
   const crit=alt<100||r.fuel<r.fuelMax*.2||ratio>1.4&&alt<200, a1=full?1:(crit?1:.72);
   const vcol=r.mode==='liftoff'?'#fbe9d0':(sv<=lim.vy?'#5dff8a':(sv<=lim.vy*1.6?'#ff9a3c':'#ff4f6d'));
@@ -2599,7 +2628,7 @@ function resStep(v){ GL.res=v; const r=GL.renderer; r.setPixelRatio(pr3()); r.se
 function holdFps(){ // app only. Averages 80 frames; one step down when slow, back up if it made no difference
   if(!NATIVE||FX.lock||!GL.dt||GL.dt>=.05) return; const q=GL.gv||(GL.gv={n:0,t:0,last:0,off:0}); q.n++; q.t+=GL.dt; if(q.n<80) return; const a=q.t/q.n; q.n=0; q.t=0;
   if(q.last){ if(a>q.last*.94){ resStep(Math.min(1,(GL.res||1)/.84)); q.off=1; } q.last=0; return; } if(!q.off&&a>.0195&&(GL.res||1)>.66){ q.last=a; resStep((GL.res||1)*.84); } }
-const PLANETS={moon:{c:'#6fb7ff',r:300,fx:-.5,fy:.55},europa:{c:'#ffb36b',r:1100,fx:-.7,fy:.3},titan:{c:'#ffd9a0',r:620,fx:-.5,fy:.5,ring:1},mars:{c:'#cfc4b4',r:130,fx:-.55,fy:.6},
+const PLANETS={enceladus:{c:'#ffd9a0',r:620,fx:-.5,fy:.5,ring:1},moon:{c:'#6fb7ff',r:300,fx:-.5,fy:.55},europa:{c:'#ffb36b',r:1100,fx:-.7,fy:.3},titan:{c:'#ffd9a0',r:620,fx:-.5,fy:.5,ring:1},mars:{c:'#cfc4b4',r:130,fx:-.55,fy:.6},
   mercury:{c:'#ffd23d',r:520,fx:-.55,fy:.5},venus:{c:'#ffe49c',r:400,fx:-.45,fy:.6},earth:{c:'#cfd8ff',r:260,fx:-.5,fy:.55},phobos:{c:'#ff4f6d',r:1500,fx:-.5,fy:.1},
   vesta:{c:'#ffe49c',r:180,fx:-.5,fy:.6},ceres:{c:'#ffe49c',r:180,fx:-.5,fy:.6}};
 function mkLines(pos,col,op){
@@ -2749,7 +2778,7 @@ function disposeGroup(g){
 function clearScene(){ if(GL.scene) GL.scene.traverse(o=>{ if(o.isSkinnedMesh) o.skeleton.dispose(); if(o.userData.tex) o.userData.tex.dispose(); if(o.isLight&&o.shadow&&o.shadow.map){ o.shadow.map.dispose(); o.shadow.map=null; } });
   if(GL.grp){ GL.scene.remove(GL.grp); disposeGroup(GL.grp); GL.grp=null; }
   if(GL.camGrp){ GL.camera.remove(GL.camGrp); disposeGroup(GL.camGrp); GL.camGrp=null; }
-  GL.P=null; GL.air=null; GL.debris=null; GL.shock=null; GL.sky=null; GL.planet=null; GL.pads=[]; GL.lander=null; GL.dockObj=null; if(GL.hemi){ GL.hemi.intensity=.95; GL.hemi.color.setHex(0xbfd8ff); GL.hemi.groundColor.setHex(0x241238); GL.dl.intensity=.85; GL.dl.position.set(.4,.9,1); } GL.real=null; GL.catch=null; GL.evaO=null; GL.jetO=null; GL.rvO=null; GL.bnO=null; GL.ttO=null; GL.dust=null; GL.rig=null; GL.sunV=null; HDU.eng.value.w=0; HDU.lp.value.y=-9e3; if(GL.scene) GL.scene.fog=null;
+  GL.P=null; GL.air=null; GL.debris=null; GL.shock=null; GL.sky=null; GL.planet=null; GL.pads=[]; GL.lander=null; GL.dockObj=null; if(GL.hemi){ GL.hemi.intensity=.95; GL.hemi.color.setHex(0xbfd8ff); GL.hemi.groundColor.setHex(0x241238); GL.dl.intensity=.85; GL.dl.position.set(.4,.9,1); } GL.real=null; GL.catch=null; GL.pb=null; GL.evaO=null; GL.jetO=null; GL.rvO=null; GL.bnO=null; GL.ttO=null; GL.dust=null; GL.rig=null; GL.sunV=null; HDU.eng.value.w=0; HDU.lp.value.y=-9e3; if(GL.scene) GL.scene.fog=null;
 }
 function ensureScene(key,build){ if(GL.key===key) return; GL.key=key; if(GL.res&&GL.res<1) resStep(1); GL.gv=null; build(); dressScene(); FX.slow=0; }
 function makeSky(cg,c0,c1,c2){
@@ -2909,6 +2938,7 @@ const realOn=()=>cfg.look==='real'&&GL.on;
 const REAL={
   moon:   {a:0x8d8a86,b:0x55534f,sky:[0,0,0x020203],haze:0,hz:0,amb:.05,cr:70,rk:0x86827c,rough:1,pl:'earth'},
   europa: {a:0xb9c6d0,b:0x8d6f5a,sky:[0,0,0x03050a],haze:0,hz:0,amb:.10,cr:6,rk:0xcfdbe4,rough:.55,ice:1,pl:'bands'},
+  enceladus:{a:0xdde8f0,b:0xa3b9ca,sky:[0,0,0x02040a],haze:0,hz:0,amb:.12,cr:0,rk:0xc9d9e4,rough:.5,ice:1,pl:'saturn'},
   titan:  {a:0x9a6a34,b:0x4a2f18,sky:[0x1d1008,0x8a5420,0xd99a48],haze:0xc98a3c,hz:.0022,amb:.42,cr:0,rk:0x7a5230,rough:.5,pl:'saturn',po:.22},
   mars:   {a:0xb5673a,b:0x6b3620,sky:[0x7a5c48,0xb68a66,0xdcb48c],haze:0xd0a37a,hz:.0008,amb:.26,cr:16,rk:0x6e3c26,rough:.9,pl:'rock',po:.55},
   mercury:{a:0x7d746b,b:0x45403b,sky:[0,0,0x040302],haze:0,hz:0,amb:.05,cr:90,rk:0x6d645b,rough:1.1,pl:'sun',back:1},
@@ -3111,6 +3141,218 @@ function hdTrees(r,at,rg,sd,Wt){
   for(let tr=0;tr<14000&&k<nt;tr++){ const back=rg()<.85, z=back?-34-Math.pow(rg(),1.3)*620:40+rg()*150, x=rg()*Wt; if(grove(x/Wt,z/900)<.1||at(x,z)<5||(z>-110&&r.pads.some(p=>Math.abs(dxw(x,p.x,Wt))<(p.kind==='catch'?95:45)))) continue; const sz=2.4+rg()*2.6; o.position.set(x,at(x,z)-.3,z); o.rotation.set((rg()-.5)*.08,rg()*TAU,(rg()-.5)*.08); o.scale.set(sz*.85,sz*(1+rg()*.5),sz*.85); o.updateMatrix(); m.setMatrixAt(k++,o.matrix); } m.count=k; return [m];
 }
 /* sky with real light scattering: glow around the sun, haze that thickens at the horizon, and Earth clouds lit from the sun side */
+/* ---------- gorge missions: follow the ping down, winch up the probe Echo, fly it back out ----------
+   The gorge is a cut through the ground: shafts whose walls bend, so rock can hang over the ship. pbFree says how far a point is from rock (below 0: inside it).
+   Hadley Rille and the tiger stripes are real. Both are wider and simpler than this, and Echo is made up. */
+const PB={
+  hadley:   {depth:230,hw:33,bend:24,jag:1,  mu:.34,heat:1,  jets:0,decoy:1,par:120,find:'p_rille',
+    how:'A survey probe called Echo slid into the gorge with all its data. Follow its ping, winch it up, and fly it out.',
+    got:'Echo mapped the wall on its way down. It is a stack of old lava flows, one on top of the other, like pages in a book.',
+    fact:'Apollo 15 landed beside Hadley Rille in 1971. The crew photographed layers of lava rock in the far wall. The rille is probably a lava tube whose roof fell in.'},
+  enceladus:{depth:165,hw:40,bend:15,jag:.6,mu:.3, heat:2.6,jets:3,decoy:0,par:150,find:'p_plume',
+    how:'Echo fell into one of the cracks that feed the plumes. Jets of vapor and ice blow across the gorge. They hiss before they blow, so wait for a gap.',
+    got:'Echo tasted the plume from the inside. It is water vapor and salty ice, straight from an ocean under the crust.',
+    fact:'The Cassini spacecraft flew through these plumes. They come from a salty ocean under the ice, and they are brightest when Enceladus is farthest from Saturn.'}
+};
+const PBD={easy:{w:1.22,heat:.7,bump:.6,grab:4.2,vg:3.2,hit:2.8,jet:.65},realistic:{w:1,heat:1,bump:1,grab:3.5,vg:2.5,hit:2,jet:1},hard:{w:.88,heat:1.3,bump:1.4,grab:3,vg:1.9,hit:1.4,jet:1.25}};
+const PBCAB=48, PBLEN=19, PBRAD=2.8;   // longest cable, length for the flight out, size of the probe
+const pbS=q=>{ q=clamp(q,0,1); return q*q*(3-2*q); };
+function pbInit(r){
+  const C=PB[r.world.id], D=PBD[r.diff], rg=mulberry(hashStr(r.seed+'|gorge|'+r.world.id)), Wt=r.T.W, x0=Wt/2, ph=[rg()*TAU,rg()*TAU,rg()*TAU,rg()*TAU];
+  const surf=x=>5*Math.sin(x*TAU*4/Wt*2+ph[0])+2.6*Math.sin(x*TAU*19/Wt+ph[1])+.9*Math.sin(x*TAU*61/Wt+ph[2]);
+  const noise=n=>{ const a=Array.from({length:n+2},()=>rg()*2-1); return u=>{ u=clamp(u,0,n); const i=Math.floor(u), f=u-i; return a[i]+(a[i+1]-a[i])*f; }; };
+  const shaft=(x,depth,hw,bend)=>{
+    const top=surf(x)+14, fy=Math.round(surf(x)-depth), n=Math.ceil(top-fy)+1, l=new Float32Array(n), q=new Float32Array(n), c=new Float32Array(n), a=rg()*TAU, b=rg()*TAU, N=[noise(60),noise(60)], M=[noise(160),noise(160)], teeth=[];
+    for(let d=42;d<depth-70;d+=34+rg()*34) teeth.push([d,rg()<.5?0:1,3+rg()*4]);
+    for(let i=0;i<n;i++){ const y=fy+i, d=surf(x)-y, env=pbS((d-20)/60)*pbS((depth-62-d)/55); c[i]=x+env*bend*(Math.sin(TAU*d/185+a)+.32*Math.sin(TAU*d/104+b));
+      const w=hw*(1+.1*Math.sin(d/31+b))+30*Math.exp(-Math.max(0,d)/15)+13*pbS((d-depth+66)/40), e=k=>{ let v=C.jag*(N[k](Math.max(0,d)/8)*2.6+M[k](Math.max(0,d)/2.6)*.9); for(const t of teeth) if(t[1]===k) v+=C.jag*t[2]*Math.max(0,1-Math.abs(d-t[0])/8); return v; };
+      l[i]=c[i]-w+e(0); q[i]=c[i]+w-e(1); }
+    return {x,top,fy,l,r:q,c,n};
+  };
+  const sg=rg()<.5?-1:1, main=shaft(x0+sg*(C.jets?35+rg()*35:70+rg()*90),C.depth,C.hw*D.w,C.bend), S=[main]; if(C.decoy) S.push(shaft(x0-sg*(120+rg()*80),C.depth*.42,C.hw*1.1*D.w,C.bend*.5)); S.sort((a,b)=>a.x-b.x);
+  const T={h:r.T.h,N:r.T.N,W:Wt,step:r.T.step,max:1e9,S,surf,main,mz:[rg()*TAU,80+rg()*30]}, L=r.L;
+  const p={x:main.c[0]+(rg()<.5?-1:1)*(4+rg()*(C.hw*.45)),y:main.fy+PBRAD,vx:0,vy:0}, q=r.pb={C,D,T,p,st:0,h:null,len:0,out:false,data:100,heat:0,hot:0,touch:0,bump:0,hitT:-9,bumpT:-9,alt:120,sig:0,s0:0,trend:0,ping:.6,x0,jets:[],mu:C.mu,said:{},n:0,cradle:r.up.cradle?.5:1,foil:r.up.foil?.6:1,damp:.1+.25*sci('cable'),rel:0};
+  if(C.jets){ const d0=42, d1=C.depth-80; for(let i=0;i<C.jets;i++){ const y=surf(main.x)-(d0+(d1-d0)*(i+.25+rg()*.5)/C.jets), side=i%2?1:-1, k=clamp(Math.round(y-main.fy),0,main.n-1); q.jets.push({x:side<0?main.l[k]:main.r[k],y,dx:-side*.86,dy:.5,per:13+rg()*4,ph:rg(),s:0,len:74}); } }
+  T.at=x=>{ if(Math.abs(x-L.x)<16) return L.y-6-q.alt; const s=pbIn(T,x,L.y); return s?s.fy:L.y<surf(x)-3?L.y:surf(x); };
+  r.T=T; r.pads=[]; r.up.scan=r.up.guide=false; L.x=x0; L.y=surf(x0)+r.world.alt; L.vx=(rg()*2-1)*r.world.vx; q.alt=pbAlt(r); return r;
+}
+const pbW=(s,a,y)=>{ const f=clamp(y-s.fy,0,s.n-1.001), i=Math.floor(f); return a[i]+(a[i+1]-a[i])*(f-i); };
+const pbIn=(T,x,y)=>T.S.find(s=>y>s.fy-1&&x>pbW(s,s.l,y)&&x<pbW(s,s.r,y));
+function pbFree(T,x,y){ let v=y-T.surf(x); for(const s of T.S) v=Math.max(v,Math.min(x-pbW(s,s.l,y),pbW(s,s.r,y)-x,y-s.fy)); return v; }
+function pbNorm(T,x,y){ const e=.4, a=pbFree(T,x+e,y)-pbFree(T,x-e,y), b=pbFree(T,x,y+e)-pbFree(T,x,y-e), l=Math.hypot(a,b)||1; return [a/l,b/l]; }
+function pbAlt(r){ const T=r.T, L=r.L; let y=L.y-6; const y0=y; while(y0-y<520&&pbFree(T,L.x,y)>0) y-=Math.max(.6,Math.min(6,pbFree(T,L.x,y)*.6)); return Math.max(0,y0-y); }
+/* a jet pushes along its axis, hardest near the vent */
+function pbJet(q,x,y){ let ax=0, ay=0; for(const j of q.jets){ if(j.s<.02) continue; const X=x-j.x, Y=y-j.y, d=X*j.dx+Y*j.dy, c=Math.abs(X*j.dy-Y*j.dx); if(d<-3||d>j.len) continue; const k=j.s*.6*q.D.jet*(1-Math.max(0,d)/j.len)*Math.exp(-Math.pow(c/(5+Math.max(0,d)*.2),2)); ax+=j.dx*k; ay+=j.dy*k; } return [ax,ay]; }
+function pbJets(r){ for(const j of r.pb.jets){ const u=(r.t/j.per+j.ph)%1; j.s=u<.62?0:u<.72?.13*(u-.62)/.1:pbS((u-.72)/.03)*pbS((1-u)/.05); if(j.s>.5&&!j.on){ j.on=1; const d=Math.hypot(r.L.x-j.x,r.L.y-j.y); if(d<130) pbHiss(.22*(1-d/130),j.per*.26); } else if(j.s<.1) j.on=0; } }
+function pbHiss(v,d){ if(!AC||cfg.sound!=='on'||!noiseBuf) return; try{ mNoise(AC.currentTime,d,'bandpass',2600,.7,v); }catch(e){} }
+const pbBelly=L=>footW(L,0,-3.2);
+/* one step for the thing on the cable: the hook, or the probe once it is caught. mu is its mass next to the ship's */
+function pbHang(r,B,mu,rad,g,dt){
+  const q=r.pb, L=r.L, a=pbBelly(L); let hit=0; B.vy-=g*dt; if(q.jets.length){ const f=pbJet(q,B.x,B.y); B.vx+=f[0]*dt; B.vy+=f[1]*dt; }
+  B.x+=B.vx*dt; B.y+=B.vy*dt; let dx=B.x-a.x, dy=B.y-a.y, d=Math.hypot(dx,dy)||.01, nx=dx/d, ny=dy/d;
+  if(d>q.len){ const c=d-q.len, i=1/(1+mu); B.x-=nx*c*i; B.y-=ny*c*i; L.x+=nx*c*mu*i; L.y+=ny*c*mu*i; const vr=(B.vx-L.vx)*nx+(B.vy-L.vy)*ny+q.rel; if(vr>0){ const J=vr*mu*i; B.vx-=nx*J/mu; B.vy-=ny*J/mu; L.vx+=nx*J; L.vy+=ny*J; }
+    const tx=-ny, ty=nx, vt=((B.vx-L.vx)*tx+(B.vy-L.vy)*ty)*Math.min(1,q.damp*(q.st===2?1:5)*dt), i2=1/(1+mu); B.vx-=tx*vt*i2; B.vy-=ty*vt*i2; L.vx+=tx*vt*mu*i2; L.vy+=ty*vt*mu*i2; }
+  else if(q.st===2&&d<8.5){ const c=8.5-d; B.x+=nx*c; B.y+=ny*c; const vr=(B.vx-L.vx)*nx+(B.vy-L.vy)*ny; if(vr<0){ B.vx-=nx*vr*1.1; B.vy-=ny*vr*1.1; hit=-vr; } }
+  const f=pbFree(r.T,B.x,B.y)-rad; if(f<0){ const n=pbNorm(r.T,B.x,B.y), vn=B.vx*n[0]+B.vy*n[1]; B.x-=n[0]*f; B.y-=n[1]*f; if(vn<0){ B.vx-=n[0]*vn*1.25; B.vy-=n[1]*vn*1.25; hit=Math.max(hit,-vn); } const k=Math.exp(-1.6*dt); B.vx*=k; B.vy*=k; B.rest=1; } else B.rest=0;
+  return hit;
+}
+function pbCable(){
+  const r=run, q=r&&r.pb; if(!q||G.mode!=='fly'||G.paused||r.state!=='fly'||q.st===2) return;
+  if(q.st===0){ const a=pbBelly(r.L); q.st=1; q.out=true; q.len=3; q.h={x:a.x,y:a.y-3,vx:r.L.vx,vy:r.L.vy-3}; tone(320,.18,'sawtooth',.05); say('Cable going down.','pb_dn',4,'info'); } else { q.out=!q.out; tone(q.out?320:420,.18,'sawtooth',.05); } pbBtn();
+}
+function pbBtn(){ const b=$('#bW'), q=run&&run.pb, on=!!q&&q.st<2&&G.mode==='fly'&&run.state==='fly'; if(b.hidden===on) b.hidden=!on; if(!on) return; const t=q.st&&q.out?'Reel in':'Cable'; if(b.textContent!==t) b.textContent=t; b.classList.toggle('call',q.st===0&&pbOver(run)); }
+const pbDist=r=>Math.hypot(r.pb.p.x-r.L.x,r.pb.p.y-r.L.y);
+const pbOver=r=>{ const q=r.pb, dx=Math.abs(q.p.x-r.L.x), dy=r.L.y-q.p.y; return dx<14&&dy>0&&dy<PBCAB; };
+function pbHurt(r,n,why){
+  const q=r.pb, a=q.data; q.data=Math.max(0,a-n); if(q.data>0||r.state!=='fly') return;
+  r.state='done'; r.L.thr=r.L.dthr=0; setControls(false); $('#pausebtn').hidden=true; buzz(160); tone(140,.6,'sawtooth',.1); say('We lost the signal. The data is gone.','pb_lost',0,'crit');
+  r.result={ok:false,noDmg:1,reason:why,cost:round1(r.world.crash*.4*r.d.crash),kind:'crash'}; r.endT=1.8; r.after='results';
+}
+function pbStep(r,dt){
+  const q=r.pb, L=r.L, T=r.T, D=q.D, g=r.world.g, P=q.p, off=L.x-q.x0; q.n++; pbJets(r);
+  if(Math.abs(off)>400&&off*L.vx>0){ L.vx*=Math.exp(-2.5*dt); if(!q.edge||r.t-q.edge>6){ q.edge=r.t; toast('Nothing out here. Turn back.'); } } if(L.y>r.startAlt+90&&L.vy>0&&q.st<2) L.vy*=Math.exp(-2*dt);
+  if(q.jets.length){ const f=pbJet(q,L.x,L.y); L.vx+=f[0]*dt; L.vy+=f[1]*dt; q.push=Math.hypot(f[0],f[1]); }
+  // small side jets steady a level ship
+  if(Math.abs(L.th)<.2&&!inp.left&&!inp.right) L.vx*=Math.exp(-(q.jets.length?.4:.18)*dt);
+  // the cable
+  q.rel=0;
+  if(q.st===1){
+    const H=q.h, slack=q.len-Math.hypot(H.x-L.x,H.y-pbBelly(L).y); if(q.out){ if(!(H.rest&&slack>1.5)) q.len=Math.min(PBCAB,q.len+8*dt); } else { q.len-=11*dt; q.rel=11; if(q.len<3){ q.st=0; q.h=null; q.len=0; pbBtn(); } }
+    if(q.st===1){ const ty=P.y+PBRAD, dx=P.x-H.x, dy=ty-H.y, d=Math.hypot(dx,dy); if(d<11&&q.out){ const k=(5+g)*dt/(d+.5); H.vx+=dx*k; H.vy+=dy*k; H.vx*=1-1.2*dt; H.vy*=1-1.2*dt; } pbHang(r,H,.02,.7,Math.max(g,3),dt);
+      if(d<D.grab){ if(Math.hypot(H.vx,H.vy)<D.vg+1){ q.st=2; q.h=null; q.len=Math.max(PBLEN,Math.hypot(P.x-L.x,P.y-pbBelly(L).y)); P.vx=P.vy=0; q.t2=r.t; q.heat=0; clank(1); buzz(70); tone(660,.12,'triangle',.1); setTimeout(()=>tone(990,.2,'triangle',.1),110); say('Got it. Blast shield closed. Bring Echo home.','pb_ok',0,'crit'); pbBtn(); } } }
+  } else if(q.st===2){
+    if(q.len>PBLEN){ q.len=Math.max(PBLEN,q.len-3.4*dt); q.rel=3.4; }
+    const hit=pbHang(r,P,q.mu,PBRAD,g,dt); if(hit>1&&r.t-q.bumpT>.35){ q.bumpT=r.t; const n=Math.min(34,(hit-.8)*6.5*D.bump*q.cradle); q.bump+=n; tone(150,.16,'square',.08); buzz(50); if(r.t-q.t2>2) say('Easy. Echo hit the wall.','pb_bump',7,'warn'); pbHurt(r,n,'Echo took too many knocks, and its memory failed.'); if(r.state!=='fly') return; }
+  }
+  // engine blast on the probe, until the shield on the hook covers it
+  if(q.st<2){
+    let h=0; if(L.thr>.05){ const N=footW(L,0,-5), X=P.x-N.x, Y=P.y-N.y, d=Math.hypot(X,Y), c=(-X*Math.sin(L.th)-Y*Math.cos(L.th))/d; if(d<90&&pbFree(T,(N.x+P.x)/2,(N.y+P.y)/2)>0) h=L.thr*pbS((c-.84)/.12)*Math.min(1.7,Math.pow(22/(d+3),2)); }
+    q.hot=h; q.heat=clamp(q.heat+(h*.5*q.C.heat*D.heat*q.foil-.085)*dt,0,1); if(q.heat>.65){ say('You are cooking it. Back off.','pb_hot',5,'warn'); pbHurt(r,(q.heat-.65)/.35*9*dt,'The engine blast burned out Echo and its data.'); if(r.state!=='fly') return; }
+  }
+  // the ship against the rock
+  let w=0, wp=null; for(const a of [HULL,FEET]) for(const k of a){ const p=footW(L,k[0],k[1]), f=pbFree(T,p.x,p.y); if(f<w){ w=f; wp=p; } }
+  if(wp){ const n=pbNorm(T,wp.x,wp.y), vn=L.vx*n[0]+L.vy*n[1], flat=n[1]>.8, lim=flat?r.lim.vy:(D.hit*(q.jets.length?1.4:1)); if(-vn>lim||flat&&Math.abs(L.th)>.7&&-vn>.8){ doCrash(r,flat?(L.y>T.surf(L.x)-20?'Hit the ground above the gorge':L.y<T.main.fy+20?'Hit the gorge floor':'Hit a ledge')+' at '+U.spd(-vn):'Hit the gorge wall at '+U.spd(-vn)); return; }
+    L.x-=n[0]*(w-.02); L.y-=n[1]*(w-.02); if(vn<0){ L.vx-=n[0]*vn*(flat?1:1.5); L.vy-=n[1]*vn*(flat?1:1.5); } if(flat){ L.vx*=Math.exp(-4*dt); L.th*=Math.exp(-2*dt); } else if(r.t-q.hitT>.6){ q.touch++; clank(.8); buzz(60); toast('Scraped the wall'); } if(!flat) q.hitT=r.t;
+    if(r.fuel<=0&&Math.hypot(L.vx,L.vy)<.3){ r.strand+=dt; if(r.strand>2){ doCrash(r,'Out of fuel. No way back up.'); return; } } }
+  else r.strand=0;
+  if(q.n%6===0){ q.alt=pbAlt(r); pbBtn(); const dx=Math.abs(P.x-L.x), dy=Math.max(0,L.y-P.y); q.sig=clamp(.5*(1-dx/330)+.5*(1-dy/480),0,1); }
+  if(q.st<2&&(q.ping-=dt)<=0){ q.ping=lerp(2.1,.3,q.sig); q.pt=r.t; tone(740+520*q.sig,.09,'sine',.03+.06*q.sig); const d=q.sig-q.s0; q.trend=Math.abs(d)<.004?0:d>0?1:-1; q.s0=q.sig; }
+  if(q.st===2&&L.y>T.surf(L.x)+45&&P.y>T.surf(P.x)+12&&L.vy>-1) pbDone(r);
+}
+function pbDone(r){
+  const q=r.pb, w=r.world, f=q.data/100, ff=r.fuel/r.fuelMax, F=career.finds=career.finds||{}, nw=[], fast=clamp(1-(r.t-q.C.par)/q.C.par,0,1);
+  r.state='done'; r.L.thr=r.L.dthr=0; setControls(false); say(f>=.9?'Echo is aboard, and so is its data. Beautiful flying.':'Echo is aboard. We saved what we could.',f>=.9?'pb_home':'pb_home2',0,'crit'); buzz(40);
+  if(f>=.5&&!G.chal){ if(!F[q.C.find]) nw.push(q.C.find); F[q.C.find]=(F[q.C.find]||0)+1; }
+  const pay=w.pay*(.35+.65*f)*(.9+.2*ff)*(1+.15*fast)*r.d.pay; r.result={ok:true,kind:'probe',payout:round1(pay),raw:pay,data:Math.round(q.data),touch:q.touch,time:r.t,fuelLeft:r.fuel,fresh2:nw}; r.endT=2; r.after='results';
+}
+/* after a crash or a lost signal the probe still falls */
+function pbFall(r,dt){ const q=r.pb; pbJets(r); r.t+=dt; if(r.state==='fly'||q.st!==2) return; if(r.state==='done'&&r.result&&r.result.ok){ q.len=Math.max(9,q.len-5*dt); const a=pbBelly(r.L); q.p.x+=(a.x-q.p.x)*Math.min(1,dt*2); q.p.y+=(a.y-q.len-q.p.y)*Math.min(1,dt*3); r.L.th*=Math.exp(-2*dt); r.L.y+=Math.max(2,r.L.vy)*dt; r.L.x+=r.L.vx*dt; return; } if(r.state==='crashed') q.cut=1; const l=q.len; q.len=1e9; for(let i=0;i<4;i++) pbHang(r,q.p,.001,PBRAD,r.world.g,dt/4); q.len=l; }
+function pbVoice(r){
+  const q=r.pb, s=q.said, o=(k,t,l)=>{ if(!s[k]){ s[k]=1; say(t,'pb_'+k,0,l||'info'); } };
+  if(!s.go&&r.t>.5){ s.go=1; if(!storyOpen()) say(q.C.jets?'Echo is down in the crack. Mind the jets.':'Echo is down there somewhere. Follow the ping.',q.C.jets?'pb_goe':'pb_go',0,'info'); }
+  if(q.st===0&&pbDist(r)<75) o('see','There it is. Stop above it and lower the cable.','warn');
+  if(q.st===2&&r.t-q.t2>7) o('up','The load swings after you do. Small moves.');
+  const fr=r.fuel/r.fuelMax; if(fr<.25&&!s.f25){ s.f25=1; say('Fuel twenty five percent','f25',0,'info'); } if(fr<.1&&!s.f10){ s.f10=1; say('Fuel ten percent','f10',0,'warn'); } if(r.fuel<=0&&!s.f0){ s.f0=1; say('Fuel depleted','f0',0,'crit'); }
+}
+const pbHowHTML=w=>`<div class="stack" style="gap:6px;font-size:19px"><div><b>Follow the ping.</b> It beeps faster as you get closer.${PB[w.id].decoy?' Only one gorge is the right one.':''}</div><div><b>Hover and hook.</b> Stop above Echo and tap Cable. The hook is magnetic. Stay high, because your engine can cook the data.</div><div><b>Fly it out.</b> Echo swings below you, and every knock costs data. Small, slow moves win.</div>${PB[w.id].jets?'<div><b>Watch the jets.</b> A thin hiss means one is about to blow. Wait, then cross.</div>':''}</div>`;
+function pbIntro(){ const w=run.world, k='pb_'+w.id; if((career.seenPb||{})[k]) return; G.paused=true; setControls(false); $('#pausebtn').hidden=true; showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel"><h2>Bring Echo home</h2>${pbHowHTML(w)}<button class="btn primary big" data-act="pbgo">Go</button></div></div>`); }
+function pbGo(){ (career.seenPb=career.seenPb||{})['pb_'+run.world.id]=1; save(); G.paused=false; showUiScreen(''); setControls(true); $('#pausebtn').hidden=false; }
+const pbHead=()=>'<h2 class="good">Echo is home</h2>';
+const pbBody=(r,res,free)=>`<p>${res.data>=50?PB[r.world.id].got:'Too much of the data was lost to learn anything new. Save at least half of it next time.'}</p><div class="stats"><div><small>Data saved</small><b>${res.data}%</b></div><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>Wall scrapes</small><b>${res.touch||'None'}</b></div><div><small>Time</small><b>${clockStr(res.time)}</b></div><div><small>Fuel left</small><b>${U.kg(res.fuelLeft)}</b></div><div><small>Score</small><b>${res.score.toLocaleString()}</b></div></div><p class="fact"><b>Real life</b>${PB[r.world.id].fact}</p>`;
+/* ---- drawing ---- */
+/* the outline of the ground from left to right, down into each shaft and out again */
+function pbLine(T){ if(T.ln) return T.ln; const o=[], x0=T.W/2, x1=x0+1250; let x=x0-1250; for(const s of T.S){ const yl=T.surf(pbW(s,s.l,T.surf(s.x))), yr=T.surf(pbW(s,s.r,T.surf(s.x))), xl=pbW(s,s.l,yl); for(;x<xl;x+=9) o.push([x,T.surf(x)]); for(let y=yl;y>s.fy;y-=1.5) o.push([pbW(s,s.l,y),y]); o.push([s.l[0],s.fy],[s.r[0],s.fy]); for(let y=s.fy+1.5;y<yr;y+=1.5) o.push([pbW(s,s.r,y),y]); x=pbW(s,s.r,yr); o.push([x,T.surf(x)]); x+=4; } for(;x<x1;x+=9) o.push([x,T.surf(x)]); return T.ln=o; }
+function pbGround2D(r){ const w=r.world, p=new Path2D(); pbLine(r.T).forEach((q,i)=>{ const x=W/2+(q[0]-cam.x)*cam.s, y=cam.sy(q[1]); i?p.lineTo(x,y):p.moveTo(x,y); }); const f=new Path2D(p); f.lineTo(W*9,H*9); f.lineTo(-W*9,H*9); f.closePath(); ctx.fillStyle='rgba('+w.glow+',.09)'; ctx.fill(f); ctx.lineJoin='round'; ctx.strokeStyle='rgba('+w.glow+',.2)'; ctx.lineWidth=7; ctx.stroke(p); ctx.strokeStyle=w.color; ctx.lineWidth=2.2; ctx.stroke(p);
+  for(const j of r.pb.jets){ if(j.s<.02) continue; ctx.strokeStyle='#cfeeff'; for(let i=0;i<16;i++){ const u=(clock*.9+i/16)%1, k=(i%5-2)*.09, d=u*j.len*Math.min(1,.25+j.s), x=j.x+(j.dx-j.dy*k)*d, y=j.y+(j.dy+j.dx*k)*d; ctx.globalAlpha=(1-u)*Math.min(1,j.s+.15); ctx.lineWidth=2+u*3; ctx.beginPath(); ctx.moveTo(W/2+(x-cam.x)*cam.s,cam.sy(y)); ctx.lineTo(W/2+(x+j.dx*5-cam.x)*cam.s,cam.sy(y+j.dy*5)); ctx.stroke(); } ctx.globalAlpha=1; } }
+/* cable, hook and helpers, over either view */
+function pbOverlay(r){
+  const q=r.pb, L=r.L, P=HUDP, a=pbBelly(L), p=q.p, big=GL.on, B=q.st===2?p:q.h;
+  if(q.st===2&&r.state==='done'&&r.result&&!r.result.ok){} 
+  if(B&&!q.cut&&r.state!=='crashed'){ const dx=B.x-a.x, dy=B.y-a.y, d=Math.hypot(dx,dy)||1, ex=q.st===2?B.x-dx/d*PBRAD*1.45:B.x, ey=q.st===2?B.y-dy/d*PBRAD*1.45:B.y, sag=Math.sqrt(Math.max(0,q.len*q.len-d*d))*.45, s=P(a.x,a.y), e=P(ex,ey), m=P((a.x+ex)/2+(q.st===2?0:sag*.2),(a.y+ey)/2-Math.min(sag,14)); for(const l of [[4.5,'rgba(10,6,20,.6)'],[2,'#f4efe4']]){ ctx.lineWidth=l[0]; ctx.strokeStyle=l[1]; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(s.x,s.y); ctx.quadraticCurveTo(m.x,m.y,e.x,e.y); ctx.stroke(); }
+    if(q.st===1){ ctx.strokeStyle='#ff4f6d'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(e.x,e.y+4,5,-.4,Math.PI+.4); ctx.stroke(); } }
+  if(!big){ const s=P(p.x,p.y), k=cam.s*PBRAD; ctx.strokeStyle='#ffd23d'; ctx.lineWidth=2.4; ctx.strokeRect(s.x-k,s.y-k*.8,k*2,k*1.6); ctx.beginPath(); ctx.arc(s.x,s.y-k*1.2,k*.4,0,TAU); ctx.stroke(); }
+  if(r.state==='fly'&&q.st<2){ const s=P(p.x,p.y+PBRAD), u=q.pt!=null?(r.t-q.pt)/.9:2; if(s.z<1&&u<1){ ctx.strokeStyle='#ffd23d'; ctx.globalAlpha=(1-u)*(.35+.65*q.sig); ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(s.x,s.y,8+u*46,0,TAU); ctx.stroke(); ctx.globalAlpha=1; } }
+}
+function pbHUD(r,lsx,lsy){
+  const q=r.pb, L=r.L, w=r.world, D=q.D, lx=SA.l+14, full=cfg.hud==='full', sv=-L.vy, v=Math.hypot(L.vx,L.vy), rim=T=>T.surf(L.x), dep=rim(r.T)-(L.y-6);
+  txt(W<500?w.name:w.name+'  '+U.g(w.g),lx,SA.t+22,19,'#fbe9d0','left',.7,500);
+  const by=SA.t+70; txt(U.len(Math.abs(dep)),lx,by,30,'#fbe9d0','left',1); txt(dep>0?'below the rim':'above the rim',lx,by+16,14,'#fbe9d0','left',.75,500); txt((sv>=0?'down ':'up ')+U.spd(Math.abs(sv)),lx,by+46,24,v<=(D.hit*(q.jets.length?1.4:1))?'#5dff8a':v<=(D.hit*(q.jets.length?1.4:1))*3?'#fbe9d0':'#ff9a3c','left',1); txt('sideways '+U.spd(Math.abs(L.vx)),lx,by+68,17,Math.abs(L.vx)<=(D.hit*(q.jets.length?1.4:1))?'#5dff8a':'#ff9a3c','left',full||dep>0?.95:.6);
+  const fx=gaugeX(), fy=SA.t+66, fh=120, fr=r.fuel/r.fuelMax, low=fr<.2; ctx.strokeStyle='rgba(251,233,208,.5)'; ctx.lineWidth=1.5; ctx.strokeRect(fx-4,fy,8,fh); ctx.fillStyle=low?'#ff4f6d':'#ff9a3c'; ctx.fillRect(fx-4,fy+fh*(1-fr),8,fh*fr); txt(U.kg(r.fuel),fx+4,fy+fh+22,20,low?'#ff4f6d':'#fbe9d0','right',.9); txt('fuel',fx+4,fy+fh+38,14,'#fbe9d0','right',.7,500);
+  // signal or data, one line under the speeds
+  const gy=by+92, bar=(y,n,f,c)=>{ txt(n,lx,y,14,'#fbe9d0','left',.8,500); ctx.fillStyle='rgba(251,233,208,.2)'; ctx.fillRect(lx,y+6,104,7); ctx.fillStyle=c; ctx.fillRect(lx,y+6,104*clamp(f,0,1),7); };
+  if(q.st<2){ const n=Math.ceil(q.sig*6); for(let i=0;i<6;i++){ ctx.fillStyle=i<n?'#ffd23d':'rgba(251,233,208,.22)'; const h=6+i*3.4; ctx.fillRect(lx+i*13,gy+18-h,9,h); } txt('Echo',lx,gy+34,14,'#fbe9d0','left',.8,500); txt(q.trend>0?'stronger':q.trend<0?'fading':'',lx+34,gy+34,14,q.trend>0?'#5dff8a':'#ff9a3c','left',1,600); }
+  const y2=q.st<2?gy+56:gy+4; if(q.data<99.5||q.st===2||q.heat>.05) bar(y2,'Data '+Math.ceil(q.data)+'%',q.data/100,q.data>=90?'#5dff8a':q.data>=50?'#ffd23d':'#ff4f6d'); if(q.st<2&&q.heat>.05) bar(y2+30,'Echo heat',q.heat,q.heat>.65?'#ff4f6d':q.heat>.4?'#ff9a3c':'#ffd23d');
+  let m='', c='#ffd23d'; const over=pbOver(r), near=pbDist(r)<110&&pbIn(r.T,L.x,L.y-6)===r.T.main;
+  if(q.st===0){ if(over) m='Tap Cable'; else if(near) m=L.y-q.p.y<16?'Climb. You are too low':'Stop above Echo'; else if(dep<0) m=q.C.decoy?'Find the gorge with the stronger signal':'Follow the ping down'; else if(q.C.decoy&&pbIn(r.T,L.x,L.y-6)!==r.T.main){ m='The signal is in the other gorge'; c='#ff9a3c'; } }
+  else if(q.st===1) m=q.out?'Swing the hook onto Echo':'Reeling in'; else m=r.t-q.t2<4?'Hooked. Climb out slowly':dep>-10?'':'Keep climbing';
+  if(q.st<2&&q.heat>.5){ m='Too much blast. Move up or away'; c='#ff4f6d'; } for(const j of q.jets) if(j.s>0&&j.s<=.13&&Math.abs(j.y+18-L.y)<48){ m='Jet about to blow'; c='#8fe9ff'; }
+  if(m) txtWrap(m,W/2,H>W?SA.t+44:SA.t+30,19,c,W-230,'center',.95);
+  if(cfg.padind==='on'&&q.st<2&&(near||over)){ const s=HUDP(q.p.x,q.p.y); if(s.z<1&&(s.y>H-SA.b-60)) txt('Echo below, '+U.len(L.y-q.p.y),W/2,H-SA.b-150,16,'#ffd23d','center'); }
+}
+/* the probe, 1.6 m wide at scale 1, base at y 0. It uses only THREE and mkGlow */
+function pbProbeModel(){
+  const g=new THREE.Group(), P4=THREE.MeshPhongMaterial, add=(ge,m,x,y,z)=>{ const o=new THREE.Mesh(ge,m); o.position.set(x||0,y||0,z||0); g.add(o); return o; }, metal=new P4({color:0x9da1ab,shininess:70,specular:0x999999});
+  const ge=new THREE.CylinderGeometry(.74,.8,1.05,8,3).toNonIndexed(), p=ge.attributes.position, seen={}, rg=mulberry(9); for(let i=0;i<p.count;i++){ const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join(), f=seen[k]||(seen[k]=.95+rg()*.09); p.setX(i,p.getX(i)*f); p.setZ(i,p.getZ(i)*f); } ge.computeVertexNormals();
+  add(ge,new P4({color:0xd49a34,shininess:80,specular:0xffe0a0,emissive:0x2a1804,flatShading:true}),0,.86); add(new THREE.CylinderGeometry(.6,.78,.26,20),new P4({color:0xe9eaee,shininess:30}),0,1.52); add(new THREE.CylinderGeometry(.8,.8,.13,20),new P4({color:0x35e0c9,emissive:0x0c4a42}),0,1.36);
+  const ring=add(new THREE.TorusGeometry(.24,.065,8,20),new P4({color:0xff4f6d,emissive:0x501018,shininess:50}),0,1.86); for(let i=0;i<3;i++){ const a=i/3*TAU+.5, l=add(new THREE.CylinderGeometry(.05,.05,.75,6),metal,Math.cos(a)*.78,.3,Math.sin(a)*.78); l.rotation.set(Math.sin(a)*-.6,0,Math.cos(a)*.6); add(new THREE.CylinderGeometry(.13,.15,.06,10),metal,Math.cos(a)*.99,.03,Math.sin(a)*.99); }
+  add(new THREE.CylinderGeometry(.018,.022,1.1,5),metal,-.42,2.1,0); const b=mkGlow(0xffd23d,1,1.1); b.position.set(-.42,2.68,0); g.add(b); g.userData.lamp=b; g.userData.ring=ring; return g;
+}
+const PBU={lamp:{value:null},eng:HDU.eng};
+function pbBuild(r,g,R){
+  const T=r.T, q=r.pb, real=!!R, ice=q.C.jets>0, zs=[12,6,0,-6,-12,-17,-23,-31,-41,-54,-70,-90,-115,-146,-184,-230,-285,-350,-425,-500], zf=zs.concat([-620,-800,-1050,-1500]), sd=hashStr(r.seed+'|wall'), n1=pnoise(sd,9,7), n2=pnoise(sd+1,31,23), fy=Math.min(...T.S.map(s=>s.fy));
+  const mz=z=>z>-14?0:T.mz[1]*pbS((-z-14)/170)*Math.sin((-z-14)/118+T.mz[0]), wz=z=>1-pbS((-z-250)/240), X=(s,x,y,z)=>{ const c=pbW(s,s.c,y); return c+(x-c)*wz(z)+mz(z); }, rough=(y,z)=>pbS((-z-10)/26)*(n1(y/170,z/260)*7+n2(y/170,z/260)*2.6)*wz(z);
+  const mat=real?new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{det:{value:detailTex(false)},A:{value:new THREE.Color(R.a)},B:{value:new THREE.Color(R.b)},sun:{value:new THREE.Vector3(...RSUN)},lamp:PBU.lamp,eng:PBU.eng,ice:{value:ice?1:0},fy:{value:T.main.fy}},
+    vertexShader:'attribute vec3 aux; varying vec3 p,n,a; void main(){ p=position; n=normal; a=aux; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader:`uniform sampler2D det; uniform vec3 A,B,sun; uniform vec4 lamp,eng; uniform float ice,fy; varying vec3 p,n,a; vec3 D(vec2 q){ return texture2D(det,q).rgb-.5; }
+    vec3 tri(vec3 q,vec3 b){ return D(q.zy)*b.x+D(q.xz)*b.y+D(q.xy)*b.z; }
+    void main(){ vec3 V=normalize(cameraPosition-p), N=normalize(n); if(dot(N,V)<0.) N=-N; vec3 b=N*N; b*=b; b/=b.x+b.y+b.z; vec3 s1=tri(p*.05,b), s2=tri(p*.012+.3,b), s3=tri(p*.19,b); float dc=distance(cameraPosition,p), nf=exp(-dc*.0016);
+      float t=s2.b*1.3+s1.b*.8*nf; vec3 al=mix(A,B,clamp(.45+t,0.,1.)); float y=p.y+s2.b*10.+p.x*.02, bd=sin(y*.33)*.5+sin(y*.127+1.3)*.5, wl=1.-b.y;
+      if(ice>.5){ al=mix(al,vec3(.50,.74,.92),wl*clamp(.35+bd*.5,0.,1.)); } else { al*=1.+wl*(bd*.42-.05); al*=1.-wl*.45*smoothstep(.86,.97,sin(y*.33+.6)); } al*=1.+s3.b*.5*nf;
+      vec3 m=normalize(N+(s1*1.1+s3*.7*nf)*(ice>.5?.7:1.));
+      float l=max(0.,dot(m,sun))*a.x*(1.-a.z); vec3 o=al*(l*1.6+(ice>.5?.15:.085)*a.y*(.6+.4*m.y)*vec3(.8,.9,1.1));
+      vec3 v=lamp.xyz-p; float d2=dot(v,v), k=1./(1.+d2/(ice>.5?1500.:4200.)); k*=k; o+=al*vec3(1.,.95,.86)*lamp.w*k*(max(0.,dot(m,v/sqrt(d2+1.)))*.85+.10);
+      vec3 e=eng.xyz-p; float e2=dot(e,e); o+=al*vec3(1.,.6,.3)*eng.w*max(0.,dot(m,e/sqrt(e2+1.))*.8+.2)*300./(90.+e2);
+      if(ice>.5){ float f=pow(1.-max(0.,dot(m,V)),3.); o+=vec3(.10,.30,.46)*f*.35*(a.y+k); o+=vec3(.05,.24,.40)*exp(-max(0.,p.y-fy)/75.)*(.55+.45*bd)*(1.-a.z*.6); vec3 h=normalize(normalize(v)+V); o+=vec3(.7,.85,1.)*pow(max(0.,dot(m,h)),40.)*k*.7; }
+      else o+=al*vec3(.105,.12,.15)*(.65+.35*m.x)*(.8+.3*bd)*exp(-dc*.0011)*(1.-a.z);
+      // the cut face stays flat and dark, so the way through reads at a glance
+      if(a.z>.5){ o=al*(.075+.035*bd+.06*max(0.,s1.r+s1.g))*(ice>.5?.8:1.)+al*k*.10*lamp.w; }
+      gl_FragColor=vec4(pow(max(o,0.),vec3(.86)),1.); }`}):new THREE.MeshBasicMaterial({color:new THREE.Color(r.world.color).multiplyScalar(.055),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  if(real) PBU.lamp.value=PBU.lamp.value||new THREE.Vector4(), mat.uniforms.lamp=PBU.lamp;
+  // light in the gorge: march toward the sun through the cut
+  const lit=(x,y)=>{ if(!real) return 1; const l=Math.hypot(RSUN[0],RSUN[1]), ux=RSUN[0]/l, uy=RSUN[1]/l; let s=1; for(let d=3;d<420&&s>0;d*=1.22){ const f=pbFree(T,x+ux*d,y+uy*d); s=Math.min(s,clamp(1+f/(1+d*.03),0,1)); if(y+uy*d>16) break; } return s; };
+  const grid=(m,n,f,face)=>{ const P=new Float32Array(m*n*3), A=new Float32Array(m*n*3), I=[]; for(let j=0;j<m;j++) for(let i=0;i<n;i++){ const o=(j*n+i)*3, v=f(j,i); P[o]=v[0]; P[o+1]=v[1]; P[o+2]=v[2]; A[o]=v[3]; A[o+1]=v[4]; A[o+2]=face||0; if(j<m-1&&i<n-1){ const a=j*n+i; I.push(a,a+1,a+n+1,a,a+n+1,a+n); } } const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.BufferAttribute(P,3)); ge.setAttribute('aux',new THREE.BufferAttribute(A,3)); ge.setIndex(I); ge.computeVertexNormals(); const o=new THREE.Mesh(ge,mat); o.frustumCulled=false; g.add(o); };
+  const ao=d=>clamp(1-Math.max(0,d)/110,.12,1);
+  for(const s of T.S){ const y1=T.surf(s.x), m=Math.ceil((s.top-s.fy)/2)+1;
+    for(const [a,k] of [[s.l,-1],[s.r,1]]) grid(m,zs.length,(j,i)=>{ const y0=s.fy+j*2, x=pbW(s,a,y0), y=Math.min(y0,T.surf(x)), xx=pbW(s,a,y), z=zs[i]; return [X(s,xx,y,z)+k*Math.max(-5,rough(y,z)),y,z,lit(xx-k*1.2,y),ao(y1-y)]; });
+    grid(zs.length,13,(j,i)=>{ const u=i/12, x=lerp(s.l[0]-7,s.r[0]+7,u), z=zs[j]; return [X(s,x,s.fy,z),s.fy+(z>-13?0:rough(x*.7,z)*.5),z,lit(clamp(x,s.l[0]+1,s.r[0]-1),s.fy+1),.14]; }); }
+  // the cut face, and the plain behind it, in strips between the shafts
+  const cuts=[null,...T.S,null], x0=T.W/2, ys=[]; for(let y=22;y>fy-10;y-=2) ys.push(y); for(const s of T.S) ys.push(s.fy,s.fy-.02); for(let y=fy-14;y>fy-330;y-=30) ys.push(y); ys.sort((a,b)=>b-a);
+  for(let c=0;c<cuts.length-1;c++){ const a=cuts[c], b=cuts[c+1], n=a&&b?15:19, col=(xa,xb,i)=>{ const u=i/(n-1); return a&&b?lerp(xa,xb,u):a?xa+(xb-xa)*u*u*u:xb+(xa-xb)*Math.pow(1-u,3); }, ea=y=>a?y<a.fy?(a.l[0]+a.r[0])/2:pbW(a,a.r,y):x0-1250, eb=y=>b?y<b.fy?(b.l[0]+b.r[0])/2:pbW(b,b.l,y):x0+1250;
+    grid(ys.length,n,(j,i)=>{ const x=col(ea(ys[j]),eb(ys[j]),i), y=Math.min(ys[j],T.surf(x)); return [col(ea(y),eb(y),i),y,12,1,1]; },1);
+    const ta=a?pbW(a,a.r,T.surf(pbW(a,a.r,T.surf(a.x)))):x0-1250, tb=b?pbW(b,b.l,T.surf(pbW(b,b.l,T.surf(b.x)))):x0+1250;
+    grid(zf.length,n,(j,i)=>{ const z=zf[j], x=col(ta,tb,i), Xa=a?X(a,ta,a.top,z):ta, Xb=b?X(b,tb,b.top,z):tb, X1=Math.max(Xa,Xb), k=(i===0&&a||i===n-1&&b)?.25:1, h=pbS((-z-30)/300)*k; return [col(Xa,X1,i),T.surf(x)+h*(n1(x/900,z/900)*26+n2(x/900,z/900)*9)+pbS((-z-600)/700)*(18+60*Math.abs(n1(x/1500+.4,z/2000)))*(ice?.5:1)*k,z,1,1]; }); }
+  // a bright edge along the cut
+  { const ln=pbLine(T), P=[], w=real?.5:.75; for(let i=0;i<ln.length-1;i++){ const a=ln[i], b=ln[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=(b[1]-a[1])/l*w, ny=-(b[0]-a[0])/l*w; P.push(a[0],a[1],12.2,b[0],b[1],12.2,b[0]+nx,b[1]+ny,12.2,a[0],a[1],12.2,b[0]+nx,b[1]+ny,12.2,a[0]+nx,a[1]+ny,12.2); } const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); const o=new THREE.Mesh(ge,new THREE.MeshBasicMaterial({color:r.world.color,transparent:true,opacity:real?.62:1,side:THREE.DoubleSide,depthWrite:false})); o.frustumCulled=false; o.renderOrder=3; g.add(o); }
+  if(!real){ const pos=[], col=[], C=new THREE.Color(r.world.color); for(const [z,f] of [[0,.5],[-17,.38],[-41,.28],[-90,.18],[-184,.11]]) for(const s of T.S) for(const a of [s.l,s.r]) for(let y=s.fy;y<T.surf(s.x)-4;y+=4){ const p1=X(s,pbW(s,a,y),y,z), p2=X(s,pbW(s,a,y+4),y+4,z); pos.push(p1,y,z,p2,y+4,z); col.push(C.r*f,C.g*f,C.b*f,C.r*f,C.g*f,C.b*f); } g.add(mkLines(pos,col,1)); }
+  else { // broken rock on the rim and along the floor
+    const rg=mulberry(sd+5), n=cfg.gfx==='low'?90:260, ge=new THREE.DodecahedronGeometry(1,0), im=new THREE.InstancedMesh(ge,new THREE.MeshPhongMaterial({color:R.rk,flatShading:true,shininess:ice?60:5,specular:ice?0x88aabb:0x111111}),n), o=new THREE.Object3D(); for(let i=0;i<n;i++){ const fl=i%3===0, s=T.S[i%T.S.length], z=fl?-13-rg()*60:-12-Math.pow(rg(),1.6)*300, sz=(.4+Math.pow(rg(),5)*(fl?2.2:4)); let x,y; if(fl){ x=X(s,lerp(s.l[0]+2,s.r[0]-2,rg()),s.fy,z); y=s.fy+rough(x*.7,z)*.5; } else { x=x0+(rg()*2-1)*620; y=T.surf(x); if(T.S.some(t=>Math.abs(x-t.x-mz(z))<95)) y=-1e4; } o.position.set(x,y+sz*.2,z); o.rotation.set(rg()*3,rg()*3,rg()*3); o.scale.set(sz*(1+rg()*.5),sz*.8,sz); o.updateMatrix(); im.setMatrixAt(i,o.matrix); } im.frustumCulled=false; g.add(im);
+    const d=new THREE.Color(R.a); GL.real={R,Wt:T.W,list:[],dust:[d.r*.8,d.g*.8,d.b*.8],clouds:[],hd:1,air:false}; }
+  const pg=new THREE.Group(), pm=pbProbeModel(), k=PBRAD*2/1.75; pm.position.y=-PBRAD; pm.scale.setScalar(k); pg.add(pm); g.add(pg); const pl=new THREE.PointLight(0xffd9a0,.5,60); pl.position.set(0,8,14); pg.add(pl); GL.pb={r,pg,pm,jets:ice?pbJetPts(r,g,X,mz):null};
+}
+/* vapor and ice grains: every grain's flight is worked out on the graphics chip from the vent's strength */
+function pbJetPts(r,g,X,mz){
+  const q=r.pb, T=r.T, s=T.main, V=q.jets.map(j=>({x:j.x-j.dx*2,y:j.y-j.dy*2,z:0,dx:j.dx,dy:j.dy,len:j.len})), nj=V.length, low=cfg.gfx==='low'; for(let i=0;i<7;i++){ const z=-60-i*52; V.push({x:X(s,s.x,T.surf(s.x),z),y:T.surf(s.x)-50,z,dx:(i%3-1)*.1,dy:1,len:170+i*26}); }
+  const per=low?90:260, n=V.length*per, P=new Float32Array(n*3), D=new Float32Array(n*4), E=new Float32Array(n*4), rg=mulberry(3); V.forEach((v,i)=>{ for(let k=0;k<per;k++){ const o=i*per+k; P.set([v.x,v.y,v.z],o*3); D.set([v.dx,v.dy,v.len,i],o*4); E.set([rg(),rg(),rg()*2-1,rg()*2-1],o*4); } });
+  const ge=new THREE.BufferGeometry(); ge.setAttribute('position',new THREE.BufferAttribute(P,3)); ge.setAttribute('d',new THREE.BufferAttribute(D,4)); ge.setAttribute('e',new THREE.BufferAttribute(E,4)); const st=new Array(V.length).fill(.55), u={t:{value:0},st:{value:st},px:{value:900}};
+  const m=new THREE.Points(ge,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:u,vertexShader:`attribute vec4 d,e; uniform float t,px,st[${V.length}]; varying float al; void main(){ float s=st[int(d.w+.5)]; float bg=step(${(nj-.5).toFixed(1)},d.w); float u=fract(e.x+t*mix(.75,.16,bg)*(.7+.6*e.y)); float L=d.z*mix(min(1.,.22+s),1.,bg)*(.75+.45*e.y); float r=1.2+u*L*.2; vec3 q=position+vec3(d.x,d.y,0.)*u*L+vec3(-d.y*e.z,d.x*e.z,e.w)*r; q.y+=sin(t*2.+e.x*40.)*u; al=s*(1.-u)*smoothstep(0.,.05,u)*mix(.30,.085,bg); vec4 v=modelViewMatrix*vec4(q,1.); gl_PointSize=clamp((1.6+u*mix(8.,34.,bg))*px/max(1.,-v.z),1.,150.); gl_Position=projectionMatrix*v; if(s<.01) gl_Position=vec4(9.); }`,
+    fragmentShader:'varying float al; void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); if(r>1.) discard; r=1.-r; gl_FragColor=vec4(vec3(.72,.9,1.)*al*r*r,1.); }'})); m.frustumCulled=false; m.renderOrder=6; g.add(m); return {u,nj};
+}
+function pbPose(r,dt){
+  const O=GL.pb, q=r.pb; if(!O||O.r!==r) return; const p=q.p, a=pbBelly(r.L); O.pg.position.set(p.x,p.y,0); if(q.st===2&&!q.cut){ const t=Math.atan2(p.x-a.x,a.y-p.y); O.pg.rotation.z=clamp(t,-1.2,1.2); } else O.pg.rotation.z+=((q.st?0:.16)-O.pg.rotation.z)*Math.min(1,dt*2);
+  const u=q.st<2&&q.pt!=null?clamp(1-(r.t-q.pt)/.5,0,1):.5+.5*Math.sin(clock*5); O.pm.userData.lamp.scale.setScalar(.7+1.9*u); if(PBU.lamp.value) PBU.lamp.value.set(r.L.x,r.L.y+2,17,r.state==='crashed'?.25:1.15);
+  if(O.jets){ const U=O.jets.u; U.t.value=clock; q.jets.forEach((j,i)=>{ U.st.value[i]=j.s; }); U.px.value=GL.renderer.getDrawingBufferSize(GL.v2||(GL.v2=new THREE.Vector2())).y/(2*Math.tan(GL.camera.fov*Math.PI/360)); }
+}
+
 function makeSkyHD(cg,R,Q){
   const C=h=>new THREE.Color(h), sv=Q.sv?new THREE.Vector3(...Q.sv).normalize():new THREE.Vector3(...RSUN), earth=Q.k===5, m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({depthWrite:false,depthTest:false,defines:earth?{CLOUDS:1}:{},uniforms:{det:{value:detailTex(false)},s0:{value:C(R.sky[0])},s1:{value:C(R.sky[1])},hz:{value:C(R.haze)},sg:{value:C(Q.sg)},sun:{value:sv},dk:{value:Q.sv?1:0},t:HDU.t},
     vertexShader:'varying vec3 v; void main(){ vec4 q=modelMatrix*vec4(position,1.); v=q.xyz-cameraPosition; gl_Position=projectionMatrix*viewMatrix*q; }',
@@ -3361,7 +3603,7 @@ function buildFlightReal(r){
   if(HD&&air) makeSkyHD(cg,R,HQ); else makeSky(cg,R.sky[0],R.sky[1],R.sky[2]);
   GL.dl.position.set(RSUN[0],RSUN[1],RSUN[2]); GL.dl.target.position.set(0,0,0); GL.dl.intensity=1.25; GL.hemi.intensity=air?.6:(R.back?.6:.28)+(r.cond&&r.cond.includes('low')?.2:0); GL.hemi.color.setHex(air?R.sky[2]:0xc8d4ff); GL.hemi.groundColor.setHex(R.a);
   if(!air){ const sr=mulberry(hashStr(r.seed+'|stars')), Wt=r.T.W, s=makeStars(low?350:1200,()=>[sr()*Wt,-300+sr()*2800,-3900-sr()*900],1.6,.85); for(const k of [-1,0,1]){ const c=s.clone(); c.position.x=k*Wt; g.add(c); } }
-  buildPlanetReal(cg,w,R); (HD?buildTerrainHD:buildTerrainReal)(r,g,R); if(HD) buildDust(g,R); buildPadsReal(r,g); if(R.sea){ buildOcean(g,R); if(!HD) buildClouds(cg); buildSpaceport(r,g); buildBooster(g,visFor(r)); } else buildLanderReal(g,visFor(r)); buildParticles(g);
+  buildPlanetReal(cg,w,R); (r.pb?pbBuild:HD?buildTerrainHD:buildTerrainReal)(r,g,R); if(HD) buildDust(g,R); buildPadsReal(r,g); if(R.sea){ buildOcean(g,R); if(!HD) buildClouds(cg); buildSpaceport(r,g); buildBooster(g,visFor(r)); } else buildLanderReal(g,visFor(r)); buildParticles(g);
   GL.crew=null; if(w.kind==='rescue') buildCrew3D(r,g); GL.rings=null; if(r.mode==='ascent'&&r.asc) buildAscRings(r); r.fx3=0;
 }
 
@@ -3387,7 +3629,7 @@ function buildFlightScene(r){
     if(pd.ring){ const rg=new THREE.Group(); for(const m of [1.5,1.75,2.05]){ const pts=[]; for(let i=0;i<64;i++){ const a=i/64*TAU, b=(i+1)/64*TAU; pts.push(Math.cos(a)*pd.r*m,0,Math.sin(a)*pd.r*m,Math.cos(b)*pd.r*m,0,Math.sin(b)*pd.r*m); } rg.add(mkSolid(pts,pd.c,.5)); } rg.rotation.x=1.2; pg.add(rg); }
     pg.rotation.z=.35; cg.add(pg); GL.planet={g:pg,r:pd.r};
   }
-  buildTerrain3D(r,g); buildPads3D(r,g); if(w.coast) buildSpaceport(r,g); buildLander3D(g,visFor(r)); buildParticles(g); GL.crew=null; if(w.kind==='rescue') buildCrew3D(r,g); GL.rings=null; if(r.mode==='ascent'&&r.asc) buildAscRings(r);
+  if(r.pb) pbBuild(r,g); else buildTerrain3D(r,g); buildPads3D(r,g); if(w.coast) buildSpaceport(r,g); buildLander3D(g,visFor(r)); buildParticles(g); GL.crew=null; if(w.kind==='rescue') buildCrew3D(r,g); GL.rings=null; if(r.mode==='ascent'&&r.asc) buildAscRings(r);
   r.fx3=0;
 }
 function breakShip(r){
@@ -3426,7 +3668,7 @@ function updateScene3D(r){
   const L=r.L, w=r.world, T=r.T, c3=GL.camera, dt=GL.dt, S=GL.ship;
   const visH=H/cam.s, D=(visH/2)/Math.tan(25*Math.PI/180), ty=L.y-.14*visH, cq=GL.catch, cn=cq?(r.caught?1:(r.state==='fly'?clamp(1-Math.abs(dxw(L.x,cq.p.x,T.W))/55,0,1)*clamp(1-(L.y-6-cq.p.cy-12)/50,0,1)*.62:(cq.sw||0))):0; if(cq) cq.sw=(cq.sw||0)+(cn-(cq.sw||0))*Math.min(1,dt*1.8); const sw=cq?cq.sw:0, psi=Math.sin(clock*.17)*.05+clamp(L.vx*.002,-.06,.06)-(cq?cq.s*sw*.8:0);
   const lead=(r.mode==='ascent')?clamp(L.vx*1.4,0,visH*.35):0, shk=(G.mode==='board'&&resc&&resc.ev==='quake')?(Math.random()-.5)*visH*.012:0, cxx=L.x+lead+shk;
-  const tyy=(G.mode==='board')?L.y+.06*visH:ty; c3.position.set(cxx+Math.sin(psi)*D,tyy+D*(.17+sw*.3)+shk,Math.cos(psi)*D); c3.lookAt(cxx,tyy,0); c3.updateMatrixWorld(true);
+  if(r.pb) r.pb.cy=(r.pb.cy||0)+((r.pb.st===2?.09:0)-(r.pb.cy||0))*Math.min(1,dt); const tyy=(G.mode==='board')?L.y+.06*visH:ty+(r.pb?r.pb.cy*visH:0); c3.position.set(cxx+Math.sin(psi)*D,tyy+D*(.17+sw*.3)+shk,Math.cos(psi)*D); c3.lookAt(cxx,tyy,0); c3.updateMatrixWorld(true);
   updateSky();
   if(GL.planet){ const hh=3300*Math.tan(25*Math.PI/180); const hw=hh*c3.aspect, pr=GL.planet.r; if(GL.planet.sat){ const k=clamp(hw/760,.94,1.35); GL.planet.g.scale.setScalar(k); GL.planet.g.position.set(hw*(c3.aspect>1?.4:.14),hh*(c3.aspect>1?.6:.63),-3300); } else GL.planet.g.position.set(pr>450?hw+pr*.55:hw*.62,hh*.6,-3300); }
   for(let i=0;i<r.pads.length&&i<GL.pads.length;i++){
@@ -3463,7 +3705,7 @@ function updateScene3D(r){
   if(r.flash>0&&!r.fxq){ fs.visible=true; fs.position.set(L.x,L.y,2); fs.scale.setScalar(20+(.5-r.flash)*500); fs.material.opacity=clamp(r.flash*2,0,1); }
   else if(r.fxq&&fs.visible){ fs.material.opacity=Math.max(0,fs.material.opacity-dt*3); if(fs.material.opacity<=0) fs.visible=false; }
   else if(!r.fxq) fs.visible=false;
-  if(GL.crew&&w.kind==='rescue') poseCrew(r);
+  if(GL.crew&&w.kind==='rescue') poseCrew(r); if(r.pb) pbPose(r,dt);
   if(S.real) stepGear(r,S,dt); if(GL.dust) stepDust(r,dt); if(r.fxq&&GL.dust&&!r.dq){ r.dq=1; for(let i=0;i<3;i++) dustPuff(r,L.x+(i-1)*4,gy,1); }
   if(G.mode==='mine'&&mine&&mine.bore) poseBore(r);
   stepDebris(r,dt);
@@ -3513,6 +3755,7 @@ function drawOverlay3D(r){
   }
   HUDP=(x,y)=>proj(x,y,0); if(r.mode!=='ascent'&&!r.caught) drawPadChevrons(r,HUDP);
   if(r.up.scan&&r.state==='fly'&&r.mode!=='liftoff'){ const pr=predict(r); if(pr){ const s=proj(L.x+dxw(pr.x,L.x,T.W),pr.y,0); drawScanMark(r,s.x,s.y,pr); } }
+  if(r.pb) pbOverlay(r);
   drawHUD(r,a.x,a.y);
 }
 function updatePreview3D(){
@@ -6039,11 +6282,13 @@ function update(dt){
     if(run.flash>0) run.flash-=dt;
     if(run.endT>0 && !G.paused){ run.endT-=dt; if(run.endT<=0){ const a=run.after; run.after=''; if(a==='results') finish(); else if(a==='mine') startMine(); else if(a==='board') startBoard(); else if(a==='rdock') startRescueDock(); } }
   }
+  if(run&&run.pb&&run.state!=='fly'&&!G.paused) pbFall(run,dt);
   if(G.mode==='fly'&&run){
     if(!G.paused){ acc+=dt; let n=0; while(acc>=1/120&&n<20){ stepFlight(1/120); acc-=1/120; n++; } if(n>=20) acc=0; }
     if(G.tutorial) updateTutorial();
     if(thrGain&&AC) thrGain.gain.value=(cfg.sound==='on'&&run.state==='fly'&&!G.paused)?run.L.thr*.12:0;
     const L=run.L, alt=altOf(run), t=clamp((alt-30)/190,0,1); let zt=(run.mode==='ascent'&&run.asc)?lerp(2.2,.4,clamp((L.y-6-run.asc.y0)/(run.asc.Hend*.8),0,1)):lerp(3,.85,Math.pow(t,.7));
+    if(run.pb) zt=run.pb.st===2&&run.state==='fly'?2.2:run.pb.st<2&&pbOver(run)?2.8:lerp(2.25,1.15,clamp((L.y-6-run.T.surf(L.x)+25)/80,0,1));
     if(run.caught) zt=5; cam.z+=(zt-cam.z)*Math.min(1,dt*2.2);
     const base=Math.min(W,H*.6)/300; cam.s=base*cam.z; cam.x=L.x; cam.y=L.y; cam.sy=wy=>H*.36-(wy-cam.y)*cam.s;
   } else if(thrGain&&AC) thrGain.gain.value=0;
