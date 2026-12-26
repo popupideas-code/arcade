@@ -3277,7 +3277,7 @@ function pbHurt(r,n,why){
 function pbStep(r,dt){
   const q=r.pb, L=r.L, T=r.T, D=q.D, g=r.world.g, P=q.p, off=L.x-q.x0; q.n++; pbJets(r);
   if(Math.abs(off)>400&&off*L.vx>0){ L.vx*=Math.exp(-2.5*dt); if(!q.edge||r.t-q.edge>6){ q.edge=r.t; toast('Nothing out here. Turn back.'); } } if(L.y>r.startAlt+90&&L.vy>0&&q.st<2) L.vy*=Math.exp(-2*dt);
-  if(q.jets.length){ const f=pbJet(q,L.x,L.y), p=Math.hypot(f[0],f[1]); L.vx+=f[0]*dt; L.vy+=f[1]*dt; L.om-=f[0]*.16*dt; if(p>.18){ if(q.push<=.18&&r.t-(q.pushT||-9)>1.5) pbHiss(.4,1.2); if(r.t-(q.pushT||-9)>.22){ q.pushT=r.t; buzz(18); } } q.push=p; q.pdx=f[0]; }
+  if(q.jets.length){ const f=pbJet(q,L.x,L.y), p=Math.hypot(f[0],f[1]); L.vx+=f[0]*dt; L.vy+=f[1]*dt; if(p>.18){ if(q.push<=.18&&r.t-(q.pushT||-9)>1.5) pbHiss(.4,1.2); if(r.t-(q.pushT||-9)>.22){ q.pushT=r.t; buzz(18); } } q.push=p; q.pdx=f[0]; q.pdy=f[1]; }
   // small side jets steady a level ship
   if(!(q.push>.05)&&Math.abs(L.th)<.2&&!inp.left&&!inp.right) L.vx*=Math.exp(-(q.jets.length?.4:.18)*dt);
   // the cable
@@ -3423,7 +3423,8 @@ function pbJetPts(r,g,X,mz){
 /* the camera swings and tilts with depth, so the gorge reads as a space. It always aims at the flight plane, and calms down for the hook */
 function pbCam(r,dt){
   const q=r.pb, L=r.L, d=r.T.surf(L.x)-L.y, k=pbS((d+10)/50), hook=q.st===1||q.st===0&&pbOver(r), y=Math.sin(clock*.17)*.03+clamp(L.vx*.003,-.05,.05)+k*(hook?.12:.27)*Math.sin(d/46+q.C.depth), e=hook?.13:lerp(.17,q.st===2?.05:.25,k);
-  const c=q.cm||(q.cm={y,e}), f=Math.min(1,dt*.9); c.y+=(y-c.y)*f; c.e+=(e-c.e)*f; return c;
+  const c=q.cm||(q.cm={y,e}), f=Math.min(1,dt*.9); c.y+=(y-c.y)*f; c.e+=(e-c.e)*f; const tx=q.push>.02?q.pdx*46:0, ty=(q.push>.02?q.pdy:0)*46; c.x=(c.x||0)+(tx-(c.x||0))*Math.min(1,dt*(tx?1.6:.7)); const push=r.state==='fly'&&q.push>.05?q.push:0; c.l=(c.l||0)+((push?q.pdx*.42+Math.sin(clock*31)*.05*push:0)-(c.l||0))*Math.min(1,dt*5); if(push&&!G.paused&&Math.random()<dt*70*push){ const s=Math.sign(q.pdx)||1; emit(L.x-s*4,L.y+(Math.random()-.5)*7,3,s*(9+Math.random()*12),(Math.random()-.4)*7,(Math.random()-.5)*5,.5+Math.random()*.4,.22,.32,.42); }
+  c.v=(c.v||0)+(ty-(c.v||0))*Math.min(1,dt*(tx?1.6:.7)); return c;   // the camera lags behind a shove, or the ship would look as if it stood still
 }
 function pbPose(r,dt){
   const O=GL.pb, q=r.pb; if(!O||O.r!==r) return; const p=q.p, a=pbBelly(r.L); O.pg.position.set(p.x,p.y,0); if(q.st===2&&!q.cut){ const t=Math.atan2(p.x-a.x,a.y-p.y); O.pg.rotation.z=clamp(t,-1.2,1.2); } else O.pg.rotation.z+=((q.st?0:.16)-O.pg.rotation.z)*Math.min(1,dt*2);
@@ -3745,8 +3746,8 @@ function stepDebris(r,dt){
 function updateScene3D(r){
   const L=r.L, w=r.world, T=r.T, c3=GL.camera, dt=GL.dt, S=GL.ship;
   const visH=H/cam.s, D=(visH/2)/Math.tan(25*Math.PI/180), ty=L.y-.14*visH, cq=GL.catch, cn=cq?(r.caught?1:(r.state==='fly'?clamp(1-Math.abs(dxw(L.x,cq.p.x,T.W))/55,0,1)*clamp(1-(L.y-6-cq.p.cy-12)/50,0,1)*.62:(cq.sw||0))):0; if(cq) cq.sw=(cq.sw||0)+(cn-(cq.sw||0))*Math.min(1,dt*1.8); const sw=cq?cq.sw:0, psi=Math.sin(clock*.17)*.05+clamp(L.vx*.002,-.06,.06)-(cq?cq.s*sw*.8:0);
-  const lead=(r.mode==='ascent')?clamp(L.vx*1.4,0,visH*.35):0, shk=(G.mode==='board'&&resc&&resc.ev==='quake')?(Math.random()-.5)*visH*.012:0, pc=r.pb?pbCam(r,dt):null, cxx=L.x+lead+shk;
-  if(r.pb) r.pb.cy=(r.pb.cy||0)+((r.pb.st===2?.09:0)-(r.pb.cy||0))*Math.min(1,dt); const tyy=(G.mode==='board')?L.y+.06*visH:ty+(r.pb?r.pb.cy*visH:0); if(pc) { const j=r.state==='fly'&&!G.paused?Math.min(1,r.pb.push||0)*1.1:0; c3.position.set(cxx+Math.sin(pc.y)*D+(Math.random()-.5)*j,tyy+D*pc.e+(Math.random()-.5)*j,Math.cos(pc.y)*D); } else c3.position.set(cxx+Math.sin(psi)*D,tyy+D*(.17+sw*.3)+shk,Math.cos(psi)*D); c3.lookAt(cxx,tyy,0); c3.updateMatrixWorld(true);
+  const lead=(r.mode==='ascent')?clamp(L.vx*1.4,0,visH*.35):0, shk=(G.mode==='board'&&resc&&resc.ev==='quake')?(Math.random()-.5)*visH*.012:0, pc=r.pb?pbCam(r,dt):null, cxx=L.x+lead+shk-(pc?clamp(pc.x,-visH*c3.aspect*.24,visH*c3.aspect*.24):0);
+  if(r.pb) r.pb.cy=(r.pb.cy||0)+((r.pb.st===2?.09:0)-(r.pb.cy||0))*Math.min(1,dt); const tyy=(G.mode==='board')?L.y+.06*visH:ty+(r.pb?r.pb.cy*visH-pc.v:0); if(pc) { const j=r.state==='fly'&&!G.paused?Math.min(1,r.pb.push||0)*1.1:0; c3.position.set(cxx+Math.sin(pc.y)*D+(Math.random()-.5)*j,tyy+D*pc.e+(Math.random()-.5)*j,Math.cos(pc.y)*D); } else c3.position.set(cxx+Math.sin(psi)*D,tyy+D*(.17+sw*.3)+shk,Math.cos(psi)*D); c3.lookAt(cxx,tyy,0); c3.updateMatrixWorld(true);
   updateSky();
   if(GL.planet){ const hh=3300*Math.tan(25*Math.PI/180); const hw=hh*c3.aspect, pr=GL.planet.r; if(GL.planet.sat){ const k=clamp(hw/760,.94,1.35); GL.planet.g.scale.setScalar(k); GL.planet.g.position.set(hw*(c3.aspect>1?.4:.14),hh*(c3.aspect>1?.6:.63),-3300); } else GL.planet.g.position.set(pr>450?hw+pr*.55:hw*.62,hh*.6,-3300); }
   for(let i=0;i<r.pads.length&&i<GL.pads.length;i++){
@@ -3762,7 +3763,7 @@ function updateScene3D(r){
   r.legD=approach(r.legD||0,legT,dt*1.4); if(r.legForce!=null) r.legD=r.legForce;
   if(r.state==='crashed'&&!r.fx3){ breakShip(r); }
   const k=Math.max(1,22/(13.6*cam.s)), thr=L.thr, dth=L.dthr||0;
-  S.outer.position.set(L.x,L.y,0); S.outer.rotation.z=-L.th; S.outer.scale.setScalar(k); S.outer.visible=r.state!=='crashed';
+  S.outer.position.set(L.x,L.y,0); S.outer.rotation.z=-L.th-(r.pb&&r.pb.cm?r.pb.cm.l||0:0); S.outer.scale.setScalar(k); S.outer.visible=r.state!=='crashed';
   poseShip(S,{staged:r.mode==='ascent'&&r.asc&&r.asc.staged,legD:r.legD,thr:thr,dthr:dth,yaw:Math.sin(clock*.5)*.4+L.vx*.015});
   { const tk=(r.mode==='liftoff'||r.mode==='ascent'); if(tk&&r.state==='fly'&&(r.tk!=null||thr>.05)){ if(r.tk==null) r.tk=0; else r.tk+=dt; } const bx=L.x-4.8*Math.sin(L.th)*k, by=L.y-4.8*Math.cos(L.th)*k, t=tk&&r.tk!=null&&r.state==='fly'?r.tk:-1; takeoffBloom(GL.grp,bx,by,1,t,k); if(t>=0&&t<1.1&&dt>0) takeoffBurst(bx,Math.max(by,gy+.5),0,1); }
   const tc=S.tr.p, on=thr>.05&&r.state==='fly';
