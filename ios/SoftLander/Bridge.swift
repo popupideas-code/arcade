@@ -46,7 +46,9 @@ enum Bridge {
         if (rx !== ry) return rx > ry ? a : {...a, career: y, best: b.best};   // the player erased their career on one device
         const far = c => (c.flights || 0) * 1e9 + (c.score || 0), c = {...(far(y) > far(x) ? y : x)};
         c.stars = {...x.stars}; for (const k in y.stars) c.stars[k] = (c.stars[k] || 0) | y.stars[k];
-        c.finds = most(x.finds, y.finds); c.story = most(x.story, y.story); c.gold = most(x.gold, y.gold); c.wins = Math.max(x.wins || 0, y.wins || 0);
+        c.finds = most(x.finds, y.finds); c.story = most(x.story, y.story); c.gold = most(x.gold, y.gold); c.rvw = most(x.rvw, y.rvw);
+        c.cores = {}; for (const k in {...x.cores, ...y.cores}) c.cores[k] = most((x.cores || {})[k], (y.cores || {})[k]);
+        c.wins = Math.max(x.wins || 0, y.wins || 0);
         const p = x.daily || {}, q = y.daily || {}, d = (q.d || '') > (p.d || '') ? {...q} : {...p};
         if (p.d && p.d === q.d) Object.assign(d, most({tries: p.tries, best: p.best, top: p.top}, {tries: q.tries, best: q.best, top: q.top}), {st: (p.st || 0) | (q.st || 0)});
         const s = (q.last || '') > (p.last || '') || (q.last === p.last && (q.streak || 0) > (p.streak || 0)) ? q : p;
@@ -89,7 +91,7 @@ enum Bridge {
         if (ms > 0) send({kind:'buzz', ms}); return true;
       } });
       let level = 0;
-      window.SLNative = { gameCenter() { send({kind:'gamecenter'}); }, engine(v) { v = Math.round((v || 0) * 10) / 10; if (v !== level) { level = v; send({kind:'engine', level:v}); } } };
+      window.SLNative = { gameCenter() { send({kind:'gamecenter'}); }, open(page) { send({kind:'open', page}); }, engine(v) { v = Math.round((v || 0) * 10) / 10; if (v !== level) { level = v; send({kind:'engine', level:v}); } } };
 
       window.SL_BRAND = {name:'ExoFall', logo:'brand/logo.webp'};
       if (S.only) window.SL_ONLY = S.only;

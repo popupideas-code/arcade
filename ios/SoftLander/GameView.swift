@@ -64,6 +64,9 @@ struct GameView: UIViewRepresentable {
                 gameCenter.report(done: body["done"] as? [String: Double] ?? [:],
                                   day: body["day"] as? String, score: body["score"] as? Int ?? 0)
             case "gamecenter": gameCenter.open()
+            case "open":   // only our own two pages, in Safari
+                let pages = ["privacy": "https://exofall.app/privacy", "support": "https://exofall.app/support"]
+                if let page = body["page"] as? String, let url = pages[page].flatMap(URL.init(string:)) { UIApplication.shared.open(url) }
             case "buzz": haptics.buzz(milliseconds: body["ms"] as? Double ?? 0)
             case "engine": haptics.engine(level: body["level"] as? Double ?? 0)
             case "auto": log.notice("auto: started")
