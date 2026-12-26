@@ -2210,7 +2210,7 @@ function showDailyResult(){
 function shareDaily(){
   const q=dailyRec(), w=dailyWorld(), st=[1,2,4].map(b=>(q.st||0)&b?'★':'☆').join('');
   const url=/^https?:$/.test(location.protocol)&&!/claude|localhost/i.test(location.hostname)?location.origin+location.pathname:'';
-  const text='Soft Landing daily, '+dayLabel()+'\n'+w.name+'  '+st+'  '+q.best.toLocaleString()+' points\nCan you beat it?'+(url?'\n'+url:'');
+  const text=(BRAND?BRAND.name:'Soft Landing')+' daily, '+dayLabel()+'\n'+w.name+'  '+st+'  '+q.best.toLocaleString()+' points\nCan you beat it?'+(url?'\n'+url:'');
   const copy=()=>{ try{ navigator.clipboard.writeText(text).then(()=>toast('Score copied. Paste it anywhere.'),()=>toast('Sharing is blocked here')); }catch(e){ toast('Sharing is blocked here'); } };
   if(navigator.share){ try{ navigator.share({text}).catch(e=>{ if(!e||e.name!=='AbortError') copy(); }); return; }catch(e){} } copy();
 }
