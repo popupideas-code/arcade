@@ -1076,6 +1076,30 @@ const BORE={
   metal:{mt:'bas', y:14,fuss:1, ly:[.35,.6,.75,.55,.8],n:'Iron and nickel. Push hard and spin slowly.'},
   rare: {mt:'frac',y:19,fuss:1.2,ly:[.4,.7,.35,.8,.6],n:'Platinum-group metals in cracked rock. Light push, fast spin. It snags.'}
 };
+/* Rock layers that each drill differently. h: hardness, p and w: ideal push and spin, mv: how much the green wanders, t: thickness */
+const LAYK={
+  dust:{n:'Dust',c:'#c9a27c',h:.12,p:.26,w:.42,mv:2.3,t:1,tip:'Loose dust. The bit wanders, so follow the green.'},
+  rubble:{n:'Rubble',c:'#8d8078',h:.4,p:.42,w:.34,t:1,tip:'Loose rubble. Expect more snags.'},
+  void:{n:'Gap',c:'#14101c',h:.05,p:.16,w:.35,t:.45,tip:'A hollow gap. Ease off or the bit slams down.'},
+  glass:{n:'Glass',c:'#4d7f78',h:.7,p:.52,w:.72,t:.8,tip:'Impact glass. Spin fast, and do not hammer or the core cracks.'},
+  iron:{n:'Iron',c:'#9aa3b5',h:.85,p:.8,w:.24,t:.9,tip:'Iron holds heat. Lift your thumb now and then to cool the bit.'},
+  ice:{n:'Ice',c:'#a9dcf2',h:.35,p:.45,w:.3,t:1,tip:'Buried ice. It cools the bit, but spin too fast and it melts and sticks.'},
+  salt:{n:'Salt',c:'#f1ede2',h:.78,p:.66,w:.5,t:.8,tip:'Packed salt. Hammering works well here.'}
+};
+// five samples to find at each asteroid: four layer types and one from a rare vein
+const CORES={
+  phobos:{dust:'A meter or more of loose dust seems to cover Phobos, built up by billions of years of tiny impacts.',rubble:'Phobos is so light for its size that it may be partly a pile of rubble.',void:'Up to a third of Phobos may be empty space between its rocks.',glass:'Impacts melt rock into tiny glass beads. The Moon’s soil is full of them.',vein:'Phobos is as dark as charcoal. Nobody knows yet if it is a caught asteroid or a piece of Mars. A Japanese mission called MMX aims to find out.'},
+  vesta:{iron:'Vesta melted when it was young, and its iron sank to form a core about 220 kilometers across.',glass:'Impacts on Vesta left glassy, melted rock that we have found in meteorites on Earth.',rubble:'Two giant impacts near the south pole threw out about 1% of Vesta.',dust:'Vesta’s dust stays bright. Space wears it down differently than the dust on our Moon.',vein:'Green crystals of olivine form deep inside a world. On Vesta they turned up near the surface, which surprised scientists.'},
+  ceres:{ice:'Ceres may be a quarter ice by weight. Some of it lies less than a meter under the surface near the poles.',salt:'The bright spots in Occator crater are sodium carbonate, a salt also found in dried-up lakes on Earth.',void:'When buried ice turns to gas it leaves holes behind. Ceres has pits like this around young craters.',dust:'Ceres is covered in dark clay. Clay needs water to form.',vein:'The Dawn spacecraft found carbon-rich organic material on Ceres. It is not a sign of life, but it is one of the ingredients.'}
+};
+const coreN=(w,k)=>k==='vein'?'Rare vein':{dust:'Dust',rubble:'Rubble',void:'Gap wall',glass:'Impact glass',iron:'Iron',ice:'Buried ice',salt:'Bright salt'}[k];
+const coreHas=w=>(career.cores||{})[w]||{}, coreSet=w=>!!CORES[w]&&Object.keys(CORES[w]).every(k=>coreHas(w)[k]);
+// samples only count once they are off the ground. A finished set pays a bonus and makes every later core there worth more
+function coreBank(r,res){
+  if(!boreOn()||res.kind!=='mine'||!r.smp) return; const w=r.world.id, C=career.cores=career.cores||{}, S=C[w]=C[w]||{}, was=coreSet(w); res.cores=r.smp.filter(k=>CORES[w]&&CORES[w][k]&&!S[k]).slice(0,2); res.cores.forEach(k=>{ S[k]=1; }); if(!was&&coreSet(w)){ res.coreSet=1; res.payout=round1(res.payout+15); }
+}
+const coreResHTML=(w,res)=>(res.cores||[]).map(k=>`<p class="good"><b>New core sample: ${coreN(w.id,k)}</b><br><span class="sub">${CORES[w.id][k]}</span></p>`).join('')+(res.coreSet?`<p class="gold"><b>${w.name} set complete. +$15.0M</b><br><span class="sub">Ore from here now pays 10% more.</span></p>`:'');
+const coreRowHTML=w=>{ if(!boreOn()||!CORES[w.id]) return ''; const S=coreHas(w.id), K=Object.keys(CORES[w.id]), n=K.filter(k=>S[k]).length; return `<div class="stack" style="gap:6px"><p class="sub" style="font-size:16px"><b class="gold">Core samples ${n} of ${K.length}.</b> ${n===K.length?'Set complete. Ore from here pays 10% more.':'Drill a layer cleanly and lift off with it. The case holds two per trip. The full set pays $15M, and ore from here pays 10% more after that.'}</p><div style="display:flex;flex-wrap:wrap;gap:8px 14px">${K.map(k=>`<span style="font-size:15px;opacity:${S[k]?1:.55}"><i style="display:inline-block;width:12px;height:12px;margin-right:6px;border:1.5px solid ${k==='vein'?'#ffd23d':LAYK[k].c==='#14101c'?'#8d8078':LAYK[k].c};background:${S[k]?(k==='vein'?'#ffd23d':LAYK[k].c):'transparent'}"></i>${coreN(w.id,k)}</span>`).join('')}</div></div>`; };
 const BFACT={
   phobos:'Phobos pulls so weakly that a 70 kilogram person would weigh about as much here as a golf ball does on Earth. Pushing down on a drill would lift the ship, so it anchors itself first.',
   vesta:'Vesta has layers and an iron core, like a small planet. Around 1 in 20 meteorites that fall on Earth is thought to come from it.',
@@ -1083,11 +1107,14 @@ const BFACT={
 };
 function startBore(deep){
   const r=run, kind=r.patch.k, o=ORE[kind], B=BORE[kind], md=SMAT[B.mt], ld=mine&&mine.bore?mine:null, dk=dif(), D0=RVD[dk], rg=mulberry(hashStr(G.seed+'|bore|'+kind+(deep?'|d':''))), P=GL.real?4.7:3;
-  const D=Object.assign({},D0,{band:D0.band*(1+.08*hl('timing'))*(deep?.88:1),heat:D0.heat*(1-.1*hl('cool'))*(1-.08*sci('cool')),fuss:D0.fuss*B.fuss*(deep?1.25:1)}), n=B.ly.length+(deep?1:0), ly=[]; let y=0;
-  for(let i=0;i<n;i++){ const h=clamp(((deep?.12:0)+B.ly[i%B.ly.length]+(rg()-.5)*.14)*md.m+md.a,.05,1), w=.7+rg()*.6; ly.push({h,y0:y,y1:y+w,p:clamp(md.p+(h-.45)*.4+(i%2?.12:-.12),.17,.85),w:clamp(md.w-(h-.45)*.34+(i%2?-.12:.13),.17,.85)}); y+=w; } ly.forEach(l=>{ l.y0/=y; l.y1/=y; }); ly[n-1].y1=1.01;
+  const D=Object.assign({},D0,{band:D0.band*(1+.08*hl('timing'))*(deep?.88:1),heat:D0.heat*(1-.1*hl('cool'))*(1-.08*sci('cool')),fuss:D0.fuss*B.fuss*(deep?1.25:1)}), first=!G.seenMine, KS=first||!CORES[r.world.id]?[]:Object.keys(CORES[r.world.id]).filter(k=>k!=='vein'), n=B.ly.length+(deep?1:0)+(KS.length&&rg()<.5?1:0), ly=[]; let y=0, lk='';
+  for(let i=0;i<n;i++){ const h=clamp(((deep?.12:0)+B.ly[i%B.ly.length]+(rg()-.5)*.14)*md.m+md.a,.05,1), w=.7+rg()*.6; ly.push({h,y0:y,y1:y+w,p:clamp(md.p+(h-.45)*.4+(i%2?.12:-.12),.17,.85),w:clamp(md.w-(h-.45)*.34+(i%2?-.12:.13),.17,.85)}); y+=w;
+    if(KS.length&&(i===1||rg()<.45)){ const c=KS.filter(k=>k!==lk&&(i>0||k!=='void')), k=c[Math.floor(rg()*c.length)], T=LAYK[k], l=ly[i], w2=w*T.t; lk=k; Object.assign(l,{k,mv:T.mv||1,h:clamp(T.h+(rg()-.5)*.1+(deep?.08:0),.05,1),p:clamp(T.p+(rg()-.5)*.1,.15,.85),w:clamp(T.w+(rg()-.5)*.1,.17,.85),y1:l.y0+w2}); y+=w2-w; } else lk=''; } ly.forEach(l=>{ l.y0/=y; l.y1/=y; }); ly[n-1].y1=1.01;
   const gy=r.patch.y, q={s:{x:r.L.x,y:gy,z:P,j:0},mt:B.mt,md,kn:true,ly,w:0,ham:0,hcd:0,cr:0,bind:0,nx:2+rg()*2/md.k,tq:0,tr:[],car:null,ph:'run',u:0,dep:0,heat:0,p:0,tg:0,jam:0,js:0,ok:0,all:0,wb:rg()*9,fl:0};
-  const R={bore:1,st:'go',mode:'drill',drill:q,D,dk,L:{at:()=>gy},keys:{},sk:null,t:0,pw:1,bits:ld?ld.R.bits:D0.bits,shake:0,said:{},coach:!G.seenMine,msg:'',msgT:0,x:r.L.x,z:0,yaw:0};
-  mine={bore:1,kind,o,B,R,phase:deep?'arm':'ready',u:0,yield:ld?ld.yield:0,heat:0,combo:0,maxCombo:0,deeper:deep?1:0,hits:{perfect:0,good:0,miss:ld?ld.hits.miss:0,dud:0},ls:0,lj:0,lh:0,acc:ld?ld.acc:0};
+  if(!first&&(deep||rg()<.6)) q.vn={at:.3+rg()*.5,n:0,pot:0,on:0,done:0,lift:0,v:.035*B.y*r.world.ore*(deep?1.5:1)};
+  if(CORES[r.world.id]&&!first) q.smp=[];
+  const R={bore:1,d2:r.d.pay,st:'go',mode:'drill',drill:q,D,dk,L:{at:()=>gy},keys:{},sk:null,t:0,pw:1,bits:ld?ld.R.bits:D0.bits,shake:0,said:{},coach:!G.seenMine,msg:'',msgT:0,x:r.L.x,z:0,yaw:0};
+  mine={bore:1,kind,o,B,R,phase:deep?'arm':'ready',u:0,yield:ld?ld.yield:0,heat:0,combo:0,maxCombo:0,deeper:deep?1:0,hits:{perfect:0,good:0,miss:ld?ld.hits.miss:0,dud:0},ls:0,lj:0,lh:0,acc:ld?ld.acc:0,smp:ld?ld.smp:[],vein:ld?ld.vein:0};
   rv=R; G.mode='mine'; setControls(false); setDockCtl(false); $('#pausebtn').hidden=false; $('#banner').hidden=true;
   if(deep) boreGo(); else showBoreReady();
 }
@@ -1105,9 +1132,10 @@ function stepBore(dt){
   if(GL.dust&&q.p>.06&&!q.car&&(m.pd=(m.pd||0)-dt)<=0){ m.pd=.03; const a=Math.random()*TAU, v=(q.ham>0?4.5:1.6)*(.4+Math.random())*(.4+q.w); dustAdd(q.s.x+Math.cos(a)*.35,q.s.y+.25,q.s.z+Math.sin(a)*.35,Math.cos(a)*v,.8+Math.random()*v*1.3,Math.sin(a)*v,1+Math.random()*2.4,.28+Math.random()*.4,.6); }
 }
 function boreDone(){
-  const m=mine, q=m.R.drill, ac=clamp(q.ok/Math.max(.5,q.all),0,1), ql=clamp(ac*1.12-.07*(q.jt||0)-(q.cr||0),.2,1); m.acc=ql; m.yield+=m.B.y*run.world.ore*(.35+.65*ql)*(m.deeper?2:1); m.phase='choice'; m.R.sk=null; G.seenMine=true; save(); tone(660,.14,'triangle',.1); buzz(40);
+  const m=mine, q=m.R.drill, ac=clamp(q.ok/Math.max(.5,q.all),0,1), ql=clamp(ac*1.12-.07*(q.jt||0)-(q.cr||0),.2,1); m.acc=ql; m.yield+=m.B.y*run.world.ore*(.35+.65*ql)*(m.deeper?2:1)*(coreSet(run.world.id)?1.1:1)+(q.vb||0); m.vein+=q.vb||0; if(q.smp) q.smp.forEach(k=>{ if(!m.smp.includes(k)) m.smp.push(k); }); m.phase='choice'; m.R.sk=null; G.seenMine=true; save(); tone(660,.14,'triangle',.1); buzz(40);
   say('Drill complete. Lift off, or drill deeper?','mc',0,'info'); const pay=round1(m.yield*run.d.pay);
-  showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel"><h2>${m.deeper?'Deep core done':'Core is up'}</h2><div class="stats"><div><small>${m.o.name} ore</small><b class="gold">${fmtM(pay)}</b></div><div><small>Core quality</small><b>${Math.round(ql*100)}%</b></div><div><small>Slips and jams</small><b>${m.hits.miss}</b></div><div><small>Spare bits</small><b>${m.R.bits}</b></div></div>
+  showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel"><h2>${m.deeper?'Deep core done':'Core is up'}</h2><div class="stats"><div><small>${m.o.name} ore</small><b class="gold">${fmtM(pay)}</b></div><div><small>Core quality</small><b>${Math.round(ql*100)}%</b></div><div><small>Slips and jams</small><b>${m.hits.miss}</b></div>${m.vein?`<div><small>From rare veins</small><b class="gold">${fmtM(round1(m.vein*run.d.pay))}</b></div>`:`<div><small>Spare bits</small><b>${m.R.bits}</b></div>`}</div>
+    ${m.smp.length?`<p class="sub">${(n=>n.length?'<b class="good">New samples:</b> '+n.slice(0,2).map(k=>coreN(run.world.id,k)).join(', ')+(n.length>2?'. The case holds two per trip.':''):'Clean samples, but you already have these.')(m.smp.filter(k=>!coreHas(run.world.id)[k]))}</p>`:''}
     <p class="sub">The ore only banks if you lift off with it.${m.deeper?'':' The deeper layer pays double, but it is harder and snags more. Break the last bit and you lose everything.'}</p><button class="btn primary big" data-act="liftoff">Lift off now</button>${m.deeper?'':'<button class="btn warn" data-act="deeper">Drill deeper (double pay)</button>'}</div></div>`);
 }
 function boreHUD(){
@@ -1276,7 +1304,7 @@ function startDeeper(){
   m.heat=Math.max(0,m.heat-25); m.combo=0; m.od=0; m.odOn=false; m.holds={}; m.ptr={}; showUiScreen(''); mineBegin(true);
 }
 function startLiftoff(){
-  const r=run, L=r.L; r.mode='liftoff'; r.state='fly'; r.cargo=mine.yield; r.drillMiss=mine.hits.miss+mine.hits.dud; if(mine.bore) rv=null; mine=null; HDU.eng.value.w=0; if(GL.rig&&GL.rig.g.parent){ GL.rig.g.visible=false; } L.th=0;L.vx=0;L.vy=0;L.om=0;L.thr=0; r.strand=0;
+  const r=run, L=r.L; r.mode='liftoff'; r.state='fly'; r.cargo=mine.yield; r.smp=mine.smp; r.drillMiss=mine.hits.miss+mine.hits.dud; if(mine.bore) rv=null; mine=null; HDU.eng.value.w=0; if(GL.rig&&GL.rig.g.parent){ GL.rig.g.visible=false; } L.th=0;L.vx=0;L.vy=0;L.om=0;L.thr=0; r.strand=0;
   G.mode='fly'; showUiScreen(''); setControls(true); $('#pausebtn').hidden=false;
   say('Lift off when ready. Climb to one hundred meters.','lo',0,'info');
 }
@@ -1911,6 +1939,7 @@ function finish(){
     if(res.ok&&q.last!==q.d){ q.streak=q.last===dayKey(-1)?q.streak+1:1; q.last=q.d; res.bonus=5; career.budget=round1(career.budget+5); }
     save(); showDailyResult(); return;
   }
+  if(res.ok) coreBank(r,res);
   const before=WORLDS.filter(isOpen); career.flights++; if(res.ok) career.wins++;
   const had=patchOf(r.world); if(res.ok&&mask===7) (career.gold=career.gold||{})[r.world.id]=1;
   res.fresh=mask&~(career.stars[r.world.id]||0); career.stars[r.world.id]=(career.stars[r.world.id]||0)|mask;
@@ -1961,7 +1990,7 @@ const sciRows=()=>{ const F=career.finds||{}, K=Object.keys(SCI), n=K.filter(k=>
 /* what a flight earned, for the results screen */
 function rewardHTML(w,res){
   if(!NATIVE||!res.ok) return ''; const up=(res.fresh2||[]).map(i=>Object.values(SCI).find(q=>q.find===i)).filter(Boolean);
-  return (res.patch?`<div class="row newpatch">${patchSvg(w,res.patch,92)}<span class="grow"><b class="${res.patch===2?'gold':'good'}" style="font-size:21px">${res.patch===2?'Gold patch':'New mission patch'}</b><br><span class="sub">${res.patch===2?'All three goals in one flight.':'Reach all three goals in one flight to turn it gold.'}</span></span></div>`:'')+up.map(q=>`<p class="good"><b>Ship upgrade: ${q.name}</b><br><span class="sub">${q.desc}. ${q.why}</span></p>`).join('');
+  return coreResHTML(w,res)+(res.patch?`<div class="row newpatch">${patchSvg(w,res.patch,92)}<span class="grow"><b class="${res.patch===2?'gold':'good'}" style="font-size:21px">${res.patch===2?'Gold patch':'New mission patch'}</b><br><span class="sub">${res.patch===2?'All three goals in one flight.':'Reach all three goals in one flight to turn it gold.'}</span></span></div>`:'')+up.map(q=>`<p class="good"><b>Ship upgrade: ${q.name}</b><br><span class="sub">${q.desc}. ${q.why}</span></p>`).join('');
 }
 function planetSvg(w){
   const c=w.color, a='viewBox="0 0 64 64" width="54" height="54" fill="none" stroke="'+c+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
@@ -2083,6 +2112,7 @@ function renderLoadout(){
     ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights.${dif()==='easy'?'':' You stop at '+U.len(30)+' and '+U.len(12)+' until mission control says go.'} Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
     ${w.kind==='titan'?`<p class="sub" style="font-size:16px">Fly an eight-rotor drone across the only moon with thick air. Land at each site and work out what is odd about its chemistry.</p><p class="sub" style="font-size:16px">The missing gases are a real puzzle. Cassini measured them, and nobody has explained them yet.</p><button class="btn" data-act="rvhow">How to play</button><button class="btn" data-act="finds">Titan finds</button>`:''}
     ${w.kind==='bennu'?`<p class="sub" style="font-size:16px">A pile of rubble left over from the birth of the solar system, in its real shape. Touch it, grab some rock and get away, just as NASA did in 2020.</p><button class="btn" data-act="rvhow">How to play</button><button class="btn" data-act="finds">Bennu finds</button>`:''}
+    ${w.kind==='mine'?coreRowHTML(w):''}
     ${w.kind==='rover'?`<p class="sub" style="font-size:16px">${w.id==='jezero'?'The real delta cliff where Perseverance is exploring, built from orbital data and shrunk 8 to 1. ':''}Fly the drone to spot dig sites, drive there, and scan the rock with the laser to find a solid spot. Stay in the green while you drill. Go gently in sand, avoid steep slopes, and be back at the lander before dark.</p><p class="sub" style="font-size:16px">Science finds pay more with proof: a clue from the drone or the air, a laser reading, and a core drilled with a clean bit.</p>${rvWild(w.id)?`<p class="sub" style="font-size:16px"><b class="gold">Rough ground, level ${rvWild(w.id)} of 3.</b> Drive gently for a smooth-drive bonus, or hold the stick right up to go flat out and earn money from jumps and drifts. Cracked ground can cave in, and flat slabs tip.</p>`:''}<button class="btn" data-act="rvhow">How to play</button><button class="btn" data-act="finds">Mars finds</button>`:''}
     ${w.kind==='eva'?`<p class="sub" style="font-size:16px">${w.id==='eva3'?'A cooling line is leaking ammonia. Climb out, find the leak with a heat scanner, shut it off, empty the pipe and swap the pump before the coolant runs out. If it does, you start again right at the panel.</p><button class="btn" data-act="rvhow">How to fix it</button><p class="sub" style="font-size:16px">':w.id==='eva2'?'Debris from a spent rocket stage tore through the station and wrecked a battery. Jump the gaps where handrails are gone. Orange rails break off soon after you grab them. Sparking rails shock you, so wait for a pause.</p><p class="sub" style="font-size:16px">':''}${twoT()?'Pull back and let go to launch the opposite way, in any direction you like. Press GRAB as the ring closes on the button to catch a handrail.':'Pull back and let go to launch the opposite way, in any direction you like. When a handrail turns green, tap to grab it.'} Rails off the main path hold spare oxygen. Short pulls are cheap and easy to catch. Big pulls go farther but burn more oxygen and give you less time to grab. Clip your tether at the blue rings${dif()==='easy'?' (done for you on Easy)':''}. Miss and you will float out and have to thrust back. The tether keeps you close, but it snaps if you miss at full power.</p>`:''}
     ${w.coast?`<p class="sub" style="font-size:16px">x1 is a landing pad and x2 is a drone ship at sea. For x3, lower the booster between the tower’s arms and they catch it. No legs needed.</p>`:''}
@@ -4823,7 +4853,7 @@ function rvFaceDraw(s,x,S){
 /* ---- jams: turn the bit carousel until each pebble drops out of the chute ---- */
 const rvCarAt=()=>H>W?{x:W/2,y:H*.58,R:Math.min(W*.3,H*.17)}:{x:W/2,y:H*.56,R:H*.27};
 function rvJam(r,q,why){
-  q.js++; q.bind=0; q.p=0; q.heat=Math.min(q.heat,.8); r.sk=null; q.kp=null; clank(.9); buzz(120); r.shake=.6;
+  if(q.vn&&q.vn.on){ q.vn.on=0; q.vn.done=1; q.vn.pot=0; } q.js++; q.bind=0; q.p=0; q.heat=Math.min(q.heat,.8); r.sk=null; q.kp=null; clank(.9); buzz(120); r.shake=.6;
   q.jt=(q.jt||0)+1; let snap=false; if(q.js>=3&&r.bits>0){ r.bits--; q.js=0; snap=true; r.t+=5; }
   if(q.js>=3){ q.s.dug=2; q.ph='up'; q.quit=true; rvMsg('The last bit snapped and the sample is lost.',4); say('Drill bit is broken.','rv_bb',0,'warn'); return; }
   const n=(q.mt==='frac'?2:1)+(q.js>1?1:0), a=[]; for(let i=0;i<n;i++) a.push(Math.PI/2+1.3+i*(TAU-2.2)/n+Math.random()*.5); q.car={a:0,la:0,p:a.map(b=>({b,h:0,out:0})),tk:0}; rvMsg(snap?'The bit snapped, so a spare went in. '+(r.bits?r.bits+' left.':'That was the last one.'):why+(q.js===2?' One more jam will snap this bit.':' Spin the carousel to drop the pebble.'),4.5); if(snap) say('Drill bit is broken.','rv_bb',0,'warn'); else say('Drill is jammed. Spin the carousel.','rv_jm',6,'warn');
@@ -4840,10 +4870,21 @@ function rvFaceHUD(r){
   const tx=W/2, ty=H-SA.b-(big?34:24); txt('Shots',tx-34-(big?20:0),ty+5,15,'#ff8fa0','center'); for(let i=0;i<r.D.shots;i++){ ctx.fillStyle=i<s.sh?'#ff8fa0':'rgba(255,143,160,.2)'; ctx.fillRect(tx+(big?-14:0)+i*15,ty-9,8,16); }
 }
 /* ---- drilling ---- */
-const rvIdeal=q=>{ const l=q.ly.find(a=>q.dep<a.y1)||q.ly[q.ly.length-1], t=rv.t, m=rv.D.mv, k=q.sk||0, c=(q.gp==null?l.p:q.gp)+m*(.65*Math.sin(t*1.1+q.wb)+.35*Math.sin(t*2.3+q.wb*3)), w=(q.gw==null?l.w:q.gw)+m*(.65*Math.sin(t*.9+q.wb*2)+.35*Math.sin(t*1.9+q.wb)); return {l,c:clamp(lerp(c,c*.4,k),.12,.88),w:clamp(w+k*.24*(q.sd||1),.12,.88)}; };
+const rvIdeal=q=>{ const l=q.ly.find(a=>q.dep<a.y1)||q.ly[q.ly.length-1], t=rv.t, m=rv.D.mv*(l.mv||1)*(q.vn&&q.vn.on?1.8:1), k=q.sk||0, c=(q.gp==null?l.p:q.gp)+m*(.65*Math.sin(t*1.1+q.wb)+.35*Math.sin(t*2.3+q.wb*3)), w=(q.gw==null?l.w:q.gw)+m*(.65*Math.sin(t*.9+q.wb*2)+.35*Math.sin(t*1.9+q.wb)); return {l,c:clamp(lerp(c,c*.4,k),.12,.88),w:clamp(w+k*.24*(q.sd||1),.12,.88)}; };
 /* thumb pad: right pushes harder, up spins faster */
 const rvPad=()=>{ const S=H>W?Math.min(W*.53,H*.27,230):Math.min(H*.5,210); return {x:W-SA.r-18-S,y:H-SA.b-(H>W?26:16)-S,S}; };
 function rvHammer(r){ const q=r.drill; if(!q||q.ph!=='run'||q.car||q.hcd>0||q.ham>0) return; q.ham=.75; q.hcd=1.7; q.hx=(q.hx||0)+1; buzz(60); clank(.35); }
+// a layer drilled mostly in the green gives a clean sample. The next layer says how it wants to be drilled the first two times you meet it
+function rvLayerDone(r,q,ol,nl){
+  if(ol.k&&q.smp&&!ol.end){ ol.end=1; if((ol.gd||0)/Math.max(.2,ol.al||0)>=.72&&!q.smp.includes(ol.k)){ q.smp.push(ol.k); tone(880,.1,'triangle',.08); setTimeout(()=>tone(1175,.16,'triangle',.08),90); rvMsg('Clean sample: '+coreN(run.world.id,ol.k),2.2); } }
+  if(nl!==ol&&nl.k){ const H=career.hw=career.hw||{}, k='ly_'+nl.k; if((H[k]||0)<2){ H[k]=(H[k]||0)+1; rvMsg(LAYK[nl.k].tip,4.5); } }
+}
+// a rare vein: every moment in the green digs out more, and heats the bit more. Lifting the thumb keeps it; overheating loses it
+function rvVein(r,q,dt,on,good,rt){
+  const v=q.vn; if(!v.on){ if(q.dep<v.at||!on) return rt; v.on=1; v.tk=0; v.h0=q.heat=Math.min(q.heat,.45); q.gr=.7; q.sn=0; buzz(60); tone(784,.12,'triangle',.09); setTimeout(()=>tone(1047,.2,'triangle',.09),110); rvMsg('Rare vein. It grows while you stay in the green. Lift your thumb to keep it before the bit overheats.',5); }
+  if(!on){ v.lift+=dt; if(v.lift>.35){ v.on=0; v.done=1; if(v.pot>0){ q.vb=(q.vb||0)+v.pot; if(v.n>=3&&q.smp&&!q.smp.includes('vein')) q.smp.push('vein'); tone(988,.12,'triangle',.1); setTimeout(()=>tone(1319,.25,'triangle',.1),100); buzz(50); rvMsg('Vein secured: '+fmtM(Math.max(.1,round1(v.pot*r.d2)))+(v.n<3?'':'. Clean sample.'),3); } else rvMsg('Left the vein behind.',2); } return 0; }
+  v.lift=0; q.heat+=dt*(.075+.011*v.n)*r.D.heat; if(good&&!q.gr&&(v.tk+=dt)>=.6){ v.tk=0; v.n++; v.pot+=v.v*(1+.25*v.n); v.fl=1; tone(523*Math.pow(2,Math.min(v.n,14)/12),.09,'triangle',.08); buzz(18); emit(q.s.x,q.s.y+.2,q.s.z,(Math.random()-.5)*1.5,1.5+Math.random(),(Math.random()-.5)*1.5,.9,1,.8,.25); } v.fl=Math.max(0,(v.fl||0)-dt*3); return 0;
+}
 function rvBore(r,dt){
   const q=r.drill, D=r.D, L=r.L; q.fl=Math.max(0,q.fl-dt);
   if(q.ph==='arm'){ q.u+=dt/2.6; const k=sst(0,.45,q.u); r.x=lerp(q.x0,q.x1,k); r.z=lerp(q.z0,q.z1,k); r.yaw=lerp(q.y0,q.y1,k); rvPose(r,r.x,r.z,r.yaw,false,dt); r.arm=clamp(q.u,0,1); if((q.hs=(q.hs||0)-dt)<=0){ q.hs=.2; tone(150+q.u*90,.12,'triangle',.035); } if(q.u>=1){ q.ph='run'; r.arm=1; clank(.25); } return; }
@@ -4854,17 +4895,20 @@ function rvBore(r,dt){
   q.p+=(tg-q.p)*(1-Math.exp(-dt*9)); q.w+=(tw-q.w)*(1-Math.exp(-dt*9)); const I=rvIdeal(q), b=D.band, e=q.p-I.c, ew=q.w-I.w, over=Math.max(0,Math.abs(e)-b)+Math.max(0,Math.abs(ew)-b); q.c=I.c; q.cw=I.w; q.b=b; q.ip=Math.abs(e)<=b; q.iw=Math.abs(ew)<=b; q.off=over; q.ham=Math.max(0,q.ham-dt); q.hcd=Math.max(0,q.hcd-dt);
   if(q.car){ q.p=0; q.w=0; q.ham=0; q.bind=0; q.tq*=Math.exp(-dt*5); q.heat=Math.max(.25,q.heat-dt*.12); rvCarStep(r,q,dt); return; } const on=q.p>.06; let rt=0;
   // a snag pulls the green away for a moment. Torque only builds while you are outside the green, so good drilling never jams
-  { const l=I.l, f=1-Math.exp(-dt*4); q.gp=q.gp==null?l.p:q.gp+(l.p-q.gp)*f; q.gw=q.gw==null?l.w:q.gw+(l.w-q.gw)*f; q.sk=(q.sk||0)+((q.sn>0?1:0)-(q.sk||0))*(1-Math.exp(-dt*5)); if(q.sn>0){ q.sn-=dt; if(q.sn<=0){ q.gr=.5; q.nx=(2.6+Math.random()*2.8)/(q.md.k*D.fuss); } } else if(on&&q.dep<.93&&(q.nx-=dt)<=0){ q.sn=1.5+Math.random()*.9; q.sd=q.cw>.5?-1:1; q.gr=.6; tone(190,.1,'square',.06); buzz(30); r.shake=Math.max(r.shake,.2); if(r.coach&&!r.said.sg){ r.said.sg=1; rvMsg('Snag. Follow the green or lift your thumb.',4); } } q.gr=Math.max(0,(q.gr||0)-dt); }
+  { const l=I.l, f=1-Math.exp(-dt*4); q.gp=q.gp==null?l.p:q.gp+(l.p-q.gp)*f; q.gw=q.gw==null?l.w:q.gw+(l.w-q.gw)*f; q.sk=(q.sk||0)+((q.sn>0?1:0)-(q.sk||0))*(1-Math.exp(-dt*5)); if(q.sn>0){ q.sn-=dt; if(q.sn<=0){ q.gr=.5; q.nx=(2.6+Math.random()*2.8)/(q.md.k*D.fuss); } } else if(on&&q.dep<.93&&!(q.vn&&q.vn.on)&&(q.nx-=dt*(I.l.k==='rubble'?2.3:1))<=0){ q.sn=1.5+Math.random()*.9; q.sd=q.cw>.5?-1:1; q.gr=.6; tone(190,.1,'square',.06); buzz(30); r.shake=Math.max(r.shake,.2); if(r.coach&&!r.said.sg){ r.said.sg=1; rvMsg('Snag. Follow the green or lift your thumb.',4); } } q.gr=Math.max(0,(q.gr||0)-dt); }
   // three slips out of the green and the bit jams. A slip counts once you have been out for D.slip seconds, and again if you stay out
   { const out=on&&!(q.ip&&q.iw)&&!(q.ham>0); if(!on) q.ar=false; else if(!out) q.ar=true; if(out){ if(!(q.gr>0)) q.ot=(q.ot||0)+dt; } else { q.ot=Math.max(0,(q.ot||0)-dt*4); if(!on||q.ot<=0){ q.ot=0; q.ov=0; } }
     const lim=q.ov||!q.ar?D.slip+1.1:D.slip; if(q.ot>=lim){ q.ot=0; q.ov=1; q.st=(q.st||0)+1; q.sf=1; r.shake=Math.max(r.shake,.35); tone(170,.16,'square',.08); buzz(50); if(!r.said.tq){ r.said.tq=1; say('Torque is climbing. Ease off.','rv_tq',0,'warn'); } if(q.st>=3){ q.st=0; q.ot=0; q.ov=0; q.ar=false; rvJam(r,q,'Three slips.'); return; } } q.bind=out?clamp(q.ot/lim,0,1):Math.max(0,q.bind-dt*4); q.sf=Math.max(0,(q.sf||0)-dt*2); }
   { const t=on?.12+q.p*.26+I.l.h*.1+(Math.random()-.5)*(over>0?.1+Math.min(.22,over*.8):.015)+(q.ham>0?.2*Math.random():0):0; q.tq+=(clamp(t+q.bind*.62,0,1)-q.tq)*(1-Math.exp(-dt*(over>0?30:14))); if((q.tt=(q.tt||0)-dt)<=0){ q.tt=.04; q.tr.push(q.tq); if(q.tr.length>70) q.tr.shift(); } }
-  const good=q.ip&&q.iw;
+  const good=q.ip&&q.iw, lk=I.l.k; if(on&&!q.gr&&!(q.ham>0)){ I.l.al=(I.l.al||0)+dt; if(good) I.l.gd=(I.l.gd||0)+dt; }
   if(q.ham>0){ rt=.12+.17*I.l.h; q.heat+=dt*(.26+.12*q.p)*D.heat; r.shake=Math.max(r.shake,.3); if(I.l.h<.36||q.mt==='reg') q.cr+=dt*.09; }
-  else if(on){ if(!q.gr) q.all+=dt; if(good){ rt=.1*(1.2-.5*I.l.h); if(!q.gr) q.ok+=dt; q.heat+=dt*(.012-.045*(1-I.l.h)); } else { rt=Math.max(.012,.062*(1-over*1.7))*clamp(q.p/I.c,.2,1); q.heat+=dt*((Math.max(0,e-b)*.95+Math.max(0,ew-b)*1.05)*D.heat+(e>b||ew>b?.04:-.05)); } } else q.heat-=dt*.13; q.heat=clamp(q.heat,0,1); q.in=on&&good; r.pw-=dt*D.drain*(on?.0022+q.p*.0028:0); const ol=I.l; q.dep+=rt*dt; const nl=rvIdeal(q).l; if(nl!==ol){ q.gr=.6; tone(240,.12,'square',.06); buzz(25); r.shake=.25; if(r.coach&&nl.h>.6&&!r.said.hm){ r.said.hm=1; rvMsg('Hard layer. Double tap the pad to hammer through. It adds a lot of heat.',5); } }
+  else if(on){ if(!q.gr) q.all+=dt; if(good){ rt=.1*(1.2-.5*I.l.h); if(!q.gr) q.ok+=dt; q.heat+=dt*(.012-.045*(1-I.l.h)); } else { rt=Math.max(.012,.062*(1-over*1.7))*clamp(q.p/I.c,.2,1); q.heat+=dt*((Math.max(0,e-b)*.95+Math.max(0,ew-b)*1.05)*D.heat+(e>b||ew>b?.04:-.05)); } } else q.heat-=dt*.13; 
+  if(lk&&on){ if(lk==='iron') q.heat+=dt*.06*D.heat; else if(lk==='ice'){ if(ew>b*.4){ q.heat+=dt*.15*D.heat; if(Math.random()<dt*20) emit(q.s.x,q.s.y+.2,q.s.z,(Math.random()-.5)*.8,1+Math.random(),(Math.random()-.5)*.8,.9,.7,.8,.9); } else if(good) q.heat-=dt*.06; } else if(lk==='void'){ rt=.16; if(e>b*1.3&&!(q.gr>0)){ q.cr+=dt*.14; r.shake=Math.max(r.shake,.45); } } else if(lk==='glass'&&q.ham>0) q.cr+=dt*.18; else if(lk==='salt'&&q.ham>0){ rt*=1.5; q.heat-=dt*.1; } }
+  if(q.vn&&!q.vn.done) rt=rvVein(r,q,dt,on,good,rt);
+  q.heat=clamp(q.heat,0,1); q.in=on&&good; r.pw-=dt*D.drain*(on?.0022+q.p*.0028:0); const ol=I.l; q.dep+=rt*dt; const nl=rvIdeal(q).l; if(nl!==ol||q.dep>=1) rvLayerDone(r,q,ol,nl); if(nl!==ol){ q.gr=.6; tone(240,.12,'square',.06); buzz(25); r.shake=.25; if(r.coach&&nl.h>.6&&!r.said.hm){ r.said.hm=1; rvMsg('Hard layer. Double tap the pad to hammer through. It adds a lot of heat.',5); } }
   if(on&&AC&&cfg.sound==='on'&&noiseBuf&&(q.hs=(q.hs||0)-dt)<=0){ q.hs=q.ham>0?.05:q.in?.075:.055+Math.random()*.09; try{ const hz=62+q.w*85+q.bind*q.bind*60+q.bind*150; if(q.ham>0){ mNoise(AC.currentTime,.05,'bandpass',900,1.2,.2); tone(70,.05,'square',.06); } else if(q.in){ mNoise(AC.currentTime,.1,'bandpass',380+q.w*500,3,.035); tone(hz,.11,'triangle',.06); tone(hz*1.5,.11,'triangle',.022); } else { mNoise(AC.currentTime,.06,'bandpass',600+Math.random()*1500,1.6,.07+q.p*.06); tone(hz*(.86+Math.random()*.28),.06,'sawtooth',.03+q.bind*.02); } }catch(x){} }
   if(on&&(q.pf=(q.pf||0)-dt)<=0){ q.pf=.05; const a=Math.random()*TAU, h=q.heat>.8?1:0; emit(q.s.x+Math.cos(a)*.08,q.s.y+.06,q.s.z+Math.sin(a)*.08,Math.cos(a)*.7,.6+Math.random()*.6,Math.sin(a)*.7,.5,h?.9:.2,h?.4:.13,h?.1:.08); }
-  if(q.heat>=1){ rvJam(r,q,'Overheated.'); return; }
+  if(q.heat>=1){ rvJam(r,q,'Overheated.'+(q.vn&&q.vn.on?' The vein is lost.':'')); return; }
   if(r.pw<=0){ q.ph='up'; q.quit=true; rvMsg('Battery is flat. Drilling stopped.',4); }
   if(q.dep>=1){ q.dep=1; q.ph='up'; tone(660,.14,'triangle',.1); }
 }
@@ -5021,7 +5065,8 @@ function rvDrillHUD(r){
     ctx.strokeStyle='rgba(255,107,125,.8)'; ctx.lineWidth=1.5; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(X,TY+th*.12); ctx.lineTo(X+S,TY+th*.12); ctx.stroke(); ctx.setLineDash([]); ctx.strokeStyle=q.bind>.55?'#ff6b7d':hot?'#ffb03a':q.in?ok:'#8fe9ff'; ctx.lineWidth=2.4; ctx.lineJoin='round'; ctx.beginPath(); q.tr.forEach((v,k)=>{ const a=X+k/69*S, z=TY+th*(1-v*.88); k?ctx.lineTo(a,z):ctx.moveTo(a,z); }); ctx.stroke(); }
   if(q.bind>.1){ const a=clamp(q.bind,0,1)*.55, G2=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.62); G2.addColorStop(0,'rgba(255,60,50,0)'); G2.addColorStop(1,'rgba(255,60,50,'+a+')'); ctx.fillStyle=G2; ctx.fillRect(0,0,W,H); }
   // core so far, and heat beside it
-  const y=big?Y-60:SA.t+134, h=big?H-SA.b-112-y:H*.33, x=SA.l+18, LW=26; q.ly.forEach(l=>{ const kn=q.dep>=l.y0||q.kn; ctx.fillStyle=kn?`hsl(${24-l.h*8},${46-l.h*24}%,${58-l.h*36}%)`:'#3a2a24'; ctx.fillRect(x,y+h*l.y0,LW,h*(l.y1-l.y0)-1.5); txt(kn?(l.h<.35?'Soft':l.h<.62?'Firm':'Hard'):'?',x+LW+26,y+h*(l.y0+l.y1)/2+5,13,l===L?'#ffd23d':'#fbe9d0','left',.95,600); }); ctx.strokeStyle='#e8ecf4'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(x+LW/2,y-10); ctx.lineTo(x+LW/2,y+h*q.dep); ctx.stroke(); txt(Math.round(q.dep*100)+'%',x+LW/2,y-16,13,'#fbe9d0','center');
+  const y=big?Y-60:SA.t+134, h=big?H-SA.b-112-y:H*.33, x=SA.l+18, LW=26; q.ly.forEach(l=>{ const kn=q.dep>=l.y0||q.kn; ctx.fillStyle=kn?(l.k?LAYK[l.k].c:`hsl(${24-l.h*8},${46-l.h*24}%,${58-l.h*36}%)`):'#3a2a24'; ctx.fillRect(x,y+h*l.y0,LW,h*(l.y1-l.y0)-1.5); txt(kn?(l.k?LAYK[l.k].n:l.h<.35?'Soft':l.h<.62?'Firm':'Hard'):'?',x+LW+26,y+h*(l.y0+l.y1)/2+5,13,l===L?'#ffd23d':'#fbe9d0','left',.95,600); }); if(q.vn&&!q.vn.done){ const vy=y+h*q.vn.at, g=.6+.4*Math.sin(clock*5); ctx.fillStyle='rgba(255,210,61,'+g+')'; ctx.fillRect(x-3,vy-3,LW+6,6); }
+  if(q.vn&&q.vn.on){ const v=q.vn, z=big?H*.4:SA.t+120; txt(fmtM(round1(v.pot*(r.d2||1))),W/2,z,34+(v.fl||0)*10,q.heat>.75?'#ff6b7d':'#ffd23d','center'); txt(q.heat>.75?'Lift now':'Lift to keep it',W/2,z+24,16,q.heat>.75?'#ff6b7d':'#fbe9d0','center',1,600); } ctx.strokeStyle='#e8ecf4'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(x+LW/2,y-10); ctx.lineTo(x+LW/2,y+h*q.dep); ctx.stroke(); txt(Math.round(q.dep*100)+'%',x+LW/2,y-16,13,'#fbe9d0','center');
   { const hx=x+LW+6; ctx.fillStyle=bg; ctx.fillRect(hx,y,12,h); ctx.fillStyle=q.heat>.75?'#ff4f4f':q.heat>.45?'#ffb03a':'#ffd98a'; ctx.fillRect(hx+2,y+h*(1-q.heat),8,h*q.heat); txt('Heat',hx+4,y+h+17,12.5,q.heat>.75?'#ff6b7d':'#fbe9d0','center',1,600); }
   if(r.coach&&r.msgT<=0){ const t=!on?'Hold the pad':!q.ip?(q.p<c?'Push harder':'Push less'):!q.iw?(q.w<cw?'Spin faster':'Spin slower'):''; if(t) txt(t,W/2,big?H*.34:SA.t+90,20,q.bind>.1?'#ff6b7d':'#ffd23d','center'); }
 }
