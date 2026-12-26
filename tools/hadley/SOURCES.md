@@ -43,3 +43,15 @@ Put the inputs in this folder and run the numbered scripts in order. Inputs: `su
 | Laser mirrors | Apollo 15 left the largest array, still in use |
 | Earth hangs in one place, turns daily, has phases | The Moon always keeps one face to Earth |
 | Green glass and water | Saal and others, Nature, July 2008; glass dated 3.38 billion years |
+
+## Samples
+
+| Sample | Checked against |
+| --- | --- |
+| Rake first used on Apollo 15 | Smithsonian, airandspace.si.edu/collection-objects/rake-apollo (used on Apollo 15 to 17) |
+| Core, 2.4 m | Lunar Sample Compendium, 15001 to 15006: 242 cm |
+| Largest Apollo 15 rock, 9.6 kg, from the rim | Sample 15555, "Great Scott", station 9A |
+| Black and white breccia, Imbrium | Samples 15445 and 15455: thought to be impact melt from the Imbrium basin |
+| White crust rock | Sample 15415 and the magma ocean idea, which is why the note says "scientists think" |
+
+The places are made up. The tools match the ones used on Apollo: tongs, scoop, rake, hammer and drive tube.
