@@ -10,6 +10,7 @@
 <script src="facts.js"></script>
 <script src="drive.js"></script>
 <script src="base.js"></script>
+<script src="sky.js"></script>
 <script src="climb.js"></script>
 <script src="story.js"></script>
 <style>
@@ -2457,6 +2458,7 @@ function act(a,d){
     case 'storyskip': STY.skip(); break;
     case 'intro': STY.intro(true); break;
     case 'talenext': case 'taleskip': STY.act(a); break;
+    case 'cltime': CL.setTime(d.v); renderLoadout(); break;
     case 'pick': if(d.id==='jet'){ evaGate(startJet); break; } G.world=WBY[d.id]; newWorldSeed(); G.sel={}; G.mode='loadout'; renderLoadout(); break;
     case 'minestart': mineBegin(false); break;
     case 'callsurv': callSurv(+d.i); break;

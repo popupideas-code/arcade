@@ -77,3 +77,23 @@ Inputs for `7_drive.py`: `dtm.npy` (rows 6284 to 7308 of the height map), `ortoN
 | Lift-off filmed by the rover's camera, steered from Houston | airandspace.si.edu, "Apollo 17 Liftoff from Moon" |
 
 The rover model follows the real one's size: 3.1 m long, 2.3 m between the axles, wheels 82 cm across. In the game it is a little quicker to turn, and its springs are softer.
+
+## Stars, the Milky Way and the night trip
+
+`8_sky.py` makes `hadley-stars.bin` and `hadley-galaxy.webp` from two files that are not in the repo:
+
+- `milkyway_2020_4k.exr` from NASA's Deep Star Maps 2020 (svs.gsfc.nasa.gov/4851, credit: NASA/Goddard Space Flight Center Scientific Visualization Studio, with Gaia data from ESA/Gaia/DPAC).
+- `hip.xml`: every star down to magnitude 7.4 in the Hipparcos catalogue (ESA, 1997), asked for from NASA HEASARC's table service with `SELECT hip_number,ra,dec,vmag,bv_color FROM hipparcos WHERE vmag<7.4`.
+
+The sky is turned for the real spot, 26.09 degrees north and 3.63 east, taking the Moon's axis as square to the ecliptic (it is off by 1.5 degrees). `z` in `SUNS` (climb.js) is the ecliptic longitude overhead. It fits a real date for each position of the Sun.
+
+The night trip is set at the total solar eclipse of 2 August 2027, close to its greatest point near Luxor at about 10:05 UT. From the Moon, Earth is full then, and the Moon's shadow lies on Egypt. Earth's turn and tilt are worked out for that moment.
+
+| Shown or said | Checked against |
+| --- | --- |
+| Apollo astronauts saw the brighter stars from inside a shadow | onebigmonkey.com/apollo/stars/staquotes.html and universemagazine.com, "Why are the stars not visible in space photos" |
+| Full Earth lights the ground about 40 times brighter than a full Moon does ours | en.wikipedia.org/wiki/Earthlight (43 times) and Forbes, "How Bright Is The Earth As Seen From The Moon?" |
+| Total eclipse over Egypt on 2 August 2027 | timeanddate.com and en.wikipedia.org/wiki/Solar_eclipse_of_August_2,_2027 |
+| About 26,000 light-years to the center of the galaxy | nasa.gov, "Scientists Take Viewers to the Center of the Milky Way" |
+
+Changed for looks: the Milky Way is brighter and more colourful than an eye would see it, above all with a full Earth in the sky. Earth is drawn one and a half times too wide. Eyes get used to the dark in seconds here, not minutes. Planets are left out.

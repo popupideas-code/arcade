@@ -13,7 +13,7 @@ def sun_at(deg):  # hour angle in degrees, 0 at noon. x east, y up, z south
     return np.array([-np.sin(h), np.cos(LAT) * np.cos(h), np.sin(LAT) * np.cos(h)])
 
 # the first is the Sun the photo and the first version were matched to
-SUNS = [np.array([.548, .743, .384]), sun_at(-57), sun_at(66)]
+SUNS = [np.array([.548, .743, .384]), sun_at(-57), sun_at(66), np.array([-.063, .896, .439])]   # the last is Earth, for the night trip
 SUNS = [s / np.linalg.norm(s) for s in SUNS]
 
 def save(a, name, q):
