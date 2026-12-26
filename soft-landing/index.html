@@ -667,10 +667,11 @@ function earnedStars(r,res){
   return m;
 }
 const goalsHTML=(w,m)=>`<div class="goals">${starGoals(w).map((g,i)=>`<div class="${m&(1<<i)?'on':''}"><i>★</i>${g}</div>`).join('')}</div>`;
-function dayKey(off){ const d=new Date(); d.setDate(d.getDate()+(off||0)); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function dayKey(off){ const d=new Date(); if(NATIVE) return new Date(d.getTime()+(off||0)*864e5).toISOString().slice(0,10);   // the app's leaderboard needs one day for everyone
+  d.setDate(d.getDate()+(off||0)); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function dailyWorld(){ const p=dayKey().split('-').map(Number), n=Math.round(Date.UTC(p[0],p[1]-1,p[2])/864e5), pool=WORLDS.filter(w=>w.kind!=='rescue'&&w.kind!=='eva'&&w.kind!=='jet'&&w.kind!=='rover'&&w.kind!=='bennu'&&w.kind!=='titan'); return pool[(n*4)%pool.length]; }
 function dailyRec(){ const k=dayKey(); let q=career.daily; if(q.d!==k){ q=career.daily={d:k,tries:0,best:0,st:0,streak:q.streak||0,last:q.last||'',top:q.top||0}; } return q; }
-const dayLabel=()=>new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const dayLabel=()=>new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:NATIVE?'UTC':undefined});
 
 /* ---------- run ---------- */
 let run=null, mine=null;
@@ -1800,7 +1801,7 @@ function renderTitle(){
   showUiScreen(`<div class="screen clear title"><div style="height:2vh"></div>
     <div class="stack">${BRAND?`<img src="${BRAND.logo}" alt="${BRAND.name}" style="display:block;width:100%;max-width:560px">`:'<div class="logo">Soft<br><i>Landing</i></div>'}<p class="sub">Real gravity. One engine. Touch down without breaking anything.</p></div>
     <div class="grow"></div>
-    <div class="stack"><button class="btn primary big" data-act="play">Play</button>${ONLY?'':'<button class="btn" data-act="daily">Daily challenge</button>'}<button class="btn" data-act="settings" data-back="title">Settings</button></div></div>`);
+    <div class="stack"><button class="btn primary big" data-act="play">Play</button>${ONLY?'':'<button class="btn" data-act="daily">Daily challenge</button>'}<button class="btn" data-act="settings" data-back="title">Settings</button>${NATIVE&&NATIVE.gameCenter?'<button class="btn" data-act="gamecenter">Game Center</button>':''}</div></div>`);
 }
 function renderDaily(){
   const w=dailyWorld(); G.chal={w}; G.world=w; G.sel={}; G.mode='loadout'; const q=dailyRec(), left=DAILY_TRIES-q.tries;
@@ -2021,6 +2022,7 @@ function act(a,d){
       break;
     case 'set': { cfg[d.k]=d.v; save(); renderSettings(); if((d.k==='sound'||d.k==='music')&&d.v==='on') ensureAudio(); if(d.k==='gfx') applyGfx(); if(d.k==='look') GL.key=null; if(d.k==='fx'){ FX.lv=1; FX.slow=0; } if(d.k==='controls'&&d.v==='tilt'&&!tilt.ok) enableTilt(); if(d.k==='voice'&&d.v!=='off'){ Voice.unlocked=false; unlockVoice(); say('Mission control online.','test',0,'crit'); } break; }
     case 'daily': renderDaily(); break;
+    case 'gamecenter': NATIVE.gameCenter(); break;
     case 'dailygo': startDaily(); break;
     case 'share': shareDaily(); break;
     case 'career': renderCareer(); break;
@@ -2075,7 +2077,7 @@ function act(a,d){
     case 'deeper': startDeeper(); break;
     case 'bailout': case 'bailout2': career.budget=round1(Math.max(career.budget,0)+12); career.score-=500; save(); toast('Bailout approved'); if(a==='bailout') renderSelect(); else showResults(); break;
     case 'replaytut': startTutorial(); break;
-    case 'resetcareer': if(!(G.rst>performance.now())){ G.rst=performance.now()+4000; toast('Tap again to erase your career'); break; } G.rst=0; career={budget:DIFF[dif()].budget,score:0,hangar:{},look:{paint:'teal',trail:'amber'},damage:0,medals:{}}; best={}; fixCareer(); save(); toast('Career reset'); break;
+    case 'resetcareer': if(!(G.rst>performance.now())){ G.rst=performance.now()+4000; toast('Tap again to erase your career'); break; } G.rst=0; career={budget:DIFF[dif()].budget,score:0,hangar:{},look:{paint:'teal',trail:'amber'},damage:0,medals:{},reset:Date.now()}; best={}; fixCareer(); save(); toast('Career reset'); break;
   }
 }
 $('#pausebtn').addEventListener('click',()=>{ ensureAudio(); togglePause(); });
