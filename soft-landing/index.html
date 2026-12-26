@@ -4821,6 +4821,8 @@ function render2D(){
   else drawPreview(clock);
 }
 function render(){
+  // iOS can wipe the canvas state under memory pressure, or change the window size without telling the page. Either one drew the overlay tiny in a corner
+  if(window.innerWidth!==W||window.innerHeight!==H||cv.width!==Math.round(W*DPR)) resize(); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.globalAlpha=1;
   ctx.clearRect(0,0,W,H);
   if(GL.on&&GL.renderer&&!GL.lost){
     try{ if(render3D()) return; }
