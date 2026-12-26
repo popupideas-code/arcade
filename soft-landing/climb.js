@@ -175,7 +175,7 @@ function step(dt){
   if(s.st!=='go') return; s.t+=dt;
   if(s.mode!=='ride'&&s.mode!=='fade'){ s.o2-=s.D.o2*dt; if(s.o2<25&&!s.said.low){ s.said.low=1; msg('Oxygen is low. Head back to the beacon.',4); } if(s.o2<25&&(s.beep=(s.beep||0)-dt)<=0){ s.beep=s.o2<10?.7:1.6; tone(980,.07,'square',.04); } if(s.o2<=0){ s.o2=0; finish(false,'You ran out of oxygen.'); return; } }
   const [ix,iy]=stick(), im=hyp(ix,iy); s.ix=ix; s.iy=iy;
-  if(s.mode==='walk') walk(dt,ix,iy,im);
+  flyer(dt); if(s.mode==='walk') walk(dt,ix,iy,im);
   else if(s.mode==='air'){
     const e=fly2(s,dt); if(e&&e.k==='land') land(Math.abs(s.vy)); else if(e){ const v=Math.abs(s.vy); hang(e.g,false); use(.8); tone(200,.08,'triangle',.12); buzz(45); if(v>5) hurt(4); }
     else if(s.clip&&s.vy<-SAFE-.1&&s.y-gy(s.x,s.z,s.y)>1.5&&hyp(s.x-s.clip.x,s.z-s.clip.z)<LINE+4){ s.mode='line'; s.mt=0; s.falls++; s.p0=[s.x,s.y,s.z]; s.o2=Math.max(0,s.o2-4); buzz(90); tone(240,.2,'sawtooth',.08); msg('The line caught you.',3); }
@@ -185,10 +185,10 @@ function step(dt){
     const g=s.g, h=hangAt(g), k=sst(0,.22,s.mt); s.x=lerp(s.h0[0],h[0],k); s.y=Math.max(lerp(s.h0[1],h[1],k),gy(s.x,s.z,s.y+.4)); s.z=lerp(s.h0[2],h[2],k);
     if(s.auto&&s.mt>.28) pull(); else { if(!s.sk&&!im) s.kd=0; if(iy>.6&&!s.kd&&s.mt>.45) pull(); else if(Math.abs(ix)>.3&&s.mt>.25){ const v=ix*.85*dt, x=g.x-fz(g.a)*v, z=g.z+fx(g.a)*v, q=lip(x-fx(g.a)*.6,z-fz(g.a)*.6,g.y-2,g.a,1.5,2.5,1); if(q){ g.x=lerp(g.x,q.x,.4)-fz(g.a)*v*.6; g.z=lerp(g.z,q.z,.4)+fx(g.a)*v*.6; g.y+=(q.y-g.y)*.2; s.walk+=Math.abs(v)*3; } } } s.o2-=dt*.2; }
   else if(s.mode==='pull'){ const g=s.g, k=clamp(s.mt/(g.y-s.h0[1]<1.3&&s.auto?.75:1.1),0,1), h=hangAt(g); if(!s.pp) s.pp=[s.x,s.y,s.z]; const f=sst(.45,1,k)*1.02, X=g.x+fx(g.a)*.5, Z=g.z+fz(g.a)*.5; s.x=lerp(s.pp[0],X,f); s.z=lerp(s.pp[2],Z,f); s.y=lerp(s.pp[1],gy(X,Z,g.y+.6),sst(0,.72,k)); if(k>=1){ s.pp=null; s.mode='walk'; s.mt=0; s.x=X; s.z=Z; s.y=gy(X,Z,g.y+.6); dust(s.x,s.y,s.z,6,.4); } }
-  else if(s.mode==='ride'){ const f=s.fly, k=sst(0,1,s.mt), D=f.y+DECK; if(s.mt<1.2){ s.x=lerp(s.p0[0],f.x,k); s.z=lerp(s.p0[2],f.z,k); s.y=lerp(s.p0[1],D,k)+.45*Math.sin(Math.PI*k); s.a=wrap(s.a+wrap(f.a-s.a)*Math.min(1,dt*6)); } else { s.x=f.x; s.z=f.z; s.y=D; s.a=f.a; if(s.mt>1.2+RIDE) finish(true); } }
+  else if(s.mode==='ride'){ const f=s.fly, k=sst(0,1,s.mt), D=f.y+DECK; if(s.mt<1.2){ s.x=lerp(s.p0[0],f.x,k); s.z=lerp(s.p0[2],f.z,k); s.y=lerp(s.p0[1],D,k)+.45*Math.sin(Math.PI*k); s.a=wrap(s.a+wrap(f.a-s.a)*Math.min(1,dt*6)); } else { const q=Math.sin(f.tilt)*DECK; s.x=f.x+fx(f.a)*q; s.z=f.z+fz(f.a)*q; s.y=D; s.a=f.a; if(s.mt>1.2+RIDE) finish(true); } }
   else if(s.mode==='fade'){ if(s.mt>1.5) respawn(); if(s.o2<=0) finish(false,'You ran out of oxygen.'); }
   if(s.clip&&s.mode==='walk'&&hyp(s.x-s.clip.x,s.z-s.clip.z)>LINE){ s.clip=null; tone(500,.08,'square',.05); if(!s.said.un){ s.said.un=1; msg('Your line ran out and let go. Clip in at the next blue ring.',4.5); } }
-  flyer(dt); hazards(dt); ping(dt);
+  hazards(dt); ping(dt);
   const say=(k,c,t,n)=>{ if(c&&!s.said[k]&&!(s.msgT>1.2)){ s.said[k]=1; msg(t,n||5.5); } };
   say('sky',s.t>45&&!s.got.earth,'Drag up on the right to look at the sky. Earth is in the south.',5); say('n1',NOTES.some(n=>!s.got[n.id]&&!n.secret&&near(n,14))&&s.t>4,'The teal light marks something worth a look.',5); say('edge',s.x<-27&&s.x>-40,'Hold Jump to see where you will land. Slide up for more power, then let go.',7); say('crack',s.x<-33&&hyp(s.x+41,s.z-9)<13,'A deep crack. The stones in it are loose, so cross fast, jump it, or walk around.',6);
   say('relay',s.x<-56&&!s.power&&hyp(s.x-RELAY.x,s.z-RELAY.z)<15,'The landing beacon is dead. There is a battery on top of the big boulder uphill.',6.5); say('roll',s.x<-82&&!s.probe,'Loose rock can roll down here. Red dots show its path.',6); say('ech',!s.probe&&hyp(s.x-ECHO.x,s.z-ECHO.z)<40,'Echo 2 is close. Follow the beeps.',5); say('back',s.probe===1&&s.power,'Head back up to the beacon. The flyer is waiting there.',6);
@@ -400,7 +400,7 @@ const setB=(A,n,x,z,l)=>{ const r=A.by[n].rotation; r.x+=(x-r.x)*l; r.z+=((z||0)
 function update(){
   const s=S, O=GL.clO, dt=Math.max(GL.dt,0), T=K.clock0(), A=O.S, ease=k=>O.init&&!s.snap?1-Math.exp(-dt*k):1, c=GL.camera, P=O.a, w=O.b;
   // the Moon walk is a lope: push, float, land
-  let bob=0, lean=0; const m=s.mode, ph=s.walk*2.73, sp=clamp(s.spd/3.5,0,1); if(m==='walk'){ bob=Math.pow(Math.abs(Math.sin(ph)),.8)*.24*sp*sp-(s.jp?.2:0)-.22*s.crouch; lean=.17*sp+(s.jp?.18:0)+.15*s.crouch+clamp((s.gr||0)*.25,-.08,.2)*sp; } else if(m==='air') lean=clamp(-s.vy*.03,-.1,.16); else if(m==='pull') lean=.35*Math.sin(Math.PI*clamp(s.mt/1.1,0,1));
+  let bob=0, lean=0; const m=s.mode, ph=s.walk*2.73, sp=clamp(s.spd/3.5,0,1); if(m==='walk'){ bob=Math.pow(Math.abs(Math.sin(ph)),.8)*.24*sp*sp-(s.jp?.2:0)-.22*s.crouch; lean=.17*sp+(s.jp?.18:0)+.15*s.crouch+clamp((s.gr||0)*.25,-.08,.2)*sp; } else if(m==='air') lean=clamp(-s.vy*.03,-.1,.16); else if(m==='ride') lean=s.fly.tilt; else if(m==='pull') lean=.35*Math.sin(Math.PI*clamp(s.mt/1.1,0,1));
   A.g.position.set(s.x,s.y+bob,s.z); O.ya=O.ya==null?s.a:O.ya+wrap(s.a-O.ya)*ease(12); A.g.rotation.set(0,O.ya+Math.PI,0); A.g.rotateX(-lean); if(m==='walk') A.g.rotateZ(Math.sin(ph)*.045*sp); if(m==='line') A.g.rotateZ(Math.sin(s.mt*4)*.35*Math.exp(-s.mt)); if(m==='fade') A.g.rotateX(-Math.min(1.4,s.mt*2)); A.g.updateMatrixWorld(true);
   { const l=ease(12), sw=Math.sin(ph)*sp; if(m==='walk'){ const cr=(s.jp?.55:0)+.6*s.crouch; setB(A,'thL',sw*.72+cr*.8+.1*sp,0,l); setB(A,'thR',-sw*.72+cr*.8+.1*sp,0,l); setB(A,'shL',-Math.max(0,-sw)*1.05-cr*1.2-.12*sp,0,l); setB(A,'shR',-Math.max(0,sw)*1.05-cr*1.2-.12*sp,0,l); }
     else if(m==='air'||m==='fade'){ const k=clamp(s.vy*.3,-.6,.6); setB(A,'thL',.55-k*.3,.05,l); setB(A,'thR',.1+k*.2,-.05,l); setB(A,'shL',-.6,0,l); setB(A,'shR',-.35,0,l); }
@@ -408,7 +408,7 @@ function update(){
     else { const k=Math.sin(T*1.3)*.08, h=Math.sin(s.walk*3)*.25; setB(A,'thL',.25+k+h,.04,l); setB(A,'thR',.05-k-h,-.04,l); setB(A,'shL',-.45,0,l); setB(A,'shR',-.25,0,l); } A.g.updateMatrixWorld(true); }
   for(const i of [0,1]){ const q=i?O.hR:O.hL, e=i?-1:1, sw=Math.sin(ph)*sp*e; if(m==='hang'&&s.mt>.1||m==='pull'&&s.mt<.75){ const g=s.g, rx=fz(g.a), rz=-fx(g.a); P.set(g.x+fx(g.a)*.1-rx*.27*e,0,g.z+fz(g.a)*.1-rz*.27*e); P.y=clamp(gy(P.x,P.z,g.y+.4),g.y-.3,g.y+.25)+.04; }
     else { if(m==='ride'&&s.mt>.8) P.set(.3*e,1.09,-.36); else if(m==='air') P.set(.62*e,1.35+.12*Math.sin(T*2+i*2),-.28); else if(m==='line') P.set(.16*e,1.95,-.25); else if(m==='fade') P.set(.66*e,1.6+.3*Math.sin(T*7+i*2),-.1); else if(s.cell===1) P.set(.2*e,1.08,-.46); else P.set(.47*e,1.04+.1*sp+.03*Math.sin(T*1.4+i)-(s.jp?.1:0),-.22-.24*sw+(s.jp?.3:0)); A.g.localToWorld(P); }
-    q.lerp(P,ease(m==='hang'||m==='ride'?26:16)); K.reach(A,i?'R':'L',q); }
+    q.lerp(P,m==='ride'&&s.mt>1.2?1:ease(m==='hang'?26:16)); K.reach(A,i?'R':'L',q); }
   A.g.updateMatrixWorld(true);
   if(s.cell===1){ P.set(0,.86,-.5); A.g.localToWorld(P); O.cell.position.copy(P); O.cell.rotation.y=O.ya; } else if(s.cell===2) O.cell.position.set(RELAY.x-.9,gy(RELAY.x-.9,RELAY.z+.4,999),RELAY.z+.4);
   if(s.probe){ P.set(0,1.5,.52); A.g.localToWorld(P); O.echo.position.copy(P); O.echo.rotation.set(0,O.ya+Math.PI,0); O.gm2.visible=false; } O.echo.userData.lamp&&(O.echo.userData.lamp.material.opacity=T%1.2<.2?1:.12); O.gl.visible=!s.glass;
