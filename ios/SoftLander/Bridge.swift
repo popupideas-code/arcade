@@ -109,7 +109,7 @@ enum Bridge {
       });
 
       if (S.auto) {
-        try { localStorage.setItem(S.key, JSON.stringify({v6:1, v7:1, seen:true, seenMine:true, seenAscent:true})); } catch (e) {}
+        try { localStorage.setItem(S.key, JSON.stringify({cfg:{gfx:'low'}, v6:1, v7:1, seen:true, seenMine:true, seenAscent:true})); } catch (e) {}
         const steps = S.auto === 'title' ? [] : ['[data-act=play]', `[data-act=pick][data-id=${S.auto}]`, '[data-act=launch]'];
         const tabs = ['mine', 'dock', 'rescue'];
         addEventListener('load', () => {
