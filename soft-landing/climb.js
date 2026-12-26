@@ -8,26 +8,34 @@ const {THREE, G, cfg, ctx, GL, clamp, lerp, TAU, mulberry, hashStr, txt, txtWrap
 if(!THREE) return null;
 const GR=1.62, V3=(x,y,z)=>new THREE.Vector3(x||0,y||0,z||0), sst=(a,b,x)=>{ x=clamp((x-a)/(b-a),0,1); return x*x*(3-2*x); };
 const wrap=a=>{ a=(a+Math.PI)%TAU; return (a<0?a+TAU:a)-Math.PI; }, hyp=Math.hypot, fx=a=>Math.sin(a), fz=a=>Math.cos(a);
-const SUN=[.548,.743,.384];                       // the same Sun the light picture was made with
+/* The Sun moves only half a degree an hour here, so each visit is on another day of the Moon's two-week daytime. Directions come from tools/hadley/6_light.py.
+   f: how much the sunlit far wall brightens the shadows. In the early morning it faces the Sun, and you walk in its glow */
+const SUNS=[{d:[.5481,.7431,.384],t:'Late morning, day 5 of 14',f:1},{d:[.8387,.4892,.2395],t:'Early morning, day 3 of 14',f:2.7},{d:[-.9135,.3653,.1789],t:'Late afternoon, day 13 of 14',f:1.3}];
+const lightNow=()=>[2,0,1][(K.career().hv||0)%3];
+let SUN=SUNS[0].d;
+const EARTH=[-.063,.896,.439], SUNSIZE=.0093, EARTHSIZE=.05;  // Earth stands 64 degrees up in the south and stays there. It is drawn one and a half times its true width
 
 /* ---------- the place ---------- */
-const HD={st:0}, IMGS=['hadley-light.webp','hadley-photo.webp','moon-soil.webp','moon-grit.webp','moon-cliff.webp',...[1,2,3,4,5,6,7].map(i=>'moonrock'+i+'.webp')];
+const HD={st:0}, SHOTS=['light','photo','far'], shot=(f,i)=>`hadley-${f}-${i}.webp`, IMGS=['moon-soil.webp','moon-grit.webp','moon-cliff.webp',...[1,2,3,4,5,6,7].map(i=>'moonrock'+i+'.webp')];
+const fetchImg=f=>K.loadImg(f,t=>{ t.wrapT=THREE.RepeatWrapping; if(f.startsWith('hadley')) t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; });
+const need=()=>[...IMGS,...SHOTS.map(f=>shot(f,lightNow()))];
 async function load(){
+  if(HD.st===2) need().forEach(f=>{ if(!GL.im||GL.im[f]===undefined) fetchImg(f); });
   if(HD.st===1||HD.st===2||location.protocol==='file:') return; HD.st=1;
   try{
     const rs=await fetch('img/hadley.bin'); if(!rs.ok) throw 0; let b=await rs.arrayBuffer(); const h=new Uint8Array(b,0,2); if(h[0]===31&&h[1]===139) b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const n=new DataView(b).getUint32(0,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))), o=4+n, part=i=>o+H.o[i][0];
     const grid=(i,w,h,q,a)=>{ const N=w*h, lo=new Uint8Array(b,part(i),N), hi=new Uint8Array(b,part(i)+N,N), O=new Float32Array(N); let left=0; for(let y=0;y<h;y++){ let v=left; for(let x=0;x<w;x++){ const k=y*w+x, d=lo[k]|hi[k]<<8; if(x) v=v+d&65535; else { v=left+d&65535; left=v; } O[k]=v*q+a; } } return O; };
     HD.H=grid(0,H.nu,H.nv,H.hq,H.hmin); const top=grid(1,H.nu,H.nv,H.pq,0); HD.P=HD.H.slice(); for(let i=0;i<top.length;i++) HD.P[i]+=top[i];
-    HD.mid=grid(2,H.mid.n,H.mid.n,H.mid.q,H.mid.min); HD.far=grid(3,H.far.n,H.far.n,H.far.q,H.far.min); HD.tone=new Uint8Array(b,part(4),H.far.n*H.far.n);
+    HD.mid=grid(2,H.mid.n,H.mid.n,H.mid.q,H.mid.min); HD.far=grid(3,H.far.n,H.far.n,H.far.q,H.far.min);
     const m=H.rocks, p=new Int32Array(b.slice(part(5),part(5)+m*12)), s=new Uint16Array(b.slice(part(5)+m*12,part(5)+m*18)), q=new Int16Array(b.slice(part(5)+m*18,part(5)+m*26)), t=new Uint8Array(b,part(5)+m*26,m);
     HD.R=[]; for(let i=0;i<m;i++) HD.R.push({k:t[i],x:p[i*3]/50,y:p[i*3+1]/200,z:p[i*3+2]/50,s:[s[i*3]/2000,s[i*3+1]/2000,s[i*3+2]/2000],q:[q[i*4]/32767,q[i*4+1]/32767,q[i*4+2]/32767,q[i*4+3]/32767]});
     HD.G=H.r.map(r=>r.l.map(([v,f,at])=>{ const a=part(6)+at, P=new Uint16Array(b.slice(a,a+v*6)), U=new Uint16Array(b.slice(a+v*6,a+v*10)), T=new Uint8Array(b.slice(a+v*10,a+v*11)), I=new Uint16Array(b.slice(a+v*11+(v&1),a+v*11+(v&1)+f*6)), g=new THREE.BufferGeometry(), F=new Float32Array(v*3), W=new Float32Array(v*2), D=new Float32Array(v); for(let i=0;i<v*3;i++) F[i]=(P[i]/65535*2-1)*1.6; for(let i=0;i<v;i++){ W[i*2]=U[i*2]/65535; W[i*2+1]=1-U[i*2+1]/65535; D[i]=T[i]/128; }
       g.setAttribute('position',new THREE.BufferAttribute(F,3)); g.setAttribute('uv',new THREE.BufferAttribute(W,2)); g.setAttribute('tn',new THREE.BufferAttribute(D,1)); g.setIndex(new THREE.BufferAttribute(I,1)); g.computeVertexNormals(); return g; }));
-    HD.i=H; HD.W=H.nu; HD.V=H.nv; HD.C=H.c; IMGS.forEach(f=>K.loadImg(f,t=>{ t.wrapT=THREE.RepeatWrapping; if(f.startsWith('hadley')) t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; })); HD.st=2;
+    HD.i=H; HD.W=H.nu; HD.V=H.nv; HD.C=H.c; need().forEach(fetchImg); HD.st=2;
   }catch(e){ HD.st=3; }
 }
-const ready=()=>HD.st===2&&IMGS.every(f=>GL.im&&GL.im[f]!==undefined&&GL.im[f]!==1);
+const ready=()=>HD.st===2&&need().every(f=>GL.im&&GL.im[f]!==undefined&&GL.im[f]!==1);
 function at(A,x,z){ const u=clamp((x-HD.i.x0)/HD.C,0,HD.W-1.001), v=clamp((z-HD.i.z0)/HD.C,0,HD.V-1.001), i=u|0, j=v|0, f=u-i, g=v-j, k=j*HD.W+i, a=A[k], b=A[k+1], c=A[k+HD.W], d=A[k+HD.W+1]; return a+(b-a)*f+(c-a)*g+(a-b-c+d)*f*g; }
 const soil=(x,z)=>at(HD.H,x,z), rockTop=(x,z)=>at(HD.P,x,z);
 const midAt=(x,z)=>{ const m=HD.i.mid, u=clamp((x-m.x0)/m.d,0,m.n-1.001), v=clamp((z-m.z0)/m.d,0,m.n-1.001), i=u|0, j=v|0, f=u-i, g=v-j, k=j*m.n+i, A=HD.mid; return lerp(lerp(A[k],A[k+1],f),lerp(A[k+m.n],A[k+m.n+1],f),g); };
@@ -53,7 +61,7 @@ const NOTES=[
  {id:'track',x:-168,z:36,t:'Rolling stones',d:()=>'Boulders still break loose and roll down slopes like this one. From orbit you can see the tracks they leave in the dust.'},
  {id:'mirror',x:-172,z:92,t:'Mirrors left behind',d:()=>'Apollo 15 left the largest set of laser mirrors on the Moon. Scientists still bounce light off it to measure how far away the Moon is.'},
  {id:'glass',x:GLASS.x,z:GLASS.z,t:'Green volcanic glass',secret:1,d:()=>'Lava fountains sprayed out beads like these more than three billion years ago. Apollo 15 brought some home. In 2008, scientists found traces of water inside.'}
-], WANT=6;
+], WANT=6, SKY={id:'earth',t:'Home',d:()=>'Earth always hangs in almost the same spot in this sky. It turns once a day and goes through phases, just like the Moon does at home.'}, NALL=NOTES.length+1;
 const seen=()=>{ const c=K.career(); return c.hn=c.hn||{}; };
 
 /* ---------- state ---------- */
@@ -65,21 +73,21 @@ function start(){
     x:START.x,z:START.z,y:0,vx:0,vy:0,vz:0,a:-Math.PI/2,mode:'walk',mt:0,walk:0,spd:0,o2:100,falls:0,hits:0,ring:null,clip:null,
     cell:0,power:0,probe:0,glass:0,got:{},card:null,rocks:[],rt:9,quake:0,shake:0,sk:null,lk:null,jp:null,bt:null,keys:{},cy:-Math.PI/2,cp:.3,look:0,intro:0,msg:'',msgT:0,said:{},help:null,crouch:0,red:0,ix:0,iy:0,ps:0};
   S.y=under(S.x,S.z,99).y; const T=[RELAY,CELL,ECHO,GLASS,HOOK,...RINGS,...NOTES]; T.forEach(o=>o.y=rockTop(o.x,o.z));
-  G.mode='climb'; K.begin('climb',S.d); GL.key=null; if(!(K.career().hw||{}).h_climb2) S.wantHelp=1;
+  S.light=lightNow(); SUN=SUNS[S.light].d; G.mode='climb'; K.begin('climb',S.d); GL.key=null; if(!(K.career().hw||{}).h_climb2) S.wantHelp=1;
 }
 /* a jammed stone sits level with the lower of the two lips beside it */
 function slabY(b){ let hi=[]; for(let i=0;i<16;i++){ const a=i/16*TAU; hi.push(rockTop(b.x+Math.cos(a)*4.4,b.z+Math.sin(a)*4.4)); } hi.sort((p,q)=>q-p); return hi[6]-.25; }
 const nGot=()=>Object.keys(S.got).length;
 function use(n){ S.o2=Math.max(0,S.o2-n*S.D.jump); }
 function finish(ok,why){
-  if(S.st!=='go') return; S.st=ok?'done':'lost'; S.sk=S.lk=S.jp=S.bt=null;
+  if(S.st!=='go') return; S.st=ok?'done':'lost'; S.sk=S.lk=S.jp=S.bt=null; K.career().hv=(K.career().hv||0)+1;
   if(ok){ const n=nGot(), pay=(24+n*2+(S.glass?8:0)+S.o2*.08)*S.d.pay, F=K.career().finds=K.career().finds||{}, nw=[]; if(S.glass){ if(!F.m_glass) nw.push('m_glass'); F.m_glass=(F.m_glass||0)+1; }
     K.end({ok:true,kind:'climb',payout:Math.round(pay*10)/10,raw:pay,time:S.t,falls:S.falls,o2:Math.round(S.o2),glass:S.glass,notes:n,fresh2:nw},1.4); }
   else { K.end({ok:false,kind:'climb',reason:why,cost:Math.round(7*S.d.crash*10)/10,noDmg:true},2.6); tone(120,.6,'sawtooth',.1); buzz(200); }
 }
 const stars=res=>(res.ok?1:0)|((res.notes||0)>=WANT?2:0)|(res.glass?4:0);
 const goals=()=>['Bring Echo 2 back to the ship',`Find ${WANT} field notes in one trip`,'Find the green glass'];
-const resultHTML=res=>`<h2 class="good">Echo 2 is home</h2><div class="stats"><div><small>Time outside</small><b>${K.clock(res.time)}</b></div><div><small>Oxygen left</small><b>${res.o2}%</b></div><div><small>Field notes</small><b>${res.notes} of ${NOTES.length}</b></div><div><small>Falls</small><b>${res.falls||'None'}</b></div></div><p class="sub" style="font-size:16px">${res.glass?'You found the green glass. Apollo 15 brought beads like these home from this same area.':'Something green is still hidden here. Look inside the long crack below the rim.'}</p><p class="sub" style="font-size:16px">All trips so far: ${NOTES.filter(n=>seen()[n.id]).length} of ${NOTES.length} field notes.</p>`;
+const resultHTML=res=>`<h2 class="good">Echo 2 is home</h2><div class="stats"><div><small>Time outside</small><b>${K.clock(res.time)}</b></div><div><small>Oxygen left</small><b>${res.o2}%</b></div><div><small>Field notes</small><b>${res.notes} of ${NALL}</b></div><div><small>Falls</small><b>${res.falls||'None'}</b></div></div><p class="sub" style="font-size:16px">${res.glass?'You found the green glass. Apollo 15 brought beads like these home from this same area.':'Something green is still hidden here. Look inside the long crack below the rim.'}</p><p class="sub" style="font-size:16px">All trips so far: ${NOTES.filter(n=>seen()[n.id]).length} of ${NALL} field notes.</p>`;
 
 /* ---------- ground, stones and flying ---------- */
 function under(x,z,y){ let t=rockTop(x,z), o=null; for(const b of S.slabs) if(b.live&&b.y<=y+.05&&b.y>t&&hyp(x-b.x,z-b.z)<b.r){ t=b.y; o=b; } return {y:t,b:o}; }
@@ -172,7 +180,7 @@ function step(dt){
   if(s.clip&&s.mode==='walk'&&hyp(s.x-s.clip.x,s.z-s.clip.z)>LINE){ s.clip=null; tone(500,.08,'square',.05); if(!s.said.un){ s.said.un=1; msg('Your line ran out and let go. Clip in at the next blue ring.',4.5); } }
   hazards(dt); ping(dt);
   const say=(k,c,t,n)=>{ if(c&&!s.said[k]&&!(s.msgT>1.2)){ s.said[k]=1; msg(t,n||5.5); } };
-  say('n1',NOTES.some(n=>!s.got[n.id]&&!n.secret&&near(n,14))&&s.t>4,'The teal light marks something worth a look.',5); say('edge',s.x<-27&&s.x>-40,'Hold Jump to see where you will land. Slide up for more power, then let go.',7); say('crack',s.x<-33&&hyp(s.x+41,s.z-9)<13,'A deep crack. The stones in it are loose, so cross fast, jump it, or walk around.',6);
+  say('sky',s.t>45&&!s.got.earth,'Drag up on the right to look at the sky. Earth is in the south.',5); say('n1',NOTES.some(n=>!s.got[n.id]&&!n.secret&&near(n,14))&&s.t>4,'The teal light marks something worth a look.',5); say('edge',s.x<-27&&s.x>-40,'Hold Jump to see where you will land. Slide up for more power, then let go.',7); say('crack',s.x<-33&&hyp(s.x+41,s.z-9)<13,'A deep crack. The stones in it are loose, so cross fast, jump it, or walk around.',6);
   say('relay',s.x<-56&&!s.power&&hyp(s.x-RELAY.x,s.z-RELAY.z)<15,'The relay for the hoist is dead. There is a battery on top of the big boulder uphill.',6.5); say('roll',s.x<-82&&!s.probe,'Loose rock can roll down here. Red dots show its path.',6); say('ech',!s.probe&&hyp(s.x-ECHO.x,s.z-ECHO.z)<40,'Echo 2 is close. Follow the beeps.',5); say('back',s.probe===1&&s.power,'Head back up to the hoist by the relay.',6);
 }
 const hello=()=>msg('Echo 2 is down the slope. Look around on the way.',6);
@@ -184,7 +192,7 @@ function way(x,z,dx,dz){
   const h1=gy(x+dx*.16,z+dz*.16,s.y+.6), h2=gy(x+dx*.36,z+dz*.36,s.y+.6), up=Math.max(h1,h2-.1)-s.y; if(up>.38) return 2; let lo=0; for(const d of [.4,.65,.95]) lo=Math.max(lo,s.y-gy(x+dx*d,z+dz*d,s.y+.4)-d*.75); return lo>.85?3:1;
 }
 function walk(dt,ix,iy,im){
-  const s=S; if(s.jp){ s.a=wrap(s.a-ix*1.5*dt); s.spd=0; if(s.keys.Space) s.jp.p=Math.min(1,s.jp.p+dt*.6); return; }
+  const s=S, x0=s.x, z0=s.z; if(s.jp){ s.a=wrap(s.a-ix*1.5*dt); s.spd=0; if(s.keys.Space) s.jp.p=Math.min(1,s.jp.p+dt*.6); return; }
   let tx=0,tz=0; if(im){ const f=[fx(s.cy),fz(s.cy)]; tx=f[0]*iy-f[1]*ix; tz=f[1]*iy+f[0]*ix; const l=hyp(tx,tz)||1; tx/=l; tz/=l; s.a=wrap(s.a+wrap(Math.atan2(tx,tz)-s.a)*Math.min(1,dt*9)); }
   const gr=(gy(s.x+fx(s.a)*.7,s.z+fz(s.a)*.7,s.y+1)-gy(s.x-fx(s.a)*.7,s.z-fz(s.a)*.7,s.y+1))/1.4; s.gr=lerp(s.gr||0,clamp(gr,-1,1),Math.min(1,dt*6));
   const vmax=(s.probe===1?3.1:3.5)*im*clamp(1-.62*Math.max(0,s.gr),.5,1); s.spd+=(vmax-s.spd)*Math.min(1,dt*4); if(s.spd<.02) s.spd=0;
@@ -193,7 +201,9 @@ function walk(dt,ix,iy,im){
       if(e&&Math.abs(q.vy)<SAFE-.7){ s.mode='air'; s.mt=0; s.from=s.y; s.ng=1; s.vx=dx*1.7; s.vz=dz*1.7; s.vy=.35; return; } if(!s.said.far){ s.said.far=1; msg('Too far to hop down. Use Climb down to hang from the edge first.',4.5); } } } else s.ps=0;
     if(ok){ const v=s.spd*dt*Math.max(.35,ok[2]), q={x:s.x+ok[0]*v,z:s.z+ok[1]*v}; const a=q.x,b=q.z; s.x=a; s.z=b; hold(s); s.walk+=v; const st=Math.floor(s.walk/1.15); if(st!==s.lst){ s.lst=st; foot(st); } } else s.spd*=.5; }
   else s.ps=0;
-  const u=gy(s.x,s.z,s.y+.7); if(s.y-u>.75){ s.mode='air'; s.mt=0; s.from=s.y; s.ng=.5; s.vx=fx(s.a)*s.spd; s.vz=fz(s.a)*s.spd; s.vy=0; s.jp=null; return; } s.y+=(u-s.y)*Math.min(1,dt*13);
+  const u=gy(s.x,s.z,s.y+.7); if(s.y-u>.75&&s.y-gy(x0,z0,s.y+.7)<=.75&&(x0!==s.x||z0!==s.z)){ // you never run off a dangerous edge by accident: stop there, and Climb down or Jump take it from here
+    const q={x:s.x,y:s.y+.02,z:s.z,a:s.a,t:0,ng:.5,vx:fx(s.a)*s.spd,vy:0,vz:fz(s.a)*s.spd}; let e=null; for(let i=0;i<300&&!e;i++) e=fly(q,1/60); if(!e||Math.abs(q.vy)>=SAFE-.7){ s.x=x0; s.z=z0; s.spd=0; return; } }
+  if(s.y-u>.75){ s.mode='air'; s.mt=0; s.from=s.y; s.ng=.5; s.vx=fx(s.a)*s.spd; s.vz=fz(s.a)*s.spd; s.vy=0; s.jp=null; return; } s.y+=(u-s.y)*Math.min(1,dt*13);
 }
 /* a boulder that rolls and hops down the slope. Its whole path is worked out first, so the red dots tell the truth */
 function rollPath(x,z){
@@ -225,7 +235,7 @@ function move(ev){
   const s=S, id=ev.pointerId, x=ev.clientX, y=ev.clientY;
   if(s.sk&&s.sk.id===id){ const k=s.sk; k.cx=x; k.cy=y; const d=hyp(x-k.x,y-k.y); if(d>62){ k.x+=(x-k.x)*(d-62)/d; k.y+=(y-k.y)*(d-62)/d; } }
   if(s.jp&&s.jp.id===id){ const j=s.jp; s.a=wrap(s.a-(x-j.cx)*.007); j.cx=x; j.cy=y; j.p=clamp(.55+(j.y-y)/130,0,1); }
-  if(s.lk&&s.lk.id===id){ s.cy=wrap(s.cy-(x-s.lk.x)*.0065); s.cp=clamp(s.cp+(y-s.lk.y)*.005,-.45,1.15); s.lk.x=x; s.lk.y=y; s.look=1.6; }
+  if(s.lk&&s.lk.id===id){ s.cy=wrap(s.cy-(x-s.lk.x)*.0065); s.cp=clamp(s.cp+(y-s.lk.y)*.005,-1.3,1.15); s.lk.x=x; s.lk.y=y; s.look=1.6; }
 }
 function up(ev){ const s=S, id=ev.pointerId; if(s.jp&&s.jp.id===id){ if(ev.type==='pointercancel') s.jp=null; else jump(); } for(const k of ['sk','lk','bt']) if(s[k]&&s[k].id===id) s[k]=null; }
 addEventListener('keydown',ev=>{ if(G.mode!=='climb'||!S||G.paused||ev.repeat) return; S.keys[ev.code]=1; const go=ev.code==='Enter'||ev.code==='Space'||ev.code==='KeyE'; if(S.card){ if(go&&S.card.t>.4){ closeCard(); ev.preventDefault(); } return; } if(S.help){ if(go){ S.help=null; ev.preventDefault(); } return; }
@@ -237,8 +247,8 @@ function letAll(){ if(S){ S.sk=S.lk=S.jp=S.bt=null; S.keys={}; } }
 const lowG=()=>cfg.gfx==='low';
 /* How the Moon reflects light: dust sends it back the way it came, so sunlit ground looks evenly bright, with no soft falloff toward the edges.
    Shadows are nearly black, because there is no air to scatter light into them. */
-const MOONLIT=`uniform vec3 uS, uH, uHD; uniform float uHI, uE;
- vec3 moonlit(vec3 N,vec3 P,float sh,float ao,float alb){ vec3 V=normalize(cameraPosition-P); float m0=max(dot(N,uS),0.), m=max(dot(N,V),0.); float ls=m0/(m0+m+.12)*1.5, la=m0*1.12, c=dot(V,uS); float ph=.8+.24*c+.42*exp((c-1.)*9.); float k=mix(ls,la,.78)*ph*sh; float am=.052*ao*(.62+.38*N.y)+.03*ao*max(0.,dot(N,vec3(-uS.x,.25,-uS.z)));
+const MOONLIT=`uniform vec3 uS, uH, uHD; uniform float uHI, uE, uF;
+ vec3 moonlit(vec3 N,vec3 P,float sh,float ao,float alb){ vec3 V=normalize(cameraPosition-P); float m0=max(dot(N,uS),0.), m=max(dot(N,V),0.); float ls=m0/(m0+m+.12)*1.5, la=m0*1.12, c=dot(V,uS); float ph=.8+.24*c+.42*exp((c-1.)*9.); float k=mix(ls,la,.78)*ph*sh; float am=.052*ao*(.62+.38*N.y)+.03*ao*max(0.,dot(N,vec3(-uS.x,.25,-uS.z))); am*=uF;
   vec3 hd=P-uH; float d=length(hd); hd/=d; float sp=smoothstep(.80,.93,dot(hd,uHD))*max(dot(N,-hd),0.)*uHI/(1.+d*d*.035);
   return (vec3(1.,.955,.885)*k+vec3(.86,.93,1.12)*am+vec3(.92,.96,1.)*sp)*alb*uE; }
  vec3 outc(vec3 c){ return pow(max(c,vec3(0.)),vec3(1./2.2)); }`;
@@ -256,8 +266,8 @@ const VERT0='#include <common>\n#include <shadowmap_pars_vertex>\nvarying vec3 v
 `;
 function mat(O,u,vs,fs,o){ const m=new THREE.ShaderMaterial(Object.assign({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.lights]),O.U,u),vertexShader:VERT0+vs,fragmentShader:FRAG0+fs,lights:true},o)); m.toneMapped=false; return m; }
 function materials(O){
-  const T=f=>({value:GL.im[f]||null}), i=HD.i; O.U={uS:{value:V3(...SUN).normalize()},uH:{value:V3()},uHD:{value:V3(0,0,1)},uHI:{value:0},uE:{value:.5}};
-  const L={tL:T('hadley-light.webp'),tS:T('moon-soil.webp'),tG:T('moon-grit.webp'),tC:T('moon-cliff.webp'),tP:T('hadley-photo.webp'),bx:{value:new THREE.Vector4(i.x0,i.z0,(HD.W-1)*HD.C,(HD.V-1)*HD.C)}};
+  const T=f=>({value:GL.im[f]||null}), i=HD.i; O.U={uS:{value:V3(...SUN).normalize()},uH:{value:V3()},uHD:{value:V3(0,0,1)},uHI:{value:0},uE:{value:.5},uF:{value:SUNS[S.light].f}};
+  const L={tL:T(shot('light',S.light)),tS:T('moon-soil.webp'),tG:T('moon-grit.webp'),tC:T('moon-cliff.webp'),tP:T(shot('photo',S.light)),bx:{value:new THREE.Vector4(i.x0,i.z0,(HD.W-1)*HD.C,(HD.V-1)*HD.C)}};
   const PHOTO=`uniform sampler2D tP; vec3 photo(vec3 P){ float a=texture2D(tP,vec2((P.x+1550.)/2050.,1.-(P.z+1024.)/2048.)).g; return vec3(1.,.985,.955)*a; }`;
   O.mG=mat(O,L,`void main(){ ${VERT1} vN=normal; }`,PHOTO+`uniform sampler2D tL,tS,tG,tC; uniform vec4 bx; varying vec3 vW,vN;
    void main(){ vec2 uv=(vW.xz-bx.xy)/bx.zw; vec3 li=texture2D(tL,vec2(uv.x,1.-uv.y)).rgb; vec3 N=normalize(vN); float D=distance(cameraPosition,vW);
@@ -276,7 +286,7 @@ function materials(O){
    ; m0=I[0]/dot(I[0],I[0]); m1=I[1]/dot(I[1],I[1]); m2=I[2]/dot(I[2],I[2]); vN=normalize(m0*normal.x+m1*normal.y+m2*normal.z); vU=uv; vT=tn; }`,`uniform sampler2D tN,tG,tS,tL; uniform vec4 bx; varying vec3 vW,vN; varying vec2 vU; varying float vT; varying vec3 m0,m1,m2;
    void main(){ vec3 n=texture2D(tN,vU).xyz*2.-1.; vec3 N=normalize(m0*n.x+m1*n.y+m2*n.z); N=normalize(mix(normalize(vN),N,1.)); float D=distance(cameraPosition,vW); vec3 g=texture2D(tG,vW.xz*.8+vW.y*vec2(.53,.61)).rgb, s=texture2D(tS,vW.xz*.31+vW.y*vec2(.23,.27)).rgb; float nk=smoothstep(26.,5.,D); N=normalize(N+(vec3(g.r,g.b,g.g)-.5)*.55*nk+(vec3(s.r,s.b,s.g)-.5)*.4);
     float du=smoothstep(.72,.93,N.y+(s.b-.5)*.3); float al=mix(.74*vT*(1.+(s.b-.5)*.35+(g.b-.5)*.3*nk),.6,du*.75); vec2 uv=(vW.xz-bx.xy)/bx.zw; float ao=.9; if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.) ao=mix(texture2D(tL,vec2(uv.x,1.-uv.y)).g,1.,smoothstep(-.35,.7,N.y))*.95; gl_FragColor=vec4(outc(moonlit(N,vW,getShadowMask(),ao,al)),1.); }`));
-  O.mF=new THREE.MeshBasicMaterial({vertexColors:true}); O.mF.depthWrite=false; O.mF.toneMapped=false;
+  O.mF=new THREE.MeshBasicMaterial({map:GL.im[shot('far',S.light)]||null,color:0xfffaf2}); O.mF.depthWrite=false; O.mF.toneMapped=false;
 }
 /* the walkable ground in square pieces, each with a fine, a middle and a coarse version */
 const CH=40;
@@ -295,7 +305,10 @@ function groundMesh(O,g){
 function lodGround(O,x,z){ const k=lowG()?.6:1; for(const c of O.ch){ const d=Math.max(Math.abs(c.x-x),Math.abs(c.z-z))-8, l=d<17*k?0:d<48*k?1:2; if(l!==c.l){ c.l=l; c.m.geometry=c.G3[l]; } c.m.castShadow=d<9; } }
 function wide(O,g){ // the gorge around it, with the orbiter photo on top, then the mountains
   { const m=HD.i.mid, n=m.n, P=new Float32Array(n*n*3), N=new Float32Array(n*n*3).fill(0), I=new Uint32Array((n-1)*(n-1)*6); for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const k=j*n+i; P[k*3]=m.x0+i*m.d; P[k*3+1]=HD.mid[k]; P[k*3+2]=m.z0+j*m.d; N[k*3+1]=1; } let o=0; for(let j=0;j<n-1;j++) for(let i=0;i<n-1;i++){ const k=j*n+i; I[o++]=k; I[o++]=k+n; I[o++]=k+1; I[o++]=k+1; I[o++]=k+n; I[o++]=k+n+1; } const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.BufferAttribute(P,3)); q.setAttribute('normal',new THREE.BufferAttribute(N,3)); q.setIndex(new THREE.BufferAttribute(I,1)); const M=new THREE.Mesh(q,O.mM); M.frustumCulled=false; g.add(M); }
-  { const m=HD.i.far, n=m.n, P=new Float32Array(n*n*3), C=new Float32Array(n*n*3), I=[]; for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const k=j*n+i, t=HD.tone[k]/255; P[k*3]=(i-(n-1)/2)*m.d; P[k*3+1]=HD.far[k]; P[k*3+2]=(j-(n-1)/2)*m.d; C[k*3]=t; C[k*3+1]=t*.985; C[k*3+2]=t*.955; } for(let j=0;j<n-1;j++) for(let i=0;i<n-1;i++){ const x=(i-(n-2)/2)*m.d, z=(j-(n-2)/2)*m.d; if(x>-1350&&x<300&&Math.abs(z)<850) continue; const k=j*n+i; I.push(k,k+n,k+1,k+1,k+n,k+n+1); } const q=new THREE.BufferGeometry(); q.setAttribute('position',new THREE.BufferAttribute(P,3)); q.setAttribute('color',new THREE.BufferAttribute(C,3)); q.setIndex(I); O.far=new THREE.Mesh(q,O.mF); O.far.frustumCulled=false; O.far.renderOrder=-5; g.add(O.far); }   // drawn small and close around the camera so it stays inside the view range
+  { const m=HD.i.far, n=m.n, P=new Float32Array(n*n*3), U=new Float32Array(n*n*2), I=[], q=new THREE.BufferGeometry(), at=i=>{ const f=i/(n-1)*2-1; return Math.sign(f)*Math.pow(Math.abs(f),m.p)*m.l; };
+    for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const k=j*n+i, x=at(i), z=at(j); P[k*3]=x; P[k*3+1]=HD.far[k]; P[k*3+2]=z; U[k*2]=x/m.l*.5+.5; U[k*2+1]=.5-z/m.l*.5; }
+    for(let j=0;j<n-1;j++) for(let i=0;i<n-1;i++){ if(at(i)>-1500&&at(i+1)<450&&at(j)>-980&&at(j+1)<980) continue; const k=j*n+i; I.push(k,k+n,k+1,k+1,k+n,k+n+1); }
+    q.setAttribute('position',new THREE.BufferAttribute(P,3)); q.setAttribute('uv',new THREE.BufferAttribute(U,2)); q.setIndex(I); O.far=new THREE.Mesh(q,O.mF); O.far.frustumCulled=false; O.far.renderOrder=-5; g.add(O.far); }   // drawn small and close around the camera so it stays inside the view range
 }
 /* stones: scanned shapes, a detailed version close by and a light one further off, chosen again a few times a second */
 function stones(O,g){
@@ -323,7 +336,7 @@ function build(){
   K.clearScene(); const s=S, g=new THREE.Group(), cg=new THREE.Group(), P4=THREE.MeshPhongMaterial, low=lowG(); GL.grp=g; GL.camGrp=cg; GL.scene.add(g); GL.camera.add(cg); GL.camera.fov=big()?62:52; GL.camera.up.set(0,1,0); GL.camera.updateProjectionMatrix(); K.makeSky(cg,0x000001,0x000001,0x010102);
   const O=GL.clO={o:new THREE.Object3D(),up:V3(0,1,0),q2:new THREE.Quaternion(),a2:V3(),cam:V3(),look:V3(),hL:V3(),hR:V3(),a:V3(),b:V3(),chips:[],init:0,dist:5,ec:V3(),n:0};
   GL.hemi.intensity=.34; GL.hemi.color.setHex(0xaab2c4); GL.hemi.groundColor.setHex(0x8a847a); GL.dl.intensity=0;
-  const sun=O.sun=new THREE.DirectionalLight(0xfff0dc,1.05); O.sd=V3(...SUN).normalize(); sun.castShadow=true; const ms=low?1024:2048, c=sun.shadow.camera; sun.shadow.mapSize.set(ms,ms); c.left=c.bottom=-13; c.right=c.top=13; c.near=2; c.far=110; sun.shadow.bias=-.0006; sun.shadow.normalBias=.035; g.add(sun,sun.target);
+  const sun=O.sun=new THREE.DirectionalLight(0xfff0dc,1.05); O.sd=V3(...SUN).normalize(); sun.castShadow=true; const ms=low?1024:2048, c=sun.shadow.camera; sun.shadow.mapSize.set(ms,ms); c.left=c.bottom=-13; c.right=c.top=13; c.near=2; c.far=110; sun.shadow.bias=-.0006; sun.shadow.normalBias=.035; g.add(sun,sun.target); g.add(new THREE.HemisphereLight(0x10141c,0xcfc6b8,.34));   // light thrown back up by the bright ground
   materials(O); groundMesh(O,g); wide(O,g); stones(O,g); lodGround(O,s.x,s.z); pebbles(O,s.x,s.z);
   const grey=new P4({color:0x9da1ab,shininess:60,specular:0x777777}), dark=new P4({color:0x2a2d35,shininess:40}), gold=new P4({color:0xe0b23c,shininess:60,specular:0x886622}), blue=new P4({color:0x2f7fe8,shininess:60,emissive:0x0a2a60}), box=(w,h,d,m,x,y,z,p)=>{ const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); q.position.set(x,y,z); q.castShadow=q.receiveShadow=true; (p||g).add(q); return q; }, cyl=(a,b,h,m,x,y,z,p,n)=>{ const q=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,n||10),m); q.position.set(x,y,z); q.castShadow=q.receiveShadow=true; (p||g).add(q); return q; };
   // the loose stones in the crack
@@ -338,7 +351,9 @@ function build(){
   // small teal lights where there is something to read
   O.nt=NOTES.map(n=>{ if(n.secret) return null; const p=new THREE.Group(); cyl(.012,.018,.9,grey,0,.42,0,p,6); const b=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),new THREE.MeshBasicMaterial({color:0x7dfff0})); b.position.y=.9; p.add(b); const q=K.glow(0x35e0c9,.8,.9); q.position.y=.9; p.add(q); p.position.set(n.x,n.y,n.z); g.add(p); return {p,b,q}; });
   { const sh=K.lander(g); sh.outer.position.set(0,rockTop(0,0)+6*.62,0); sh.outer.scale.setScalar(.62); sh.flame.visible=sh.nozGlow.visible=false; sh.vents.forEach(v=>v.g.visible=false); s.solid.push({x:0,y:0,z:0,r:4.6}); sh.outer.traverse(o=>{ if(o.isMesh&&!o.material.transparent) o.castShadow=true; }); O.ship=sh; }
-  { const e=new THREE.MeshPhongMaterial({map:K.earthTex(),shininess:20,emissive:0x0a1424}); K.loadImg('earth.jpg',t=>{ e.map=t; e.needsUpdate=true; }); O.earth=new THREE.Mesh(new THREE.SphereGeometry(118,48,32),e); O.ep=V3(-330,2500,1750); O.earth.rotation.set(.3,2.4,.2); g.add(O.earth); O.eg=K.glow(0x5aa0ff,.14,340); g.add(O.eg); }
+  { const e=new THREE.ShaderMaterial({uniforms:{m:{value:K.earthTex()},s:{value:O.sd}},vertexShader:'varying vec3 n,w; varying vec2 u; void main(){ n=normalize(mat3(modelMatrix)*normal); vec4 p=modelMatrix*vec4(position,1.); w=normalize(cameraPosition-p.xyz); u=uv; gl_Position=projectionMatrix*viewMatrix*p; }',
+      fragmentShader:'uniform sampler2D m; uniform vec3 s; varying vec3 n,w; varying vec2 u; void main(){ vec3 N=normalize(n); float d=smoothstep(-.06,.2,dot(N,s)), r=pow(1.-max(dot(N,normalize(w)),0.),2.5); vec3 c=pow(texture2D(m,u).rgb,vec3(.72))*1.25; gl_FragColor=vec4((c+vec3(.22,.42,.75)*(.25+r))*d+vec3(.004,.006,.012),1.); }'}); K.loadImg('earth.jpg',t=>{ e.uniforms.m.value=t; }); O.earth=new THREE.Mesh(new THREE.SphereGeometry(3000*EARTHSIZE/2,48,32),e); O.ep=V3(...EARTH).multiplyScalar(3000); O.earth.rotation.set(.3,2.4,.2); g.add(O.earth); O.eg=K.glow(0x5aa0ff,.12,230); g.add(O.eg);
+    O.sunG=new THREE.Group(); const sd=new THREE.Mesh(new THREE.CircleGeometry(3000*SUNSIZE/2*1.4,32),new THREE.MeshBasicMaterial({color:0xffffff})); sd.material.toneMapped=false; O.sunG.add(K.glow(0xfff4e0,.5,900),K.glow(0xffffff,.9,190),sd); g.add(O.sunG); }
   // the astronaut
   const A=O.S=K.suit(); A.g.scale.setScalar(1); g.add(A.g); const cz=document.createElement('canvas'); cz.width=cz.height=128; O.gc=cz; O.gt=new THREE.CanvasTexture(cz); const gm=new THREE.Mesh(new THREE.PlaneGeometry(.4,.4),new THREE.MeshBasicMaterial({map:O.gt,transparent:true,depthWrite:false})); gm.position.set(0,1.4,.425); gm.userData.tex=O.gt; A.g.add(gm); O.gm2=gm;
   O.line=new THREE.InstancedMesh(new THREE.CylinderGeometry(.013,.013,1,5),new P4({color:0xe4e6ea,emissive:0x202228}),22); O.line.frustumCulled=false; g.add(O.line);
@@ -375,7 +390,7 @@ function update(){
   camera(O,c,dt,T,ease);
   { const st=.05, X=Math.round(s.x/st)*st, Z=Math.round(s.z/st)*st; O.sun.target.position.set(X,s.y,Z); O.sun.position.set(X,s.y,Z).addScaledVector(O.sd,55); }
   P.set(0,1.85,-.3); A.g.localToWorld(P); O.U.uH.value.copy(P); P.set(0,.9,-6); A.g.localToWorld(P); O.U.uHD.value.copy(P).sub(O.U.uH.value).normalize(); { const li=gy(s.x,s.z,s.y+.5)-s.y, dp=clamp((lipRing(s.x,s.z)-s.y-3)/3,0,1); O.li=lerp(O.li||0,.12+.75*dp,ease(3)); O.U.uHI.value=O.li; }
-  O.far.position.set(c.position.x*.74,c.position.y*.74,c.position.z*.74); O.far.scale.setScalar(.26); O.earth.position.copy(c.position).add(O.ep); O.eg.position.copy(O.earth.position);
+  O.far.position.copy(c.position).multiplyScalar(.86); O.far.scale.setScalar(.14); O.sunG.position.copy(c.position).addScaledVector(O.sd,3000); O.sunG.lookAt(c.position); O.earth.position.copy(c.position).add(O.ep); O.eg.position.copy(O.earth.position);
   if(O.n++%8===0||s.snap){ lodGround(O,s.x,s.z); if(!O.pp||hyp(O.pp[0]-s.x,O.pp[1]-s.z)>1.5){ O.pp=[s.x,s.z]; pebbles(O,s.x,s.z); } pickStones(O,c,s.x,s.z); }
   { const f=clamp(s.o2/100,0,1), k=Math.round(f*60)+'|'+(f<.25&&T%.7<.35?1:0); if(k!==O.gk){ O.gk=k; const x=O.gc.getContext('2d'), col=f<.25?'#ff4f6d':f<.45?'#ffc23d':'#35e0ff'; x.clearRect(0,0,128,128); x.fillStyle='rgba(12,16,26,.92)'; x.beginPath(); x.arc(64,64,62,0,TAU); x.fill(); x.lineWidth=15; x.strokeStyle='rgba(255,255,255,.14)'; x.beginPath(); x.arc(64,64,47,Math.PI*.75,Math.PI*2.25); x.stroke(); x.strokeStyle=col; x.beginPath(); x.arc(64,64,47,Math.PI*.75,Math.PI*(.75+1.5*f)); x.stroke(); O.gt.needsUpdate=true; } }
   O.init=1; s.snap=0;
@@ -387,14 +402,15 @@ function camera(O,c,dt,T,ease){
   if(s.intro<5){ // from out over the gorge, past the ship, to behind the astronaut
     const k=sst(0,5,s.intro), th=lerp(.35,-Math.PI/2+Math.PI,k), R=lerp(46,5.6,sst(0,.9,k)); O.cam.set(s.x+Math.sin(th)*R*(1),lerp(17,s.y+2.9,k),s.z+Math.cos(th)*R); O.look.set(lerp(-26,s.x-1.4,k),lerp(-6,s.y+1.4,k),lerp(-6,s.z,k)); O.cam.y=Math.max(O.cam.y,rockTop(O.cam.x,O.cam.z)+1.2); s.cy=-Math.PI/2; c.position.copy(O.cam); c.lookAt(O.look); c.updateMatrixWorld(true); K.updateSky(); O.init=1; return; }
   s.look=Math.max(0,s.look-dt); if(!s.look&&!s.lk){ const face=m==='hang'||m==='pull'||s.jp||m==='air'||m==='line', mv=m==='walk'&&s.spd>.3; const r=s.jp?5:m==='hang'||m==='pull'?4:face?1.6:mv?1.3*clamp(Math.abs(s.ix||0)+.25,0,1)*(Math.abs(wrap(s.a-s.cy))>2.5?0:1):0; const off=s.jp?.42:0; s.cy=wrap(s.cy+wrap(s.a+off-s.cy)*(1-Math.exp(-dt*r))); const sl=clamp((s.gr||0),-.6,.5); s.cp+=((s.jp?.6:m==='hang'?.22:.27-sl*.32)-s.cp)*(1-Math.exp(-dt*(face||mv?1.4:0))); }
-  const want=(bg?5.7:4.9)+(s.jp?1.3+1.5*s.jp.p:0)+(m==='air'?.8:0), cp=s.cp; O.dist+=(want-O.dist)*ease(3);
+  const want=(bg?5.7:4.9)+(s.jp?1.3+1.5*s.jp.p:0)+(m==='air'?.8:0), cp=Math.max(s.cp,-.2); O.lift=(O.lift||0)+(Math.max(0,-.2-s.cp)-(O.lift||0))*ease(12); O.dist+=(want-O.dist)*ease(3);
   // keep the camera out of the rock: tilt up over whatever hides the astronaut, or come closer if tilting does not help
   L.set(s.x,s.y+1.55,s.z); const D=O.dist, feet=m==='walk'||m==='air'; let best=-9, lost=0;
   for(const w of [0,.7,-.7,1.4,-1.4]){ if(w&&best>1.9) break; const sx=-fx(s.cy+w), sz=-fz(s.cy+w); for(let q=0;q<7;q++){ const p=cp+q*.16, h=Math.cos(p), v=Math.sin(p); let ok=.4; for(let i=1;i<=14;i++){ const d=D*i/14; if(L.y+v*d<rockTop(L.x+sx*h*d,L.z+sz*h*d)+.3) break; ok=d; }
     let sc=ok-q*.22-Math.abs(w)*.3; if(feet) for(let i=2;i<=9;i++){ const f=i/10, X=L.x+sx*h*ok*f, Z=L.z+sz*h*ok*f; if(lerp(s.y+.45,L.y+v*ok,f)<rockTop(X,Z)-.02){ sc-=1.6; break; } }
     if(sc>best+.05){ best=sc; lost=D-ok+q; P.set(L.x+sx*h*ok,L.y+v*ok,L.z+sz*h*ok); } if(sc>D-q*.22-.05) break; } }
   L.x+=fx(s.cy)*1.1; L.z+=fz(s.cy)*1.1; L.y-=bg?.15:.05; if(m==='hoist'||s.st==='done'){ P.set(s.x+9,s.y+3+sst(3,7,s.mt)*2,s.z+11); P.y=Math.max(P.y,rockTop(P.x,P.z)+1.5); L.set(s.x-2,s.y+1.2,s.z-2); }
-  O.cam.lerp(P,ease(lost>.3?8:m==='air'?6:7.5)); O.cam.y=Math.max(O.cam.y,rockTop(O.cam.x,O.cam.z)+.22); O.look.lerp(L,ease(9)); { const near=O.cam.distanceTo(O.ec.set(s.x,s.y+1.3,s.z))<1.2; O.S.g.visible=!near; if(s.probe) O.echo.visible=!near; } c.position.copy(O.cam); if(s.shake>.01){ c.position.y+=Math.sin(T*63)*.09*s.shake; c.position.x+=Math.cos(T*51)*.07*s.shake; } c.up.set(0,1,0); c.lookAt(O.look); c.updateMatrixWorld(true); K.updateSky();
+  O.cam.lerp(P,ease(lost>.3?8:m==='air'?6:7.5)); O.cam.y=Math.max(O.cam.y,rockTop(O.cam.x,O.cam.z)+.22); O.look.lerp(L,ease(9)); { const near=O.cam.distanceTo(O.ec.set(s.x,s.y+1.3,s.z))<1.2; O.S.g.visible=!near; if(s.probe) O.echo.visible=!near; } c.position.copy(O.cam); if(s.shake>.01){ c.position.y+=Math.sin(T*63)*.09*s.shake; c.position.x+=Math.cos(T*51)*.07*s.shake; } c.up.set(0,1,0); c.lookAt(O.look); if(O.lift>.002) c.rotateX(O.lift); c.updateMatrixWorld(true); K.updateSky();
+  if(!s.got.earth&&!s.card&&!s.help&&s.st==='go'&&m==='walk'){ c.getWorldDirection(O.ec); s.eye=O.ec.dot(O.ep)>3000*.9?(s.eye||0)+dt:0; if(s.eye>.7) openNote(SKY); }
 }
 
 /* ---------- screen overlay ---------- */
@@ -403,16 +419,16 @@ function mark(o,h,n,col,sm){ const s=S, W=K.W, H=K.H, SA=K.SA, p=K.proj(o.x,o.y+
 function lines(t,size,wd,w){ ctx.font=(w||600)+' '+size+'px '+FONT; const L=['']; for(const q of t.split(' ')){ const a=L[L.length-1], b=a?a+' '+q:q; if(ctx.measureText(b).width>wd&&a) L.push(q); else L[L.length-1]=b; } return L; }
 function cardHUD(){
   const s=S, n=s.card.n, W=K.W, H=K.H, SA=K.SA, bg=big(), k=sst(0,.22,s.card.t), im=n.p&&GL.im&&GL.im['a15-'+n.p+'.webp'], pic=im&&im!==1&&im.image, wd=Math.min(W-32,bg?400:620), tw=(bg||!pic?wd-40:wd*.52-30), L=lines(n.d(),19,tw), ph=pic?(bg?(wd-40)*.62:0):0, h=bg?92+(pic?ph+34:0)+L.length*25+44:Math.max(pic?wd*.46*.62+80:0,88+L.length*25+40), x=(W-wd)/2, y=(bg?H-SA.b-h-24:(H-h)/2)+(1-k)*30;
-  ctx.globalAlpha=k; ctx.fillStyle='rgba(4,3,8,.35)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='rgba(16,12,20,.95)'; ctx.strokeStyle='#5fe0d0'; ctx.lineWidth=2; ctx.beginPath(); ctx.rect(x,y,wd,h); ctx.fill(); ctx.stroke(); txt(`Field note ${nGot()} of ${NOTES.length}`,x+20,y+30,15,'#5fe0d0','left',k,600); txt(n.t,x+20,y+62,27,'#fbe9d0','left',k,800); let ty=y+94;
+  ctx.globalAlpha=k; ctx.fillStyle='rgba(4,3,8,.35)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='rgba(16,12,20,.95)'; ctx.strokeStyle='#5fe0d0'; ctx.lineWidth=2; ctx.beginPath(); ctx.rect(x,y,wd,h); ctx.fill(); ctx.stroke(); txt(`Field note ${nGot()} of ${NALL}`,x+20,y+30,15,'#5fe0d0','left',k,600); txt(n.t,x+20,y+62,27,'#fbe9d0','left',k,800); let ty=y+94;
   if(pic){ const pw=bg?wd-40:wd*.46, hh=pw*.62, px=bg?x+20:x+wd-pw-20, py=bg?y+78:y+34; ctx.drawImage(im.image,px,py,pw,hh); txt(n.p==='genesis'?'NASA photo, 1971':'NASA photo, 1971',px,py+hh+18,14,'rgba(251,233,208,.65)','left',k,500); if(bg) ty=py+hh+52; }
   L.forEach((q,i)=>txt(q,x+20,ty+i*25,19,'#fbe9d0','left',k,600)); txt('Tap to go on',x+wd-20,y+h-16,15,'#5fe0d0','right',k*(.65+.3*Math.sin(K.clock0()*3)),600); ctx.globalAlpha=1;
 }
 function hud(){
   const s=S, W=K.W, H=K.H, SA=K.SA, T=K.clock0(), bg=big(); if(G.mode==='results') return;
   if(s.mode==='fade'){ ctx.fillStyle='rgba(4,3,8,'+clamp((s.mt-.7)*1.6,0,1)+')'; ctx.fillRect(0,0,W,H); } if(s.red>0){ const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.65); g.addColorStop(0,'rgba(255,60,80,0)'); g.addColorStop(1,'rgba(255,60,80,'+.55*s.red+')'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); }
-  if(s.intro<5){ const a=clamp(Math.min(s.intro*2,(5-s.intro)*2),0,1); txt('Hadley Rille',W/2,H*.16,bg?40:36,'#fbe9d0','center',a,800); txt('The Moon, 26° north. This ground is real.',W/2,H*.16+28,bg?16:17,'#fbe9d0','center',a*.85); return; }
+  if(s.intro<5){ const a=clamp(Math.min(s.intro*2,(5-s.intro)*2),0,1); txt('Hadley Rille',W/2,H*.16,bg?40:36,'#fbe9d0','center',a,800); txt('The Moon, 26° north. This ground is real.',W/2,H*.16+28,bg?16:17,'#fbe9d0','center',a*.85); txt(SUNS[s.light].t,W/2,H*.16+52,bg?15:16,'#ffd98a','center',a*.85); return; }
   if(s.help){ K.helpHUD(s); return; } if(s.card){ cardHUD(); return; } if(s.st!=='go') return;
-  const x0=SA.l+16, y0=SA.t+18, w=bg?130:160, f=clamp(s.o2/100,0,1), col=f<.25?'#ff4f6d':f<.45?'#ffc23d':'#35e0c9'; ctx.fillStyle='rgba(8,6,12,.5)'; ctx.fillRect(x0-8,y0-13,w+16,s.probe===1?101:82); ctx.fillStyle='rgba(251,233,208,.18)'; ctx.fillRect(x0,y0+12,w,10); ctx.fillStyle=col; if(f>=.25||T%.7<.45) ctx.fillRect(x0,y0+12,w*f,10); txt('Oxygen '+Math.ceil(s.o2)+'%',x0,y0+5,17,col,'left',1,700); txt(`Field notes ${nGot()} of ${NOTES.length}`,x0,y0+42,15,'#5fe0d0','left',1,600); txt(s.clip?'Clipped in':'Not clipped',x0,y0+61,15,s.clip?'#8fd3ff':'rgba(251,233,208,.6)','left',1,600); if(s.probe===1) txt('Echo 2 on board',x0,y0+80,15,'#ffd23d','left',1,600);
+  const x0=SA.l+16, y0=SA.t+18, w=bg?130:160, f=clamp(s.o2/100,0,1), col=f<.25?'#ff4f6d':f<.45?'#ffc23d':'#35e0c9'; ctx.fillStyle='rgba(8,6,12,.5)'; ctx.fillRect(x0-8,y0-13,w+16,s.probe===1?101:82); ctx.fillStyle='rgba(251,233,208,.18)'; ctx.fillRect(x0,y0+12,w,10); ctx.fillStyle=col; if(f>=.25||T%.7<.45) ctx.fillRect(x0,y0+12,w*f,10); txt('Oxygen '+Math.ceil(s.o2)+'%',x0,y0+5,17,col,'left',1,700); txt(`Field notes ${nGot()} of ${NALL}`,x0,y0+42,15,'#5fe0d0','left',1,600); txt(s.clip?'Clipped in':'Not clipped',x0,y0+61,15,s.clip?'#8fd3ff':'rgba(251,233,208,.6)','left',1,600); if(s.probe===1) txt('Echo 2 on board',x0,y0+80,15,'#ffd23d','left',1,600);
   if(!s.jp&&s.mode!=='hoist'){ const g=goalPoint(); if(hyp(g.x-s.x,g.z-s.z)>3.5) mark(g,g.h,g.n,'#ffd23d'); if(!s.cell&&!s.power&&hyp(CELL.x-s.x,CELL.z-s.z)<32) mark(CELL,.8,'Battery','#ffd23d',1); for(const n of NOTES) if(!s.got[n.id]&&!n.secret&&hyp(n.x-s.x,n.z-s.z)<30) mark(n,1.35,'','#5fe0d0',1); }
   for(const r of s.rocks) if(r.t<1.2&&hyp(r.x-s.x,r.z-s.z)<60){ txt('Rolling rock',W/2,H*(bg?.3:.36),22,'#ff6f7d','center',.6+.4*Math.sin(T*10),800); break; }
   for(const b of btns()){ const j=b.k==='jump', hangs=s.mode==='hang', dim=j&&s.mode!=='walk'&&!hangs, held=j?!!s.jp:s.bt&&s.bt.k===b.k, cl=j?(hangs?'#ff9a3c':'#fbe9d0'):b.c; ctx.globalAlpha=dim?.35:1; ctx.fillStyle=held?'rgba(251,233,208,.35)':'rgba(16,9,14,.62)'; ctx.strokeStyle=cl; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,TAU); ctx.fill(); ctx.stroke(); const t=j?(hangs?'Let go':'Jump'):b.t, pr=t.split(' '); if(t.length>8&&pr.length>1){ const h=Math.ceil(pr.length/2); txt(pr.slice(0,h).join(' '),b.x,b.y-2,16,cl,'center',ctx.globalAlpha,700); txt(pr.slice(h).join(' '),b.x,b.y+16,16,cl,'center',ctx.globalAlpha,700); } else txt(t,b.x,b.y+6,18,cl,'center',ctx.globalAlpha,700); ctx.globalAlpha=1;

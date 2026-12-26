@@ -16,6 +16,12 @@ The place is 26.0878 N, 3.5927 E, about 1.75 km from the Apollo 15 lander.
 
 What is real: the shape of the gorge at 2 m, and the big boulders on the slope. What is made up: detail smaller than 2 m, the steep steps and the crack near the rim, and small stones.
 
+## Sky and sunlight
+
+Seen from here, Earth stands about 64 degrees up in the south and stays there. It is drawn one and a half times its true width so it reads on a phone. Its phase follows the Sun.
+
+The Sun moves about half a degree an hour, so it does not visibly move during a trip. Each trip uses the next of three real Sun positions instead: late afternoon (21 degrees up in the west), late morning (48 degrees) and early morning (29 degrees up in the east). `6_light.py` works out the light for all three. Low Sun on the gorge walls comes from the 2 m heights, so fine grain in the orbiter photo keeps the light it was taken in.
+
 ## Rebuilding
 
 Put the inputs in this folder and run the numbered scripts in order. Inputs: `sub.npy` (rows of the 2 m heights around the site), `h5.npy` (the 0.5 m photo), `sl.raw` (SLDEM2015 tile rows as float32) and `ph/` (Poly Haven models). They are too big for the repository. Needs numpy, scipy, Pillow and fast_simplification.
@@ -33,4 +39,5 @@ Put the inputs in this folder and run the numbered scripts in order. Inputs: `su
 | Genesis Rock | Sample 15415, from Spur crater |
 | Boulder tracks | LROC posts 80 and 509 |
 | Laser mirrors | Apollo 15 left the largest array, still in use |
+| Earth hangs in one place, turns daily, has phases | The Moon always keeps one face to Earth |
 | Green glass and water | Saal and others, Nature, July 2008; glass dated 3.38 billion years |
