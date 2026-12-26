@@ -62,6 +62,7 @@ enum Bridge {
         if (p.d && p.d === q.d) Object.assign(d, most({tries: p.tries, best: p.best, top: p.top}, {tries: q.tries, best: q.best, top: q.top}), {st: (p.st || 0) | (q.st || 0)});
         const s = (q.last || '') > (p.last || '') || (q.last === p.last && (q.streak || 0) > (p.streak || 0)) ? q : p;
         d.last = s.last || ''; d.streak = s.streak || 0; c.daily = d;
+        if (x.c2 || y.c2) { const p = x.c2 || {}, q = y.c2 || {}, st = {...p.stars}; for (const k in q.stars) st[k] = (st[k] || 0) | q.stars[k]; c.c2 = {on: (c.c2 || x.c2 || y.c2).on || 0, stars: st, signs: most(p.signs, q.signs), said: most(p.said, q.said)}; }   // second career
         return {...a, career: c, best: most(a.best, b.best), seen: a.seen || b.seen, seenMine: a.seenMine || b.seenMine, seenAscent: a.seenAscent || b.seenAscent};
       };
       let cloud = S.cloud || '';
