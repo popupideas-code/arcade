@@ -102,7 +102,7 @@ enum Bridge {
         let n = 0, t0 = performance.now(), last = t0, worst = 0;
         const tick = t => {
           n++; worst = Math.max(worst, t - last); last = t;
-          if (t - t0 >= 1000) { el.textContent = Math.round(n * 1000 / (t - t0)) + ' fps, slowest ' + Math.round(worst) + ' ms, phone ' + (window.SL_HEAT || 'cool'); n = 0; t0 = t; worst = 0; }
+          if (t - t0 >= 1000) { el.textContent = Math.round(n * 1000 / (t - t0)) + ' fps, slowest ' + Math.round(worst) + ' ms, phone ' + (window.SL_HEAT || 'cool') + ', sound ' + (window.SL_SOUND ? window.SL_SOUND() : 'not loaded'); n = 0; t0 = t; worst = 0; }
           requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
