@@ -2075,13 +2075,14 @@ function planetSvg(w){
     earth:'<path d="M18 20 L27 24 L22 35 L14 30 Z"/><path d="M38 36 L49 34 L50 47 L40 48 Z"/>'}[w.id]||'';
   return '<svg '+a+'><circle cx="32" cy="32" r="25"/>'+ex+'</svg>';
 }
+const verHTML=BRAND&&BRAND.version?`<p class="sub" style="font-size:14px;text-align:center">${BRAND.name} ${BRAND.version}</p>`:'';
 function renderTitle(){
   G.chal=null;
   G.mode='title';
   showUiScreen(`<div class="screen clear title"><div style="height:2vh"></div>
     <div class="stack">${BRAND?`<img src="${BRAND.logo}" alt="${BRAND.name}" style="display:block;width:100%;max-width:560px">`:'<div class="logo">Soft<br><i>Landing</i></div>'}<p class="sub">Real gravity. One engine. Touch down without breaking anything.</p></div>
     <div class="grow"></div>
-    <div class="stack"><button class="btn primary big" data-act="play">Play</button>${ONLY?'':'<button class="btn" data-act="daily">Daily challenge</button>'}<button class="btn" data-act="settings" data-back="title">Settings</button>${NATIVE&&NATIVE.gameCenter?'<button class="btn" data-act="gamecenter">Game Center</button>':''}</div></div>`);
+    <div class="stack"><button class="btn primary big" data-act="play">Play</button>${ONLY?'':'<button class="btn" data-act="daily">Daily challenge</button>'}<button class="btn" data-act="settings" data-back="title">Settings</button>${NATIVE&&NATIVE.gameCenter?'<button class="btn" data-act="gamecenter">Game Center</button>':''}${verHTML}</div></div>`);
 }
 function renderDaily(){
   const w=dailyWorld(); G.chal={w}; G.world=w; G.sel={}; G.mode='loadout'; const q=dailyRec(), left=DAILY_TRIES-q.tries;
@@ -2089,12 +2090,11 @@ function renderDaily(){
     <div class="row"><button class="btn small" data-act="back">Worlds</button><div class="grow"></div>${q.streak?`<span class="chip">${q.streak} day streak</span>`:''}</div>
     <h2>Daily challenge</h2><p class="sub">${dayLabel()}. Everyone gets the same ${w.kind==='dock'?'approach':'terrain'}, a stock ship and Realistic rules. ${DAILY_TRIES} tries, best score counts.</p>
     <div class="row">${planetSvg(w)}<div><h2 style="color:${w.color}">${w.name}</h2><span class="sub">${w.kind==='dock'?'Zero gravity docking':(w.kind==='mine'?'Land and drill, ':'Land, ')+U.g(w.g)}</span></div></div>
+    <button class="btn primary big launch" data-act="dailygo" ${left>0?'':'disabled'}>${left>0?'Start try '+(q.tries+1):'Back tomorrow'}</button>
     <div class="facts"><div><small>Today's best</small><b>${q.best?q.best.toLocaleString()+' pts':'None yet'}</b></div><div><small>Tries left</small><b>${left} of ${DAILY_TRIES}</b></div></div>
     <p class="sub">Stars to aim for</p>${goalsHTML(w,q.st||0)}
     <p class="sub">First clear each day pays $5.0M to your career budget.</p>
-    <div class="grow"></div>
-    ${q.best?'<button class="btn" data-act="share">Share score</button>':''}
-    <button class="btn primary big" data-act="dailygo" ${left>0?'':'disabled'}>${left>0?'Start try '+(q.tries+1):'Back tomorrow'}</button></div>`);
+    ${q.best?'<button class="btn" data-act="share">Share score</button>':''}</div>`);
 }
 function startDaily(){
   const q=dailyRec(); if(q.tries>=DAILY_TRIES){ renderDaily(); return; }
@@ -2280,6 +2280,7 @@ function renderSettings(){
     <button class="btn warn" data-act="resetcareer">Reset career budget and scores</button>
     ${NATIVE&&NATIVE.testSound?'<button class="btn" data-act="soundtest">Sound test</button>':''}
     ${NATIVE&&NATIVE.open?'<div class="row"><button class="btn grow" data-act="link" data-k="support">Support</button><button class="btn grow" data-act="link" data-k="privacy">Privacy policy</button></div>':''}
+  ${verHTML}
   <p class="sub" style="font-size:14px">Earth imagery: NASA Blue Marble. Clouds: shadedrelief.com. Space station, spacesuit, rover, Mars drone, Dragonfly, OSIRIS-REx and Bennu models: NASA. Mars skyline and ground photos: NASA/JPL-Caltech/MSSS/ASU. Jezero terrain: USGS Astrogeology, NASA/JPL-Caltech/MSSS. NASA does not endorse this game. Star map: NASA/Goddard Scientific Visualization Studio, Gaia DR2: ESA/Gaia/DPAC. Orion Nebula: NASA, ESA, M. Robberto and the Hubble Orion Treasury team. Tarantula Nebula: NASA, ESA, CSA, STScI, Webb ERO Production Team.</p></div>`);
 }
 

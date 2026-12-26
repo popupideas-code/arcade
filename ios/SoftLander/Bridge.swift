@@ -9,6 +9,12 @@ enum Bridge {
     /// Keeps a second copy of the save outside the web view, where iOS won't clear it.
     static func save(_ value: String) { UserDefaults.standard.set(value, forKey: backupKey) }
 
+    /// Shown on the title screen and in Settings, for example "1.0 (4)", the way TestFlight writes it.
+    private static var version: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        return "\(info["CFBundleShortVersionString"] as? String ?? "?") (\(info["CFBundleVersion"] as? String ?? "?"))"
+    }
+
     static func script() -> String {
         let settings: [String: Any] = [
             "key": gameKey,
@@ -19,6 +25,7 @@ enum Bridge {
             "fps": TestBuild.showsFrameRate,
             "auto": TestBuild.autoStart ?? NSNull(),
             "sound": TestBuild.soundCheck,
+            "version": version,
         ]
         let data = (try? JSONSerialization.data(withJSONObject: settings)) ?? Data("{}".utf8)
         return "(\(source))(\(String(decoding: data, as: UTF8.self)));"
@@ -94,7 +101,7 @@ enum Bridge {
       let level = 0;
       window.SLNative = { music(name, level, fade, at) { send({kind:'music', name, level, fade, at}); }, testSound() { send({kind:'testsound'}); }, gameCenter() { send({kind:'gamecenter'}); }, open(page) { send({kind:'open', page}); }, engine(v) { v = Math.round((v || 0) * 10) / 10; if (v !== level) { level = v; send({kind:'engine', level:v}); } } };
 
-      window.SL_BRAND = {name:'ExoFall', logo:'brand/logo.webp'};
+      window.SL_BRAND = {name:'ExoFall', logo:'brand/logo.webp', version:S.version};
       if (S.only) window.SL_ONLY = S.only;
       if (S.open) window.SL_OPEN = true;
 
