@@ -7,6 +7,7 @@
 <title>Soft Landing</title>
 <link rel="preload" href="lib/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
 <script src="lib/three.min.js"></script>
+<script src="facts.js"></script>
 <style>
 @font-face{font-family:'Big Shoulders Display';font-weight:100 900;font-display:swap;src:url(lib/big-shoulders.woff2) format('woff2')}
 :root{
@@ -496,11 +497,23 @@ function say(text,key,gap,lvl){
   lvl=lvl||'info';
   if(cfg.voice==='min'&&lvl==='info') return;
   const now=performance.now()/1000;
-  if(lvl==='info'&&cfg.voice==='normal'){ if(key&&NORMAL_BLOCK.has(key)) return; if(now-(Voice.lastInfo||-99)<5) return; }
+  if(lvl==='info'&&cfg.voice==='normal'){ if(key&&NORMAL_BLOCK.has(key)) return; if(!factOn()&&now-(Voice.lastInfo||-99)<5) return; }
   if(key){ const l=Voice.last[key]; if(l!==undefined&&now-l<(gap||0)) return; Voice.last[key]=now; }
+  if(factOn()&&lvl==='info'){ if(!key||FACT_CHAT.test(key)) return; stopClip(); try{ speechSynthesis.cancel(); }catch(e){} }   // mission news cuts a science fact short, small talk doesn't
   if(lvl==='info') Voice.lastInfo=now;
   if(key&&VOICE_AUTO&&AUD&&Voice.clips[key]!==false&&!(imp()&&/^(alt|rg|gx?|hold)\d+$|^lo$/.test(key))){ playClip(key,text,lvl); return; }
   speakText(text,lvl);
+}
+/* Warnings that can come back. The same one waits longer each time (9, 16, 25 s), and two different ones stay 4 s apart, then 8.
+   urgent means trouble is seconds away: it speaks at once, but not more than every 8 s. */
+const Nag={run:null,n:{},since:{},seen:{},urg:{},any:-99,all:0};
+function nag(text,key,urgent,lvl){
+  const now=performance.now()/1000, q=Nag; if(q.run!==run){ q.run=run; q.n={}; q.since={}; q.seen={}; q.urg={}; q.all=0; }
+  if(now-(q.seen[key]||-99)>.3) q.since[key]=now; q.seen[key]=now;
+  const ago=now-(Voice.last[key]===undefined?-99:Voice.last[key]), n=q.n[key]||0;
+  const due=urgent&&ago>3&&now-(q.urg[key]||-99)>8;
+  if(!due&&(now-q.since[key]<.35||now-q.any<(q.all>2?8:4)||ago<[3,9,16,25][Math.min(n,3)])) return;   // a wobble you fix at once needs no words
+  if(urgent) q.urg[key]=now; if(lvl!=='info'){ q.any=now; q.all++; } q.n[key]=ago>45?1:n+1; say(text,key,0,lvl||'warn');
 }
 /* ---- the app's story: small lines from mission control. Clips are voice/s_<name>.mp3, texts are the fallback ---- */
 const STORY={
@@ -552,6 +565,46 @@ const STORY={
  rceres_a:"You weigh almost nothing here. Your momentum hasn't heard.",
  rmercury_a:"Hot in the sunlight, brutally cold in the shade. Be quick either way."
 };
+/* ---- science facts from facts.js, one at a time in quiet moments. Ones not heard yet come first; after that a repeat is rare, and the oldest goes first ---- */
+const FACTS=(NATIVE&&window.SL_FACTS)||{}, FACT_CHAT=/^(alt|rg|pad|al[LRUD]$|roll)/;
+const FACT_SETS={moon:['moon'],mars:['mars'],europa:['europa'],titan:['titan'],mercury:['mercury'],venus:['venus'],earth:['earth'],phobos:['phobos','belt'],vesta:['vesta','belt'],ceres:['ceres','belt'],rover:['rover','mars'],jezero:['rover','mars'],bennu:['bennu'],tshore:['titan'],station:['station'],jet:['station','eva'],eva:['eva','station'],eva2:['eva','station'],eva3:['eva','station'],hadley:['hadley','moon'],hclimb:['hadley','moon'],enceladus:['enceladus']};
+let factNow=null;
+const factOn=()=>!!(factNow&&(Voice.cur===factNow.c?!factNow.c.paused&&!factNow.c.ended:factNow.c===null&&Voice.ok&&speechSynthesis.speaking));
+function factPick(w){
+  const h=career.facts=career.facts||{}, all=g=>g.reduce((a,k)=>a.concat(Object.keys(FACTS[k]||{}).map(id=>[id,FACTS[k][id]])),[]), any=a=>a[Math.floor(Math.random()*a.length)];
+  const own=all(FACT_SETS[w.id]||FACT_SETS[w.base]||[]); if(!own.length) return null;
+  const pool=own.concat(all(['space'])), fresh=own.filter(f=>!h[f[0]]), more=pool.filter(f=>!h[f[0]]); if(fresh.length) return any(fresh); if(more.length) return any(more);
+  if(Math.random()>.3) return null; return any(pool.sort((a,b)=>h[a[0]]-h[b[0]]).slice(0,Math.ceil(pool.length/3)));
+}
+function factSay(){
+  const f=factPick(G.mode==='jet'?WBY.jet:G.world); if(!f) return false; const key='fa_'+f[0]; Voice.lastInfo=-99; say(f[1],key,0,'info');
+  factNow={id:f[0],c:Voice.cur&&Voice.clips[key]===Voice.cur?Voice.cur:null}; career.facts[f[0]]=career.factN=(career.factN||0)+1; save(); return true;
+}
+/* a fact that was cut off early counts as not heard yet */
+function factWatch(){
+  const f=factNow; if(!f) return; if(factOn()){ if(f.c&&f.c.duration>0) f.p=Math.max(f.p||0,f.c.currentTime/f.c.duration); f.on=1; return; }
+  if(!f.on&&(f.w=(f.w||0)+1)<90) return;   // still loading
+  if(f.c&&(f.p||0)<.6&&!f.c.ended&&career.facts){ delete career.facts[f.id]; save(); } factNow=null;
+}
+/* room to listen: nothing urgent on screen, and enough time left to finish the line */
+function factCalm(r){
+  const m=G.mode;
+  if(m==='fly'){ if(r.tutorial||r.mode==='liftoff'||r.mode==='ascent') return false; if(r.pb) return r.pb.st===0&&r.t>5&&Math.hypot(r.pb.p.x-r.L.x,r.pb.p.y-r.L.y)>150&&Math.abs(r.L.th)<.5; const a=altOf(r), v=Math.max(1,-r.L.vy); return r.t>5&&a>60&&a/v>11&&Math.abs(r.L.th)<.5; }
+  if(m==='dock') return !!dock&&dock.state==='fly'&&!dock.rescue&&dock.z>48&&dock.t>9;
+  if(m==='eva') return !!eva&&eva.st==='fly'&&!eva.help&&!eva.air&&!eva.cl&&eva.ph==='climb'&&eva.t>20;
+  if(m==='bennu') return !!bn&&bn.st==='go'&&!bn.help&&bn.ph==='scout'&&bn.t>14;
+  if(m==='rover') return !!rv&&rv.st==='go'&&!rv.help&&!rv.drill&&!rv.lab&&!rv.stuck&&!rv.air&&rv.t>25&&!(rv.pw<.2);
+  if(m==='titan') return !!tt&&tt.st==='go'&&!tt.help&&tt.ph==='fly'&&tt.leg<2&&tt.pt>6;
+  if(m==='climb') return !(typeof CL!=='undefined'&&CL&&CL.busy());
+  return m==='jet'&&!!jet&&!jet.card&&jet.t>12;
+}
+function factTick(dt){
+  const r=G.mode==='jet'?jet:run; if(!r||G.mode!=='jet'&&r.state!=='fly'||G.paused||cfg.voice==='off'||cfg.voice==='min') return;
+  const o=r.fact=r.fact||{n:0,wait:0,calm:0}, now=performance.now()/1000; o.wait-=dt;
+  let busy=!!storyQ||now-Nag.any<7||Voice.cur&&!Voice.cur.paused&&!Voice.cur.ended; try{ busy=busy||speechSynthesis.speaking; }catch(e){}
+  o.calm=!busy&&factCalm(r)?o.calm+dt:0; if(o.calm<1.6||o.wait>0||o.n>=(G.mode==='fly'||G.mode==='dock'?1:3)) return;
+  o.n++; o.calm=0; o.wait=80; factSay();
+}
 const storyId=w=>({station:'dock',jezero:'jez'})[w.id]||w.id.replace('_','');
 const metLake=()=>!!(career.finds||{}).t_lamp;   // the player has seen the ending
 const shyMars=()=>!!NATIVE&&!metLake();   // until then the app's Mars has possible fossils only, nothing alive
@@ -570,10 +623,11 @@ function storyOpenLater(){ storyLater(storyId(G.world)+'_a',3,6); }
 function storyEnd(r,res){
   if(!NATIVE) return; const id=storyId(r.world), T=res.tubes||[];
   const k=id==='jez'?(T.some(t=>t.proof)?'jez_c':T.some(t=>t.bad)?'jez_d':''):res.ok?id+'_c':'';
-  storyQ=null; if(k&&!(k==='earth_c'&&!res.caught)&&!(k==='rmoon_c'&&!res.saved)) storyLater(k,k==='moon_c'?1:2,3);
+  storyQ=null; const max=k==='moon_c'?1:2, tell=k&&STORY[k]&&!(k==='earth_c'&&!res.caught)&&!(k==='rmoon_c'&&!res.saved)&&((career.story||{})[k]||0)<max;
+  if(tell) storyLater(k,max,3); else if(res.ok&&!(r.fact&&r.fact.n)&&r.world.id!=='tshore') setTimeout(()=>{ if(run===r&&G.mode==='results'&&!(Voice.cur&&!Voice.cur.paused&&!Voice.cur.ended)) factSay(); },4000);
 }
 function storyTick(dt){
-  if(G.paused) return;
+  factWatch(); if(G.paused) return; factTick(dt);
   const q=storyQ; if(q){
     if(q.run!==run||(q.mode!==G.mode)) storyQ=null;
     else if((q.t-=dt)<=0){ let busy=Voice.cur&&!Voice.cur.paused&&!Voice.cur.ended; try{ busy=busy||speechSynthesis.speaking; }catch(e){} if(!busy){ storyQ=null; story(q.k,q.max); } else if((q.left-=dt)<=0) storyQ=null; }
@@ -604,9 +658,9 @@ function voiceFlight(r){
   }
   v.prev=alt;
   if(alt<110&&!v.gear&&r.mode!=='liftoff'){ v.gear=true; say('Landing gear down','gear',0,'info'); }
-  if(alt<160&&sv>lim.vy*1.8&&alt/Math.max(sv,.1)<(storyOn()?3.5:7)) say('Descent rate high','dr',3.5,'warn');
-  if(alt<45&&Math.abs(L.th)>lim.an*1.4) say('Attitude. Level your craft.','at',4,'warn');
-  if(alt<45&&Math.abs(L.vx)>lim.vx*1.6) say('Lateral drift','ld',4,'warn');
+  if(alt<160&&sv>lim.vy*1.8&&alt/Math.max(sv,.1)<(storyOn()?3.5:7)) nag('Descent rate high','dr',alt/Math.max(sv,.1)<2.6);
+  if(alt<45&&Math.abs(L.th)>lim.an*1.4) nag('Attitude. Level your craft.','at',alt<14);
+  if(alt<45&&Math.abs(L.vx)>lim.vx*1.6) nag('Lateral drift','ld',alt<14);
   const fr=r.fuel/r.fuelMax;
   if(fr<.25&&!v.f25){ v.f25=true; say('Fuel twenty five percent','f25',0,'info'); }
   if(fr<.1&&!v.f10){ v.f10=true; say('Fuel ten percent','f10',0,'warn'); }
@@ -624,13 +678,13 @@ function dockVoice(k){
   for(const th of [100,60,50,40,25,20,15,10,5]){ if(v.prev>th&&range<=th) say('Range '+sayLen(th)+'. Closing '+saySpd(Math.max(0,cl))+'.','rg'+th,0,'info'); }
   v.prev=range;
   if(range<30&&range>3&&cl>.9&&!k.rescue&&!v.told&&(v.told=1)&&story('dock_b',3,'warn')) Voice.last.csh=Voice.last.sap=performance.now()/1000;
-  else if(range<45&&cl>.9) say('Closing speed high','csh',3.5,'warn');
-  if(range<18&&cl>k.lim.vc*2) say('Slow your approach','sap',3,'warn');
-  if(k.vz>.15&&range>5) say('You are moving away from the station','away',7,'warn');
-  if(!k.rollAuto&&range<55&&Math.abs(k.rr)>k.rtol*1.5) say('Roll '+(k.rr>0?'left':'right'),k.rr>0?'rollL':'rollR',6,'info');
+  else if(range<45&&cl>.9) nag('Closing speed high','csh',range<12);
+  if(range<18&&cl>k.lim.vc*2) nag('Slow your approach','sap',range<6);
+  if(k.vz>.15&&range>5) nag('You are moving away from the station','away');
+  if(!k.rollAuto&&range<55&&Math.abs(k.rr)>k.rtol*1.5) nag('Roll '+(k.rr>0?'left':'right'),k.rr>0?'rollL':'rollR',false,'info');
   if(range<70&&k.err>k.lim.tol*1.4){
     const sp=portPos(k), dx=sp.x-k.x, dy=sp.y-k.y, c=Math.cos(k.phi), sn=Math.sin(k.phi), rx=dx*c+dy*sn, ry=-dx*sn+dy*c, horiz=Math.abs(rx)>=Math.abs(ry);
-    say('Move '+(horiz?(rx>0?'right ':'left ')+sayLenD(Math.abs(rx)):(ry>0?'up ':'down ')+sayLenD(Math.abs(ry))),'al'+(horiz?(rx>0?'R':'L'):(ry>0?'U':'D')),6,'info');
+    say('Move '+(horiz?(rx>0?'right ':'left ')+sayLenD(Math.abs(rx)):(ry>0?'up ':'down ')+sayLenD(Math.abs(ry))),'al'+(horiz?(rx>0?'R':'L'):(ry>0?'U':'D')),10,'info');
   }
   if(k.fuel/k.fuelMax<.3&&!v.f30){ v.f30=true; say('Thruster fuel thirty percent','f30',0,'warn'); }
   if(k.fuel/k.fuelMax<.15&&!v.f15){ v.f15=true; say('Thruster fuel fifteen percent','f15',0,'warn'); }
@@ -1697,7 +1751,7 @@ function crewDanger(r){
   for(const c of r.crew){
     if(c.st!=='idle') continue; const d=Math.abs(dxw(c.x,L.x,T.W));
     if(d<rad){ c.st='burned'; c.fx=1; say('We lost a survivor.','burn',0,'crit'); buzz(100); tone(180,.4,'sawtooth',.1); }
-    else if(d<rad*1.8) say('Crew in the exhaust path. Cut the burn.','exh',4,'warn');
+    else if(d<rad*1.8) nag('Crew in the exhaust path. Cut the burn.','exh',d<rad*1.25);
   }
 }
 /* ---- ascent path (game units, real numbers on the gauges) ---- */
@@ -1892,7 +1946,7 @@ function ascentStep(r,dt){
     const ok=L.vx>=A.Vend*.9&&L.vx<=A.Vend*1.3&&Math.abs(L.vy)<=A.lvl&&Math.abs(y-A.Hend)<=A.rad*1.6; A.okT=ok?A.okT+dt:0;
     if(A.okT>.6){ ascentDone(r); return; }
     if(r.asx>A.Xend*2.4){ doCrash(r,'Missed orbit insertion. The ship could not stay up.'); return; }
-  } else if(r.asx>40){ const dd=y-aPathY(A,r.asx); if(Math.abs(dd)>A.rad*1.5) say(dd>0?'Too high. Tip toward the horizon.':'Too low. Pitch up.',dd>0?'devHi':'devLo',7,'warn'); }
+  } else if(r.asx>40){ const dd=y-aPathY(A,r.asx); if(Math.abs(dd)>A.rad*1.5) nag(dd>0?'Too high. Tip toward the horizon.':'Too low. Pitch up.',dd>0?'devHi':'devLo'); }
   if(r.fuel<=0&&!A.saidDry){ A.saidDry=true; say(r.asx<A.Xend*.8?"That's a very expensive hop.":'Fuel depleted.',r.asx<A.Xend*.8?'dryHop':'dryFuel',0,'warn'); }
 }
 function ascentDone(r){
@@ -4858,7 +4912,7 @@ function rvDrive(r,dt,sx,sy){
   if(r.wild){ rvGive(r,dt); if(r.air){ sx=sy=0; } else { r.hot=clamp(r.hot+dt*(sy>.6&&Math.hypot(sx,sy)>.93&&sand<.45&&r.pw>.02&&r.wear<1?.42:-1.1),0,1); top*=1+.7*r.hot; } }
   const dir=sy<0?-1:1, gr=r.air?0:(L.ht(r.x+s*2.2*dir,r.z+c*2.2*dir)-L.ht(r.x-s*1.2*dir,r.z-c*1.2*dir))/3.4; let vt=sy*top*(sy<0?.55:1); if(gr>0) vt*=clamp(1.08-gr*(1.75-.95*(r.hot||0)),0,1); if(gr>.5&&Math.abs(sy)>.3&&!(r.gm>r.t)){ r.gm=r.t+5; rvMsg('Too steep. Try another way up.',3); }
   // soft sand: full throttle digs you in, a light touch crawls out
-  if(sand>.55){ if(Math.abs(sy)>.72) r.sink+=dt*.26*sand*D.fuss; else if(Math.abs(sy)>.05) r.sink-=dt*.5; } else r.sink-=dt*1.4; r.sink=clamp(r.sink,0,1); if(r.sink>=1&&!r.stuck){ r.stuck=true; rvMsg('Wheels are spinning. Ease off the stick and creep out.',5); say('You are stuck in sand. Ease off.','rv_sk',12,'warn'); buzz(60); } if(r.stuck&&(r.stT=(r.stT||0)+dt)>6){ r.stT=0; r.stuck=false; r.sink=.1; r.pw=Math.max(.02,r.pw-.05); rvMsg('Dug out, but it cost some battery. Take sand gently.',4); } if(r.sink<.25){ r.stuck=false; r.stT=0; } if(r.stuck) vt=Math.abs(sy)>.6?Math.sign(sy)*.3:vt*.45; else vt*=1-.55*r.sink;
+  if(sand>.55){ if(Math.abs(sy)>.72) r.sink+=dt*.26*sand*D.fuss; else if(Math.abs(sy)>.05) r.sink-=dt*.5; } else r.sink-=dt*1.4; r.sink=clamp(r.sink,0,1); if(r.sink>=1&&!r.stuck){ r.stuck=true; rvMsg('Wheels are spinning. Ease off the stick and creep out.',5); say('You are stuck in sand. Ease off.','rv_sk',25,'warn'); buzz(60); } if(r.stuck&&(r.stT=(r.stT||0)+dt)>6){ r.stT=0; r.stuck=false; r.sink=.1; r.pw=Math.max(.02,r.pw-.05); rvMsg('Dug out, but it cost some battery. Take sand gently.',4); } if(r.sink<.25){ r.stuck=false; r.stT=0; } if(r.stuck) vt=Math.abs(sy)>.6?Math.sign(sy)*.3:vt*.45; else vt*=1-.55*r.sink;
   r.spin=Math.abs(sy)>.1&&(r.sink>.3||r.stuck)?sy*7:0; if(!r.air) r.v+=clamp(vt-r.v,-dt*(Math.abs(vt)<Math.abs(r.v)?7:3.2),dt*(Math.abs(vt)<Math.abs(r.v)?7:3.2)); if(Math.abs(r.v)<.02&&!vt) r.v=0;
   const wt=r.stuck?0:-sx*(.8-.16*Math.min(1,Math.abs(r.v)/RVMAX))*(r.pw<=.001?.4:1); r.w+=(wt-r.w)*(1-Math.exp(-dt*(r.air?1.2:6))); r.yaw+=r.w*dt;
   // at speed the rover slides through turns before the wheels bite
@@ -4924,7 +4978,7 @@ function rvJam(r,q,why){
   if(q.vn&&q.vn.on){ q.vn.on=0; q.vn.done=1; q.vn.pot=0; } q.js++; q.bind=0; q.p=0; q.heat=Math.min(q.heat,.8); r.sk=null; q.kp=null; clank(.9); buzz(120); r.shake=.6;
   q.jt=(q.jt||0)+1; let snap=false; if(q.js>=3&&r.bits>0){ r.bits--; q.js=0; snap=true; r.t+=5; }
   if(q.js>=3){ q.s.dug=2; q.ph='up'; q.quit=true; rvMsg('The last bit snapped and the sample is lost.',4); say('Drill bit is broken.','rv_bb',0,'warn'); return; }
-  const n=(q.mt==='frac'?2:1)+(q.js>1?1:0), a=[]; for(let i=0;i<n;i++) a.push(Math.PI/2+1.3+i*(TAU-2.2)/n+Math.random()*.5); q.car={a:0,la:0,p:a.map(b=>({b,h:0,out:0})),tk:0}; rvMsg(snap?'The bit snapped, so a spare went in. '+(r.bits?r.bits+' left.':'That was the last one.'):why+(q.js===2?' One more jam will snap this bit.':' Spin the carousel to drop the pebble.'),4.5); if(snap) say('Drill bit is broken.','rv_bb',0,'warn'); else say('Drill is jammed. Spin the carousel.','rv_jm',6,'warn');
+  const n=(q.mt==='frac'?2:1)+(q.js>1?1:0), a=[]; for(let i=0;i<n;i++) a.push(Math.PI/2+1.3+i*(TAU-2.2)/n+Math.random()*.5); q.car={a:0,la:0,p:a.map(b=>({b,h:0,out:0})),tk:0}; rvMsg(snap?'The bit snapped, so a spare went in. '+(r.bits?r.bits+' left.':'That was the last one.'):why+(q.js===2?' One more jam will snap this bit.':' Spin the carousel to drop the pebble.'),4.5); if(snap) say('Drill bit is broken.','rv_bb',0,'warn'); else say('Drill is jammed. Spin the carousel.','rv_jm',20,'warn');
 }
 function rvCarStep(r,q,dt){
   const c=q.car, K=r.keys; c.a+=((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0))*dt*2.4; const w=Math.abs(c.a-c.la)/Math.max(dt,.001); c.la=c.a; c.w=(c.w||0)+(w-(c.w||0))*(1-Math.exp(-dt*12)); const k=Math.floor(c.a/(TAU/12)); if(k!==c.tk){ c.tk=k; tone(260,.03,'square',.05); }
