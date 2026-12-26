@@ -4,7 +4,7 @@ const TYPES = {
   txt: 'text/plain; charset=utf-8', xml: 'application/xml; charset=utf-8', svg: 'image/svg+xml',
   png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2',
 };
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 // The name is built first so the bundler leaves this import to be looked up at run time.
 const load = path => { const name = './public' + path; return import(name).then(m => m.default, () => null); };
