@@ -157,10 +157,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .crow .px{margin-left:auto;font-weight:700;font-size:18px;white-space:nowrap}
 .crow.off{opacity:.5}
 h3{font-size:22px;margin-top:8px}
+.scid summary{list-style:none;cursor:pointer}
+.scid summary::-webkit-details-marker{display:none}
+.scid .crow{margin-top:8px}
+.patches{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 6px;justify-items:center}
+.patches button{background:none;border:0;padding:0;line-height:0}
+.newpatch{animation:patchin .6s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes patchin{from{transform:scale(.4) rotate(-14deg);opacity:0}}
 .calpad{flex:0 0 220px;border-radius:18px;border:3px solid var(--teal);background:rgba(53,224,201,.1);color:var(--ink);font:900 34px var(--font);touch-action:none}
 .calpad.on{background:var(--teal);color:var(--night)}
 @media (max-height:480px){.lcol{flex-direction:row-reverse;align-items:flex-end}}
-@media (prefers-reduced-motion:reduce){.btn:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.newpatch{animation:none}.btn:active{transform:none}}
 </style>
 </head>
 <body>
@@ -305,6 +312,19 @@ career.hangar = career.hangar || {}; career.damage = career.damage || 0; career.
 function fixCareer(){ if(!career.stars){ career.stars={}; for(const k in best) if(best[k]>0) career.stars[k]=1; } career.flights=career.flights||0; career.wins=career.wins||0; career.daily=career.daily||{}; }
 fixCareer();
 const hl = k => G.chal?0:((career.hangar&&career.hangar[k])||0);
+/* science upgrades (app): a discovery you bring home improves the ship for good. They are off in the daily challenge, like the hangar */
+const SCI={
+ fuel: {find:'ice',   w:'rover', name:'Ice-made fuel',     desc:'Tanks hold 8% more fuel',            hint:'Find something frozen in a pale patch by a Mars crater', why:'Split water ice into hydrogen and oxygen, and you have rocket fuel.'},
+ legs: {find:'iron',  w:'rover', name:'Meteorite alloy',   desc:'Land 6% faster without damage',      hint:'Find something shiny by a Mars crater', why:'Iron meteorites are a natural mix of iron and nickel. That mix is tough.'},
+ heat: {find:'opal',  w:'rover', name:'Silica tiles',      desc:'15% more time before the hull overheats', hint:'Drill the pale patches on Mars', why:'The tiles that protected the Space Shuttle were made of silica fibers.'},
+ hammer:{find:'oliv', w:'jezero',name:'Olivine grit',      desc:'The drill hammer is ready 8% sooner', hint:'Find something green and shiny by a Mars crater', why:'Olivine is hard enough to be used for sandblasting on Earth.'},
+ cool: {find:'brin',  w:'rover', name:'Salty coolant',     desc:'The drill heats up 8% less',         hint:'Prove a dark streak by a Mars crater', why:'Salt keeps water liquid far below its normal freezing point.'},
+ gas:  {find:'carb',  w:'jezero',name:'Carbonate gas',     desc:'8% more thruster fuel for docking',  hint:'Prove a pale patch in an old Mars river channel', why:'Heat carbonate rock and it gives off carbon dioxide, a gas that can push a small thruster.'},
+ thrust:{find:'b_carb',w:'bennu',name:'Carbon nozzle',     desc:'5% more engine thrust',              hint:'Bring home the dark dust of Bennu', why:'Carbon stays strong at heat that melts steel, so rocket nozzles are lined with it.'},
+ air:  {find:'b_clay',w:'bennu', name:'Mineral air filter',desc:'Rescued crews have 8% more oxygen',  hint:'Bring home a mineral that remembers water', why:'Clay and its mineral cousins soak up gases. The space station traps carbon dioxide with a similar mineral.'},
+ burn: {find:'t_rain',w:'tshore',name:'Methane engine',    desc:'Engines burn 5% less fuel',          hint:'Finish the survey on Titan', why:'Methane is a rocket fuel, and on Titan it falls as rain.'}
+};
+const sci=k=>NATIVE&&!G.chal&&(career.finds||{})[SCI[k].find]?1:0;
 const dif = () => G.chal?'realistic':cfg.difficulty;
 const dmg = () => G.chal?0:(career.damage||0);
 const G = {mode:'title', tab:'land', world:null, seed:'', sel:{}, crashes:{}, seen:!!saved.seen, seenMine:!!saved.seenMine, seenAscent:!!saved.seenAscent, paused:false, back:'title', tutorial:false, chal:null};
@@ -769,7 +789,7 @@ function limitsFor(w,up,dk){
   const d=DIFF[dk]; const mn=w.kind==='mine';
   let vy=(mn?2:3.5)*d.tol, vx=(mn?1.5:2.2)*d.tol, an=10*d.tol;
   if(up.legs){ vy*=1.4; vx*=1.4; an*=1.2; }
-  const lg=hl('legs'); vy*=1+.15*lg; vx*=1+.15*lg; an*=1+.1*lg; const wear=1-dmg()*.0015; vy*=wear; vx*=wear;
+  const lg=hl('legs'), al=1+.06*sci('legs'); vy*=al; vx*=al; vy*=1+.15*lg; vx*=1+.15*lg; an*=1+.1*lg; const wear=1-dmg()*.0015; vy*=wear; vx*=wear;
   return {vy,vx,an:an*Math.PI/180};
 }
 function newRun(world,seed,sel,opts){
@@ -788,11 +808,11 @@ function newRun(world,seed,sel,opts){
   const lim=limitsFor(world,up,dk);
   const sx=x0+(rng()-.5)*20;
   const L={x:sx,y:groundAt(T,sx)+world.alt,vx:(rng()*2-1)*world.vx,vy:world.vy,th:0,om:0,thr:0,dthr:0};
-  const fuelMax=world.fuel*2*d.fuel*(up.fuel?1.3:1);
+  const fuelMax=world.fuel*2*d.fuel*(up.fuel?1.3:1)*(1+.08*sci('fuel'));
   return {world,seed,T,pads,stars,up,lim,diff:dk,d,L,state:'fly',mode:'fly',t:0,thrTime:0,
-    fuel:fuelMax,fuelMax,thrust:world.thrust*(up.thrust?1.25:1)*(1+.1*hl('thrust'))*(1-dmg()*.0012),vent:(.4+.15*hl('vent'))*({easy:1.2,realistic:1,hard:.8}[dk]),burn:1-.08*hl('eff'),level:hl('level'),legD:0,
+    fuel:fuelMax,fuelMax,thrust:world.thrust*(up.thrust?1.25:1)*(1+.1*hl('thrust'))*(1+.05*sci('thrust'))*(1-dmg()*.0012),vent:(.4+.15*hl('vent'))*({easy:1.2,realistic:1,hard:.8}[dk]),burn:(1-.08*hl('eff'))*(1-.05*sci('burn')),level:hl('level'),legD:0,
     windA:world.wind*d.wind*(rng()<.5?-1:1),wp1:rng()*TAU,wp2:rng()*TAU,
-    heatLeft:world.heat?world.heat*(up.heat?1.4:1):undefined,heatMax:world.heat?world.heat*(up.heat?1.4:1):0,
+    heatLeft:world.heat?world.heat*(up.heat?1.4:1)*(1+.15*sci('heat')):undefined,heatMax:world.heat?world.heat*(up.heat?1.4:1)*(1+.15*sci('heat')):0,
     endT:0,after:'',result:null,particles:[],flash:0,tutorial:!!opts.tutorial,strand:0,cargo:0,patch:null,vyIn:0,startAlt:world.alt};
 }
 const windAt = r => r.windA*(.6*Math.sin(.35*r.t+r.wp1)+.4*Math.sin(.9*r.t+r.wp2));
@@ -1023,7 +1043,7 @@ const BFACT={
 };
 function startBore(deep){
   const r=run, kind=r.patch.k, o=ORE[kind], B=BORE[kind], md=SMAT[B.mt], ld=mine&&mine.bore?mine:null, dk=dif(), D0=RVD[dk], rg=mulberry(hashStr(G.seed+'|bore|'+kind+(deep?'|d':''))), P=GL.real?4.7:3;
-  const D=Object.assign({},D0,{band:D0.band*(1+.08*hl('timing'))*(deep?.88:1),heat:D0.heat*(1-.1*hl('cool')),fuss:D0.fuss*B.fuss*(deep?1.25:1)}), n=B.ly.length+(deep?1:0), ly=[]; let y=0;
+  const D=Object.assign({},D0,{band:D0.band*(1+.08*hl('timing'))*(deep?.88:1),heat:D0.heat*(1-.1*hl('cool'))*(1-.08*sci('cool')),fuss:D0.fuss*B.fuss*(deep?1.25:1)}), n=B.ly.length+(deep?1:0), ly=[]; let y=0;
   for(let i=0;i<n;i++){ const h=clamp(((deep?.12:0)+B.ly[i%B.ly.length]+(rg()-.5)*.14)*md.m+md.a,.05,1), w=.7+rg()*.6; ly.push({h,y0:y,y1:y+w,p:clamp(md.p+(h-.45)*.4+(i%2?.12:-.12),.17,.85),w:clamp(md.w-(h-.45)*.34+(i%2?-.12:.13),.17,.85)}); y+=w; } ly.forEach(l=>{ l.y0/=y; l.y1/=y; }); ly[n-1].y1=1.01;
   const gy=r.patch.y, q={s:{x:r.L.x,y:gy,z:P,j:0},mt:B.mt,md,kn:true,ly,w:0,ham:0,hcd:0,cr:0,bind:0,nx:2+rg()*2/md.k,tq:0,tr:[],car:null,ph:'run',u:0,dep:0,heat:0,p:0,tg:0,jam:0,js:0,ok:0,all:0,wb:rg()*9,fl:0};
   const R={bore:1,st:'go',mode:'drill',drill:q,D,dk,L:{at:()=>gy},keys:{},sk:null,t:0,pw:1,bits:ld?ld.R.bits:D0.bits,shake:0,said:{},coach:!G.seenMine,msg:'',msgT:0,x:r.L.x,z:0,yaw:0};
@@ -1040,7 +1060,7 @@ function boreGo(){ const m=mine; if(!m||(m.phase!=='ready'&&m.phase!=='arm')) re
 function stepBore(dt){
   const m=mine, R=m.R, q=R.drill; if(G.paused) return; R.t+=dt; R.pw=1; R.shake=Math.max(0,R.shake-dt*2.5); if(R.msgT>0) R.msgT-=dt;
   if(m.phase==='arm'){ m.u=Math.min(1,m.u+dt/1.7); if((m.hs=(m.hs||0)-dt)<=0){ m.hs=.18; tone(150+m.u*110,.1,'triangle',.035); } if(m.u>=1){ m.phase='run'; clank(.3); if(R.coach) rvMsg('Hold the square. Line both pointers up with the green.',6); } return; }
-  if(m.phase!=='run') return; const h0=q.hcd, s0=q.st||0, j0=q.jt||0; rvBore(R,dt); if(q.hcd>h0) q.hcd*=1-.15*hl('od'); if((q.st||0)>s0||(q.jt||0)>j0) m.hits.miss++; m.heat=q.heat*100;
+  if(m.phase!=='run') return; const h0=q.hcd, s0=q.st||0, j0=q.jt||0; rvBore(R,dt); if(q.hcd>h0) q.hcd*=(1-.15*hl('od'))*(1-.08*sci('hammer')); if((q.st||0)>s0||(q.jt||0)>j0) m.hits.miss++; m.heat=q.heat*100;
   if(q.ph==='up'){ if(q.quit){ rigFail(q.js>=3?'The last drill bit snapped. The ore is lost.':''); return; } boreDone(); return; }
   if(GL.dust&&q.p>.06&&!q.car&&(m.pd=(m.pd||0)-dt)<=0){ m.pd=.03; const a=Math.random()*TAU, v=(q.ham>0?4.5:1.6)*(.4+Math.random())*(.4+q.w); dustAdd(q.s.x+Math.cos(a)*.35,q.s.y+.25,q.s.z+Math.sin(a)*.35,Math.cos(a)*v,.8+Math.random()*v*1.3,Math.sin(a)*v,1+Math.random()*2.4,.28+Math.random()*.4,.6); }
 }
@@ -1257,7 +1277,7 @@ function portPos(k){
 function startDock(opts){
   const rs=opts&&opts.rescue, w=rs?WBY.station:G.world, dk=dif(), d=DIFF[dk], rng=mulberry(hashStr(G.seed+'|dock2'));
   const up={}; for(const k of Object.keys(G.sel)) if(G.sel[k]) up[k]=true;
-  const fuelMax=96*(dk==='hard'?1.05:d.fuel)*(up.fuel?1.3:1)*(1+.15*hl('rcs'))*(rs?1.25:1);
+  const fuelMax=96*(dk==='hard'?1.05:d.fuel)*(up.fuel?1.3:1)*(1+.15*hl('rcs'))*(1+.08*sci('gas'))*(rs?1.25:1);
   const tp=Math.floor(rng()*4), others=[0,1,2,3].filter(i=>i!==tp);
   for(let i=others.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); const t=others[i]; others[i]=others[j]; others[j]=t; }
   const gf={easy:1.4,realistic:1,hard:.8}[dk];
@@ -1536,7 +1556,7 @@ let resc=null, asc=null;
 function makeCrew(r){
   const w=r.world, p=r.pads[0], rng=mulberry(hashStr(r.seed+'|crew')), out=[];
   for(let i=0;i<w.crew;i++){
-    const ox=(25+rng()*85)*(rng()<.5?-1:1), inj=(i>0&&rng()<.3)||(w.crew>=5&&i===1), o=w.oxy*(inj?.6:1)*(.75+rng()*.5);
+    const ox=(25+rng()*85)*(rng()<.5?-1:1), inj=(i>0&&rng()<.3)||(w.crew>=5&&i===1), o=w.oxy*(inj?.6:1)*(.75+rng()*.5)*(1+.08*sci('air'));
     out.push({ox,x:wrapX(p.x+ox,r.T.W),inj:!!inj,oxy:o,max:o,st:'idle',spd:inj?4:7.5,fx:0,near:false,sx:null,sy:null});
   }
   return out;
@@ -1852,7 +1872,9 @@ function finish(){
     save(); showDailyResult(); return;
   }
   const before=WORLDS.filter(isOpen); career.flights++; if(res.ok) career.wins++;
+  const had=patchOf(r.world); if(res.ok&&mask===7) (career.gold=career.gold||{})[r.world.id]=1;
   res.fresh=mask&~(career.stars[r.world.id]||0); career.stars[r.world.id]=(career.stars[r.world.id]||0)|mask;
+  const has=patchOf(r.world); res.patch=has>had?has:0;
   if(!res.ok&&!res.noDmg) career.damage=Math.min(100,(career.damage||0)+Math.round(8+Math.random()*14));
   if(res.ok){
     if(cfg.budget==='on') career.budget=round1(career.budget+res.payout);
@@ -1867,6 +1889,40 @@ function finish(){
 
 /* ---------- screens ---------- */
 function showUiScreen(html){ ui.innerHTML=html; }
+/* mission patches (app): one for finishing a mission, gold for all three goals in a single flight */
+const patchOf=w=>{ const m=(career.stars||{})[w.id]||0; return (career.gold||{})[w.id]||(w.kind==='jet'&&m===7)?2:m&1; };   // 0 none, 1 patch, 2 gold
+const PSHAPE={land:'M60 5 A55 55 0 1 1 59.9 5 Z',mine:'M60 4 L108 31 V89 L60 116 L12 89 V31 Z',dock:'M20 8 H100 Q112 8 112 20 V100 Q112 112 100 112 H20 Q8 112 8 100 V20 Q8 8 20 8 Z',eva:'M60 5 C100 5 115 25 115 60 C115 95 100 115 60 115 C20 115 5 95 5 60 C5 25 20 5 60 5 Z',rescue:'M38 6 H82 L114 38 V82 L82 114 H38 L6 82 V38 Z',trip:'M10 12 Q36 16 60 5 Q84 16 110 12 V62 Q108 98 60 116 Q12 98 10 62 Z'};
+PSHAPE.jet=PSHAPE.eva; PSHAPE.rover=PSHAPE.bennu=PSHAPE.titan=PSHAPE.trip;
+function patchSvg(w,lv,px){
+  const d=PSHAPE[w.kind], id='p'+(patchSvg.n=(patchSvg.n||0)+1), c=w.color, on=lv>0, rim=lv===2?`url(#${id}g)`:on?c:'#4b4256', ink=on?'#fff3df':'#7a7085', nm=w.name.toUpperCase(), fs=Math.min(15,(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?68:w.kind==='rescue'?78:88)/nm.length/.47), star='M0 -6 L1.8 -2 L6 -1.7 L2.8 1.1 L3.8 5.4 L0 3 L-3.8 5.4 L-2.8 1.1 L-6 -1.7 L-1.8 -2 Z';
+  return `<svg class="patch" viewBox="0 0 120 120" width="${px}" height="${px}" role="img" aria-label="${w.name} patch, ${lv===2?'gold':on?'earned':'not earned yet'}"><defs>
+    <clipPath id="${id}c"><path d="${d}"/></clipPath><radialGradient id="${id}s" cx=".5" cy="1.05" r="1.05"><stop offset="0" stop-color="${on?c:'#2c2536'}" stop-opacity="${on?.75:1}"/><stop offset=".55" stop-color="${on?'#2a1747':'#1d1726'}"/><stop offset="1" stop-color="${on?'#140a26':'#17111f'}"/></radialGradient>
+    <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".4" stop-color="#ffc72e"/><stop offset=".65" stop-color="#c98212"/><stop offset="1" stop-color="#ffe27a"/></linearGradient>
+    <pattern id="${id}t" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 0 V3" stroke="#fff" stroke-opacity=".13" stroke-width="1.1"/></pattern></defs>
+    <g clip-path="url(#${id}c)"><rect width="120" height="120" fill="${on?'#140a26':'#17111f'}"/><rect width="120" height="120" fill="url(#${id}s)"/>${[[30,24],[92,30],[78,17],[20,50],[101,55],[46,15]].map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${i%2?1:1.5}" fill="${ink}" opacity=".8"/>`).join('')}
+      <g transform="translate(31 ${lv===2?25:20}) scale(.9)">${planetSvg(w).replace('stroke-width="2.4"','stroke-width="3"').replace(on?/stroke="#\w+"/:/stroke="#\w+"/g,`stroke="${ink}"`)}</g>
+      <rect y="80" width="120" height="17" fill="${on?c:'#352d40'}"/><text x="60" y="${88.5+fs*.36}" text-anchor="middle" style="font:900 ${fs.toFixed(1)}px var(--font)" fill="${on?'#1a0d2b':'#8d8398'}">${nm}</text><rect width="120" height="120" fill="url(#${id}t)"/></g>
+    <path d="${d}" fill="none" stroke="#0b0614" stroke-width="9"/><path d="${d}" fill="none" stroke="${rim}" stroke-width="6.5"/><path d="${d}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="6.5" stroke-dasharray="1 2.2"/>
+    ${lv===2?[[42,19],[60,15],[78,19]].map(q=>`<path transform="translate(${q[0]} ${q[1]})" d="${star}" fill="url(#${id}g)"/>`).join(''):''}</svg>`;
+}
+const patchCount=()=>WORLDS.reduce((a,w)=>{ const p=patchOf(w); a[0]+=p>0; a[1]+=p===2; return a; },[0,0]);
+function renderPatches(){
+  G.mode='career'; const n=patchCount();
+  showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="career">Career</button><div class="grow"></div><span class="chip">${n[0]} of ${WORLDS.length}</span><span class="chip gold">${n[1]} gold</span></div><h2>Mission patches</h2><p class="sub">Finish a mission to earn its patch. Reach all three goals in one flight to turn it gold.</p>
+    <div class="patches">${WORLDS.map(w=>`<button data-act="patch" data-id="${w.id}">${patchSvg(w,patchOf(w),96)}</button>`).join('')}</div></div>`);
+}
+function renderPatch(w){
+  const lv=patchOf(w), best=(career.stars||{})[w.id]||0;
+  showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="patches">Patches</button></div><div style="text-align:center">${patchSvg(w,lv,230)}</div><h2 style="text-align:center">${w.name}</h2>
+    <p style="text-align:center">${lv===2?'Gold. A perfect flight.':w.kind==='jet'?(lv?'Find every part of the station to turn it gold.':'Find 8 parts of the station to earn it.'):lv?'Earned. Reach all three goals in one flight to turn it gold.':'Not earned yet. The first goal earns the patch.'}</p>${goalsHTML(w,best)}
+    ${isOpen(w)?`<button class="btn primary big" data-act="pick" data-id="${w.id}">Fly this mission</button>`:`<p class="sub" style="text-align:center">${NEED[w.id]} ★ opens this mission.</p>`}</div>`);
+}
+const sciRows=()=>{ const F=career.finds||{}, K=Object.keys(SCI), n=K.filter(k=>F[SCI[k].find]).length; return `<details class="scid"><summary class="up"><span><b>Science upgrades</b><small>Bring home discoveries to unlock them</small></span><span class="px">${n} of ${K.length}</span></summary>`+K.sort((a,b)=>!!F[SCI[b].find]-!!F[SCI[a].find]).map(k=>{ const q=SCI[k]; return F[q.find]?`<div class="crow"><span><b class="good">${q.name}</b><small>${q.desc}. ${q.why}</small></span><span class="px good">Active</span></div>`:`<div class="crow off"><span><b>${q.desc}</b><small>${q.hint}</small></span><span class="px">Locked</span></div>`; }).join('')+'</details>'; };
+/* what a flight earned, for the results screen */
+function rewardHTML(w,res){
+  if(!NATIVE||!res.ok) return ''; const up=(res.fresh2||[]).map(i=>Object.values(SCI).find(q=>q.find===i)).filter(Boolean);
+  return (res.patch?`<div class="row newpatch">${patchSvg(w,res.patch,92)}<span class="grow"><b class="${res.patch===2?'gold':'good'}" style="font-size:21px">${res.patch===2?'Gold patch':'New mission patch'}</b><br><span class="sub">${res.patch===2?'All three goals in one flight.':'Reach all three goals in one flight to turn it gold.'}</span></span></div>`:'')+up.map(q=>`<p class="good"><b>Ship upgrade: ${q.name}</b><br><span class="sub">${q.desc}. ${q.why}</span></p>`).join('');
+}
 function planetSvg(w){
   const c=w.color, a='viewBox="0 0 64 64" width="54" height="54" fill="none" stroke="'+c+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
   if(w.kind==='rescue'){ return planetSvg(WBY[w.base]).replace('</svg>','<path d="M50 6 V20 M43 13 H57" stroke="#ff4f6d" stroke-width="3"/></svg>'); }
@@ -1937,6 +1993,7 @@ function renderCareer(){
       <div><small>Daily streak</small><b>${q.last===dayKey()||q.last===dayKey(-1)?q.streak:0}</b></div><div><small>Best daily</small><b>${q.top?q.top.toLocaleString():'None yet'}</b></div></div>
     <div class="bar" style="flex:none"><i style="width:${100*ts/mx}%;background:var(--gold)"></i></div>
     <p class="sub">${cfg.budget!=='on'?'Free play is on, so every world is open.':next?`${NEED[next.id]-ts} more ${NEED[next.id]-ts===1?'star opens':'stars open'} ${next.name}.`:'Every world is open.'}</p>
+    ${NATIVE?`<button class="up" data-act="patches" style="flex:none"><span><b>Mission patches</b><small>One for every mission, and gold for a perfect flight</small></span><span class="px">${patchCount()[0]} of ${WORLDS.length}</span></button>`:''}
     <h3>Rescue medals</h3><div class="stack">${Object.keys(MEDALS).map(m=>{ const n=career.medals[m]||0; return `<div class="crow ${n?'':'off'}"><span><b>${m}</b><small>${MEDALS[m]}</small></span><span class="px">${n?'x'+n:'Not yet'}</span></div>`; }).join('')}</div>
     ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
   </div>`);
@@ -2051,7 +2108,7 @@ function showResults(){
   const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })();
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
     <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">Seed ${G.seed}</span></div>
-    ${head}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${retry}
+    ${head}${rewardHTML(w,res)}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${retry}
     ${broke?'<button class="btn warn" data-act="bailout2">Request a bailout (+$12.0M, -500 score)</button>':''}
     <button class="btn" data-act="quit">Back to worlds</button></div></div>`);
 }
@@ -2114,6 +2171,8 @@ function act(a,d){
     case 'dailygo': startDaily(); break;
     case 'share': shareDaily(); break;
     case 'career': renderCareer(); break;
+    case 'patches': renderPatches(); break;
+    case 'patch': renderPatch(WBY[d.id]); break;
     case 'locked': { const n=NEED[d.id]-totalStars(); toast(n+(n===1?' more star opens ':' more stars open ')+WBY[d.id].name); break; }
     case 'redock': { const q=dock.rescue; q.tries=(q.tries||0)+1; startDock({rescue:q}); break; }
     case 'abandon': run.result.redock=false; run.result.reason+=' The survivors were lost.'; finish(); break;
@@ -4190,7 +4249,7 @@ function renderHangar(){
   const sw=(kind,map,cur)=>`<div class="swrow">${Object.keys(map).map(n=>`<button class="sw ${cur===n?'on':''}" data-act="${kind}" data-v="${n}" style="background:${kind==='paint'?PAINT[n]:('#'+TRAIL[n].a.toString(16).padStart(6,'0'))}" aria-label="${n}"></button>`).join('')}</div>`;
   showUiScreen(`<div class="screen clear"><div class="row"><button class="btn small" data-act="back">Worlds</button><h2 class="grow" style="font-size:32px;text-align:center">Hangar</h2><span class="chip">${bud}</span></div>
     <div style="flex:0 0 34vh"></div>
-    <div class="panel"><p class="sub">Permanent upgrades. They apply to every mission, on top of what you buy at launch.</p>${dmgRow}${rows}
+    <div class="panel"><p class="sub">Permanent upgrades. They apply to every mission, on top of what you buy at launch.</p>${dmgRow}${NATIVE?sciRows():''}${rows}
     <div class="sub" style="margin-top:6px">Hull paint</div>${sw('paint',PAINT,career.look.paint)}
     <div class="sub" style="margin-top:6px">Exhaust trail</div>${sw('trail',TRAIL,career.look.trail)}</div></div>`);
 }
@@ -5418,7 +5477,10 @@ function ttExUp(r,O,L,alt){
 /* swirls, wisps, the wreck and the chute */
 function ttDropMk(g,O){
   O.edm=[0,1,2,3].map(()=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(2.5,2.5).rotateX(-Math.PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{a:{value:0},s:{value:1},op:{value:0}},vertexShader:'varying vec2 v; void main(){ v=(uv-.5)*2.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader:`uniform float a,s,op; varying vec2 v; ${TNOI} void main(){ float r=length(v), t=atan(v.y,v.x)*s; float w=t*3.+log(r+.06)*6.5+a*3.*s; float arm=.5+.5*sin(w); float n=vn(vec2(cos(t+a*s),sin(t+a*s))*2.4+vec2(r*5.,a)); float ed=smoothstep(1.12,.92,r)*smoothstep(.40,.56,r); float cr=smoothstep(.46,.34,r); vec3 c=mix(vec3(1.,.84,.58),vec3(.55,1.,.92),.55); float al=ed*(.22+.78*arm)*(.55+.6*n); vec3 cc=mix(vec3(.16,.05,.03),vec3(.95,.28,.16),smoothstep(.55,.95,.5+.5*sin(w*1.+1.))*.75); c=mix(c,cc,cr); al=max(al,cr*(.72+.25*arm)); gl_FragColor=vec4(c,al*op); }`})); m.visible=false; m.frustumCulled=false; m.renderOrder=3; g.add(m); return m; });
+    fragmentShader:`uniform float a,s,op; varying vec2 v; ${TNOI} void main(){ float r=length(v), t=atan(v.y,v.x)*s, L=log(r+.05); float q1=t+L*2.6+a*s, q2=t+L*3.3+a*1.5*s, q3=t+L*2.1+a*2.2*s;
+      vec2 d1=vec2(cos(q1),sin(q1)), d2=vec2(cos(q2),sin(q2)), d3=vec2(cos(q3),sin(q3)); float n1=vn(d1*2.2+r*1.3+7.), n2=vn(d2*5.+r*2.6+31.), n3=vn(d3*12.+r*5.+53.), w=n1*.5+n2*.32+n3*.18;
+      float ed=smoothstep(1.16,.86,r+(n2-.5)*.16)*smoothstep(.30,.58,r), wisp=smoothstep(.34,.72,w); vec3 c=mix(vec3(.93,.80,.60),vec3(.72,.95,.84),.35+.35*n1); float al=ed*(.10+.85*wisp);
+      float cr=smoothstep(.56,.26,r+(n2-.5)*.14), eye=smoothstep(.34,.0,r), rim=smoothstep(.20,.38,r)*smoothstep(.58,.42,r); vec3 cc=mix(vec3(.27,.10,.05),vec3(.07,.025,.02),eye)+vec3(.62,.17,.07)*rim*(.35+.9*w); c=mix(c,cc,cr); al=max(al,cr*(.70+.22*w)); gl_FragColor=vec4(c,al*op); }`})); m.visible=false; m.frustumCulled=false; m.renderOrder=3; g.add(m); return m; });
   { const n=46, m=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:GL.ptex,color:0xffc98a,transparent:true,opacity:.2,depthWrite:false,fog:true,side:THREE.DoubleSide}),n); m.frustumCulled=false; m.visible=false; g.add(m); O.wsp=m; O.wp=Array.from({length:n},(_,i)=>({x:(Math.random()-.5)*150,z:(Math.random()-.5)*190,y:-Math.random()*300,s:12+Math.random()*30})); }
   O.dst=Array.from({length:22},(_,i)=>{ const m=new THREE.Sprite(new THREE.SpriteMaterial({map:GL.ptex,color:i%3?0x74431f:0xa06a36,transparent:true,opacity:0,depthWrite:false})); m.visible=false; g.add(m); return m; });
   O.scar=new THREE.Mesh(new THREE.CircleGeometry(9,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:GL.ptex,color:0x000000,transparent:true,opacity:.9,depthWrite:false})); O.wav=new THREE.Mesh(new THREE.RingGeometry(.86,1,64).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffd9a8,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,fog:false})); O.scar.visible=O.wav.visible=false; g.add(O.scar,O.wav);
