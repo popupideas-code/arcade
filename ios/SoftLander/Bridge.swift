@@ -92,7 +92,7 @@ enum Bridge {
         if (ms > 0) send({kind:'buzz', ms}); return true;
       } });
       let level = 0;
-      window.SLNative = { testSound() { send({kind:'testsound'}); }, gameCenter() { send({kind:'gamecenter'}); }, open(page) { send({kind:'open', page}); }, engine(v) { v = Math.round((v || 0) * 10) / 10; if (v !== level) { level = v; send({kind:'engine', level:v}); } } };
+      window.SLNative = { music(name, level, fade, at) { send({kind:'music', name, level, fade, at}); }, testSound() { send({kind:'testsound'}); }, gameCenter() { send({kind:'gamecenter'}); }, open(page) { send({kind:'open', page}); }, engine(v) { v = Math.round((v || 0) * 10) / 10; if (v !== level) { level = v; send({kind:'engine', level:v}); } } };
 
       window.SL_BRAND = {name:'ExoFall', logo:'brand/logo.webp'};
       if (S.only) window.SL_ONLY = S.only;

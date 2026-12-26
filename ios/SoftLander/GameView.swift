@@ -39,6 +39,7 @@ struct GameView: UIViewRepresentable {
         private let haptics = Haptics()
         private let gameCenter = GameCenter()
         private let speaker = Speaker()
+        private let music = Music()
         private var cloud: CloudSave?
 
         func attach(_ view: WKWebView) {
@@ -70,6 +71,9 @@ struct GameView: UIViewRepresentable {
                 if let page = body["page"] as? String, let url = pages[page].flatMap(URL.init(string:)) { UIApplication.shared.open(url) }
             case "buzz": haptics.buzz(milliseconds: body["ms"] as? Double ?? 0)
             case "engine": haptics.engine(level: body["level"] as? Double ?? 0)
+            case "music":
+                music.play(body["name"] as? String ?? "", level: body["level"] as? Double ?? 0,
+                           fade: body["fade"] as? Double ?? 0, at: body["at"] as? Double ?? -1)
             case "testsound":
                 do { try speaker.test() } catch { log.error("app sound: \(error.localizedDescription, privacy: .public)") }
             case "sound":   // debug builds report every few seconds, for reading over a cable or Wi-Fi
@@ -115,6 +119,7 @@ struct GameView: UIViewRepresentable {
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
             log.error("page stopped by the system, reloading")
             haptics.engine(level: 0)
+            music.play("", level: 0, fade: 0.3, at: -1)
             webView.load(URLRequest(url: BundleFiles.start))
         }
 

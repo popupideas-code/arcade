@@ -13,3 +13,7 @@ A native app around the web game in `../soft-landing`. The build copies the game
 - **Game Center:** `GameCenter.swift` sends achievements and the daily score. It stays quiet until these exist in App Store Connect, under the app's Game Center page.
 
 The leaderboard and achievements are listed in `gamecenter/game-center.json`, with a badge for each in `gamecenter/images/`. The daily board starts at 00:00 UTC and repeats every day; in the app the daily challenge changes at the same time. `exofall.lanterns` must stay hidden, because it gives away the ending. Once players can see an achievement, its id and points can't change.
+
+## Music and sound
+
+The music is recorded in `soft-landing/music/` and made by `ios/scripts/make-music.js`. In the app, `Music.swift` plays it, so it can fade and does not depend on the web view. Effects such as the engine are still made live by the page. Settings has a Sound test with one button for each way of making sound, which helps when a player reports silence.

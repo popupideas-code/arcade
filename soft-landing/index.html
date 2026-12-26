@@ -41,6 +41,7 @@ h2{font-size:38px;font-weight:900;line-height:1}
 .btn.warn{border-color:var(--coral);color:var(--coral)}
 .btn.small{font-size:17px;padding:9px 13px;border-color:var(--line)}
 .btn.big{font-size:26px;padding:17px 18px}
+.btn.launch{position:sticky;top:0;z-index:3;flex:none;box-shadow:0 6px 18px rgba(18,9,31,.75)}
 .btn:disabled{opacity:.35}
 .btn:active{transform:scale(.98)}
 .chip{border:1.5px solid var(--line);border-radius:999px;padding:7px 13px;font-weight:700;font-size:18px}
@@ -381,13 +382,16 @@ function ensureAudio(){
     thrGain = AC.createGain(); thrGain.gain.value=0;
     src.connect(f); f.connect(thrGain); thrGain.connect(ACO); src.start();
   }catch(e){ AC=null; }
-  if(AC) fetch('lib/chime.mp3').then(q=>q.arrayBuffer()).then(b=>AC.decodeAudioData(b,x=>{ chimeBuf=x; },e=>console.error('chime',e))).catch(e=>console.error('chime',e));
+  if(AC&&!chimeBuf) fetch('lib/chime.mp3').then(q=>q.arrayBuffer()).then(b=>AC.decodeAudioData(b,x=>{ chimeBuf=x; },e=>console.error('chime',e))).catch(e=>console.error('chime',e));
 }
-// iOS can stop the live sound (a call, a voice clip, the lock screen), so the app starts it again by itself
+// iOS can stop the live sound (a call, a voice clip, the lock screen). The app starts it again by itself, and builds it anew
+// after a long break or when its clock stands still, because iOS sometimes says it is running while nothing reaches the speaker.
+function dropAudio(){ const c=AC; AC=ACO=thrGain=null; for(const k in Wnd) delete Wnd[k]; SndT.an=SndT.ms=SndT.el=null; if(c) try{ c.close().catch(()=>{}); }catch(e){} }
 if(NATIVE){
+  let hid=0, clk=-1; const busy=()=>G.mode==='mine'&&mine&&mine.useAC;
   addEventListener('pointerup',()=>ensureAudio(),true);
-  document.addEventListener('visibilitychange',()=>{ if(!AC) return; if(document.hidden){ try{ AC.suspend().catch(()=>{}); }catch(e){} } else ensureAudio(); });
-  setInterval(()=>{ if(AC&&!document.hidden&&AC.state!=='running') ensureAudio(); },1500);
+  document.addEventListener('visibilitychange',()=>{ if(!AC) return; if(document.hidden){ hid=performance.now(); try{ AC.suspend().catch(()=>{}); }catch(e){} } else { if(performance.now()-hid>15000&&!busy()) dropAudio(); clk=-1; ensureAudio(); } });
+  setInterval(()=>{ if(!AC||document.hidden) return; if(AC.state!=='running') ensureAudio(); else if(AC.currentTime===clk&&!busy()){ dropAudio(); ensureAudio(); } clk=AC?AC.currentTime:-1; },1500);
 }
 window.SL_SOUND=()=>!AC?'off':AC.state+(navigator.audioSession?' '+navigator.audioSession.type:''); // shown next to the frame rate in test builds
 /* Sound test (app only): five ways to make a sound, so a player can tell us which ones their phone plays */
@@ -633,29 +637,33 @@ function dockVoice(k){
   if(k.fuel<=0&&!v.f0){ v.f0=true; say('Thruster fuel depleted','df0',0,'crit'); }
 }
 
-/* ---------- ambient music (generated) ---------- */
-const Amb={nodes:null,mode:'',pingT:0,beatT:0};
-function ambInit(){
-  if(!AC||Amb.nodes) return;
-  try{
-    const m=AC.createGain(); m.gain.value=0; m.connect(ACO);
-    const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=300; f.Q.value=3; f.connect(m);
-    const o1=AC.createOscillator(), o2=AC.createOscillator(), o3=AC.createOscillator(), g1=AC.createGain(), g3=AC.createGain(), lfo=AC.createOscillator(), lg=AC.createGain();
-    o1.type='sawtooth'; o2.type='sawtooth'; o3.type='sine'; o1.frequency.value=55; o2.frequency.value=55.45; o3.frequency.value=27.5; g1.gain.value=.35; g3.gain.value=.7;
-    o1.connect(g1); o2.connect(g1); g1.connect(f); o3.connect(g3); g3.connect(m);
-    lfo.frequency.value=.07; lg.gain.value=160; lfo.connect(lg); lg.connect(f.frequency);
-    o1.start(); o2.start(); o3.start(); lfo.start(); Amb.nodes={m,f,o1,o2};
-  }catch(e){ Amb.nodes=null; }
+/* ---------- music: recorded tracks in music/, made by ios/scripts/make-music.js ----------
+   The app plays them itself, which can fade and doesn't depend on the web view. The browser uses audio elements. */
+const Tune={name:'',level:-1,t:0,els:{},cur:null};
+const TUNE={title:.42,land:.45,dock:.5,walk:.5,rover:.42,drill:.36,rescue:.45,tdrop:.55,tfly:.55,tlab:.5,tlake:.6,ttalk:.7,trise:1};
+function tuneName(){
+  const m=G.mode, w=G.world; if(cfg.music!=='on'||Music.on) return '';
+  if(m==='titan'||m==='results'&&run&&run.mode==='titan'){ const c=scoreCue(); return c?'t'+c:''; }
+  if(m==='mine') return mine&&mine.useAC?'':'drill';
+  if(m==='fly'||m==='board'||m==='ascent') return w&&w.kind==='rescue'?'rescue':'land';
+  return {dock:'dock',eva:'walk',jet:'walk',tour:'walk',bennu:'walk',rover:'rover'}[m]||'title';
 }
-function ambTick(dt){
-  if(!AC||cfg.music!=='on'){ if(AC&&Amb.nodes&&Amb.mode!=='mute'){ Amb.mode='mute'; Amb.nodes.m.gain.setTargetAtTime(0,AC.currentTime,.3); } return; }
-  ambInit(); if(!Amb.nodes) return;
-  const md=G.mode, mode=(md==='mine'||scoreCue())?'off':(md==='fly'||md==='board'||md==='ascent')?'tension':(md==='dock'||md==='titan')?'eerie':'calm';
-  if(mode!==Amb.mode){ Amb.mode=mode; const t=AC.currentTime, v={calm:[.1,260],tension:[.13,380],eerie:[.1,560],off:[0,200]}[mode]; Amb.nodes.m.gain.setTargetAtTime(v[0],t,.6); Amb.nodes.f.frequency.setTargetAtTime(v[1],t,.8); }
-  if(mode==='off'||G.paused) return;
-  Amb.pingT-=dt; Amb.beatT-=dt;
-  if(Amb.pingT<=0){ Amb.pingT=mode==='eerie'?3+Math.random()*3:7+Math.random()*7; const f=[220,330,392,494][Math.floor(Math.random()*4)]*(mode==='eerie'?2:1); try{ mOsc(AC.currentTime,'sine',f,f*.99,2.4,.035); }catch(e){} }
-  if(mode==='tension'&&Amb.beatT<=0){ Amb.beatT=1.0; try{ mOsc(AC.currentTime,'sine',62,38,.28,.22); mOsc(AC.currentTime+.18,'sine',58,36,.24,.14); }catch(e){} }
+function tuneSend(name,level,fade,at){
+  if(NATIVE&&NATIVE.music){ NATIVE.music(name,level,fade,at); return; }
+  let a=name?Tune.els[name]:null; if(name&&!a){ a=Tune.els[name]=new Audio('music/'+name+'.mp3'); a.loop=name!=='trise'; a.volume=0; }
+  if(a!==Tune.cur){ if(Tune.cur) Tune.cur.goal=0; Tune.cur=a; if(a){ a.currentTime=at>0?at:0; if(at<0) a.currentTime=0; } }
+  else if(a&&at>=0) a.currentTime=at;
+  if(a){ a.goal=level; a.rate=1/Math.max(.05,fade); if(a.paused&&level>0&&!a.ended) a.play().catch(()=>{ if(Tune.cur===a) Tune.name=Tune.level=-1; }); }
+}
+function tuneTick(dt){
+  for(const k in Tune.els){ const a=Tune.els[k]; if(a.paused) continue; const g=a.goal||0, st=dt*(a.rate||1); a.volume=clamp(a.volume+clamp(g-a.volume,-st,st),0,1); if(!g&&a.volume<.004) a.pause(); }
+  if((Tune.t-=dt)>0) return; Tune.t=.2;
+  if(!AC&&!NATIVE) return;   // browsers only allow sound after the first tap
+  const n=tuneName(), rise=n==='trise', vo=Voice.cur&&!Voice.cur.paused&&!Voice.cur.ended, T=rise&&tt.st!=='done'&&tt.tk?tt.tk.t:-1;
+  const lv=!n?0:Math.round(100*(TUNE[n]||.5)*(G.paused?(rise?0:.35):vo?.5:1))/100;
+  let at=-1; if(rise&&T>=0){ const now=performance.now()/1000; if(n!==Tune.name||Math.abs(now-Tune.r0-T)>.6){ at=T; Tune.r0=now-T; } }
+  if(n===Tune.name&&lv===Tune.level&&at<0) return;
+  const f=n!==Tune.name?(rise?.3:1.6):.5; Tune.name=n; Tune.level=lv; tuneSend(n,lv,f,at);
 }
 
 /* ---------- input ---------- */
@@ -1039,27 +1047,8 @@ function musicStep(i,t){
   if(STAB[s]>=0&&bar%2===1){ for(const iv of [12,15,19,22]) mOsc(t,'sawtooth',Music.root*4*Math.pow(2,iv/12),null,.16,.04,2400); }
 }
 
-/* ---------- Titan's score, made live: slow chords that follow the mission and build to the ending ----------
-   The melody only uses the four chime notes, so it never sounds wrong against the lanterns. */
-const Score={bus:null,cue:'',nx:0,i:0,bl:0,ev:0}, nt=n=>440*Math.pow(2,(n-69)/12);
-const SCH={am:[45,52,59,60,67],f:[41,48,57,64,67],c:[48,55,62,64,67],g:[43,50,59,62,67],dm:[38,50,57,60,65],low:[45,52,57,60],dr:[36,43,55]};
-const SCUE={drop:{b:4.2,c:['am','f','dm','g'],v:.9,pulse:1,cut:900},fly:{b:7,c:['am','f','c','g'],v:.8,bell:.42,cut:1100},lab:{b:8,c:['f','c'],v:.6,bell:.25,cut:900},lake:{b:8,c:['low','f','low','dm'],v:.75,bell:.12,cut:650},talk:{b:9,c:['dr'],v:.30,cut:420}};
-// the ending, in seconds from its start: [time, chord as notes, length, strength, brightness]
-const SEND=[[0,[33,45,52,57],5,.5,420],[3.4,[41,53,56,60],4.4,.65,600],[6,[43,50,55,60,62],2.9,.95,1100],[8.1,[36,48,55,60,64,67],5.2,1.25,2300],[12.2,[41,53,57,60,64,69],3.6,1.0,1800],[15.2,[43,55,59,62,67,71],3.2,1.1,2100],[17.7,[45,52,60,64,69],3.2,.85,1500],[20.3,[41,53,57,60,67],2.8,.85,1500],[22.4,[43,55,59,62,67],2.6,1.1,2100],[24.4,[36,48,55,60,62,64,67,72],7.5,1.5,3000]];
-function scoreOut(){ if(Score.bus) return Score.bus; const lim=AC.createDynamicsCompressor(), m=AC.createGain(), w=AC.createGain(), cv=AC.createConvolver(), n=Math.floor(AC.sampleRate*3.6), b=AC.createBuffer(2,n,AC.sampleRate); for(let c=0;c<2;c++){ const d=b.getChannelData(c); let y=0; for(let i=0;i<n;i++){ const q=i/n; y+=((Math.random()*2-1)-y)*(.55-.42*q); d[i]=y*Math.pow(1-q,2.6); } } cv.buffer=b; m.gain.value=0; w.gain.value=.55; lim.threshold.value=-14; lim.ratio.value=5; m.connect(lim); m.connect(w); w.connect(cv); cv.connect(lim); lim.connect(ACO); return Score.bus=m; }
-function scPad(n,t,d,v,cut){ const f=nt(n), g=AC.createGain(), l=AC.createBiquadFilter(), p=AC.createStereoPanner?AC.createStereoPanner():null; l.type='lowpass'; l.Q.value=.6; l.frequency.setValueAtTime(cut*.35,t); l.frequency.linearRampToValueAtTime(cut,t+d*.4); l.frequency.linearRampToValueAtTime(cut*.4,t+d*1.25); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(v,t+Math.min(1.8,d*.3)); g.gain.setValueAtTime(v,t+d*.75); g.gain.linearRampToValueAtTime(.0001,t+d*1.3); for(const q of [-7,0,6]){ const o=AC.createOscillator(); o.type=q?'sawtooth':'triangle'; o.frequency.value=f; o.detune.value=q; o.connect(l); o.start(t); o.stop(t+d*1.3+.05); } l.connect(g); if(p){ p.pan.value=((n*7)%11)/11*1.1-.55; g.connect(p); p.connect(scoreOut()); } else g.connect(scoreOut()); }
-function scBell(n,t,v){ const f=nt(n), g=AC.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(v,t+.012); g.gain.exponentialRampToValueAtTime(.0001,t+2.4); [[1,1],[2.01,.35],[3.98,.10]].forEach(([k,a])=>{ const o=AC.createOscillator(), q=AC.createGain(); o.frequency.value=f*k; q.gain.value=a; o.connect(q); q.connect(g); o.start(t); o.stop(t+2.5); }); g.connect(scoreOut()); }
+/* which part of Titan's score fits this moment */
 function scoreCue(){ const r=tt; if(!r||G.mode!=='titan'&&!(G.mode==='results'&&run&&run.mode==='titan')) return ''; if(r.st==='lost') return ''; if(r.tk&&r.tk.m==='rise') return 'rise'; return r.ph==='drop'?(r.dp==='wreck'?'':'drop'):r.ph==='talk'?'talk':r.ph==='lab'?'lab':r.leg===3?'lake':'fly'; }
-function scoreTick(){
-  const c=AC&&cfg.music==='on'&&!document.hidden?scoreCue():'', off=!c||G.paused; if(!AC||!c&&!Score.bus) return; try{
-    const m=scoreOut(), t=AC.currentTime, vo=Voice.cur&&!Voice.cur.paused&&!Voice.cur.ended; m.gain.setTargetAtTime(off?0:vo?.55:1,t,off?.35:.5); if(off){ if(!c) Score.cue=''; Score.nx=Math.max(Score.nx,t+.1); return; }
-    if(c!==Score.cue){ Score.cue=c; Score.nx=t+.15; Score.i=0; Score.ev=0; Score.bl=t+2; }
-    if(c==='rise'){ const T=tt.st==='done'?99:tt.tk.t; while(Score.ev<SEND.length&&T>=SEND[Score.ev][0]){ const e=SEND[Score.ev++]; if(T>e[0]+2&&Score.ev<SEND.length) continue; e[1].forEach((n,i)=>scPad(n,t+.02,e[2],.050*e[3]*(n<44?1.25:1),e[4])); if(e[0]===8.1||e[0]===24.4) [67,72,76,79,84,79,76,72,79,84,88,91].forEach((n,i)=>scBell(n,t+.12+i*.17,.075)); Score.ch=e[1]; }
-      if(T>12.2&&T<24.2&&t>Score.bl-.1){ const q=[67,72,76,79][Math.floor(Math.random()*4)]+(Math.random()<.3?12:0); scBell(q,Math.max(t,Score.bl),.018+.03*sst(12,17,T)*(1-sst(17.6,18.4,T)*sst(23,22,T))); Score.bl=Math.max(t,Score.bl)+.31; } return; }
-    const Q=SCUE[c]; if(t>Score.nx-.2){ const ch=SCH[Q.c[Score.i%Q.c.length]], a=Math.max(t+.02,Score.nx); ch.forEach(n=>scPad(n,a,Q.b,.042*Q.v*(n<44?1.3:1),Q.cut*(.85+.3*Math.random()))); if(Q.pulse) for(let k=0;k<Math.floor(Q.b/.35);k++) scPad(ch[0]+12+(k%4===2?7:0),a+k*.35,.16,.040*(k%4?.6:1),700); Score.i++; Score.nx=a+Q.b; }
-    if(Q.bell&&t>Score.bl){ if(Math.random()<Q.bell) scBell([67,72,76,79][Math.floor(Math.random()*4)],t+.02,.035); Score.bl=t+.8+Math.random()*.9; }
-  }catch(e){ if(!Score.er){ Score.er=1; console.error('score',e); } }
-}
 /* wind you can hear wherever there is air, and the rotors on Titan */
 const Wnd={};
 function wndTick(E){
@@ -2171,6 +2160,7 @@ function renderLoadout(){
   showUiScreen(`<div class="screen" style="--c:${w.color}">
     <div class="row"><button class="btn small" data-act="back">Worlds</button><div class="grow"></div><span class="chip">${free?'Free play':fmtM(career.budget)}</span></div>
     <h2 style="color:${w.color}">${w.name}</h2>
+    <button class="btn primary big launch" data-act="launch" ${can?'':'disabled'}>${can?'Launch'+(free||cost<=0?'':' · '+fmtM(cost)):'Not enough budget'}</button>
     <div class="facts">${w.kind==='rescue'
       ? `<div><small>Survivors</small><b>${w.crew}</b></div><div><small>Fuel lifts</small><b>${seatsFor(w)} of ${w.crew}</b></div><div><small>Orbit speed</small><b>${(w.vorb/1000).toFixed(2)} km/s</b></div><div><small>Hazard</small><b>${hazName(w)}</b></div>`
       : w.kind==='eva'
@@ -2198,8 +2188,6 @@ function renderLoadout(){
     ${career.damage>0?`<p class="sub" style="color:var(--coral)">Hull damage ${career.damage}%. Repair it in the hangar.</p>`:''}
     ${crashes?`<p class="sub">Same seed, crash ${crashes}. Upgrades cost ${Math.round(crashes*25)}% more.</p>`:''}
     <div class="stack">${keys.map(k=>`<button class="up ${G.sel[k]?'on':''}" data-act="upg" data-k="${k}"><span><b>${UPG[k].name}</b><small>${UPG[k].desc}</small></span><span class="px">${free?'Free':fmtM(upCost(k,w))}</span></button>`).join('')}</div>
-    <div class="grow"></div>
-    <button class="btn primary big" data-act="launch" ${can?'':'disabled'}>${can?'Launch'+(free||cost<=0?'':' · '+fmtM(cost)):'Not enough budget'}</button>
   </div>`);
 }
 function showRedock(){
@@ -6060,7 +6048,7 @@ function update(dt){
   } else if(thrGain&&AC) thrGain.gain.value=0;
   const slow=(run&&run.slow>0)?.3:1; if(run&&run.slow>0) run.slow-=dt;
   GL.dt=(G.paused?0:dt)*slow;
-  ambTick(dt);
+  tuneTick(dt);
   if(G.mode==='fly'&&run&&!G.paused&&run.state==='fly') voiceFlight(run);
   if(NATIVE) storyTick(dt);
   if(G.mode==='dock'&&dock&&run){
@@ -6083,7 +6071,7 @@ function update(dt){
 }
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now;
-  update(dt); render(); scoreTick(); requestAnimationFrame(frame);
+  update(dt); render(); requestAnimationFrame(frame);
 }
 
 /* ---------- boot ---------- */
