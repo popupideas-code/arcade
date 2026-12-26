@@ -2232,7 +2232,7 @@ function renderSelect(){
   </div>`);
 }
 function renderLoadout(){
-  if(G.world.kind==='bennu') bnLoad(); if(G.world.kind==='climb') emuLoad(); if(G.world.kind==='titan') ttLoad(); if(G.world.kind==='rover') rvLoad(); if(G.world.id==='jezero') jzLoad();
+  if(G.world.kind==='bennu') bnLoad(); if(G.world.kind==='climb'){ emuLoad(); CL&&CL.load(); } if(G.world.kind==='titan') ttLoad(); if(G.world.kind==='rover') rvLoad(); if(G.world.id==='jezero') jzLoad();
   if(G.world.kind==='dock'||G.world.kind==='eva') issLoad(); if(G.world.kind==='eva') emuLoad();
   const w=G.world, d=DIFF[dif()], lim=limitsFor(w,{},dif()), free=cfg.budget!=='on';
   const keys=upKeys(w);
@@ -6370,8 +6370,8 @@ const CL=window.SLClimb?SLClimb({THREE:THREED?THREE:null,G,cfg,ctx,cv,GL,clamp,l
   end(res,wait){ $('#pausebtn').hidden=true; run.result=res; run.endT=wait; run.after='results'; }}):null;
 if(CL){ Object.assign(RHOW,CL.HOW); Object.assign(BNI,CL.ICONS); }
 function climbGate(){
-  if(!CL||!GL.on){ toast('This mission needs 3D graphics.'); return; } emuLoad(); if(EMU.st===2){ CL.start(); return; } if(climbGate.w) return; climbGate.w=true; toast('Suiting up'); const t0=performance.now(), mode=G.mode;
-  const tick=()=>{ if(EMU.st!==1||performance.now()-t0>12000){ climbGate.w=false; if(G.mode!==mode) return; if(EMU.st===2) CL.start(); else toast('The suit could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
+  if(!CL||!GL.on){ toast('This mission needs 3D graphics.'); return; } emuLoad(); CL.load(); const ok=()=>EMU.st===2&&CL.ready(), bad=()=>EMU.st===3||CL.failed(); if(ok()){ CL.start(); return; } if(climbGate.w) return; climbGate.w=true; toast('Suiting up'); const t0=performance.now(), mode=G.mode;
+  const tick=()=>{ if(ok()||bad()||performance.now()-t0>20000){ climbGate.w=false; if(G.mode!==mode) return; if(ok()) CL.start(); else toast('The gorge could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
 }
 /* ---------- main loop ---------- */
 let acc=0,last=performance.now(),clock=0;

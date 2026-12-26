@@ -1,0 +1,36 @@
+# Hadley Rille on foot: where the ground and the notes come from
+
+`soft-landing/img/hadley.bin` and the `hadley-*`, `moon-*`, `moonrock*` and `a15-*` pictures are made here. The game only needs the finished files.
+
+## Data
+
+| What | Source | Terms |
+| --- | --- | --- |
+| Heights, 2 m a pixel | LROC NAC DTM `NAC_DTM_APOLLO15` (pds.lroc.im-ldi.com, volume LROLRC_2001) | NASA data |
+| Photo of the ground, 0.5 m a pixel | The orthophoto from the same set, from frame M111578606 | NASA data |
+| Far mountains | SLDEM2015, 512 pixels a degree (LOLA and Kaguya) | NASA data |
+| Rocks `moon_rock_01` to `07`, soil `moon_02`, grit `moon_dusted_04`, rock face `cliff_side` | polyhaven.com | CC0, fine in a paid app, no credit needed |
+| Photos: lander AS15-82-11057, Hadley Delta AS15-87-11748, gorge AS15-85-11425, rover AS15-88-11901, Genesis Rock S71-42955 | NASA | Name NASA as the source, never suggest NASA endorses the game, no logos or recognisable people |
+
+The place is 26.0878 N, 3.5927 E, about 1.75 km from the Apollo 15 lander.
+
+What is real: the shape of the gorge at 2 m, and the big boulders on the slope. What is made up: detail smaller than 2 m, the steep steps and the crack near the rim, and small stones.
+
+## Rebuilding
+
+Put the inputs in this folder and run the numbered scripts in order. Inputs: `sub.npy` (rows of the 2 m heights around the site), `h5.npy` (the 0.5 m photo), `sl.raw` (SLDEM2015 tile rows as float32) and `ph/` (Poly Haven models). They are too big for the repository. Needs numpy, scipy, Pillow and fast_simplification.
+
+## Field notes
+
+| Note | Checked against |
+| --- | --- |
+| Hammer and feather | nssdc.gsfc.nasa.gov/planetary/lunar/apollo_15_feather_drop.html |
+| Hadley Delta, 95 m up its lower slope | NASA's LRO page on the Apollo 15 traverse, 95 m on the second moonwalk |
+| Gorge made by lava | Kaguya press release (flows about 3.2 billion years old). Open channel or roofed tube is still argued, so the note only says flowing lava |
+| Layers, many over 10 m | NTRS 19720017211: the upper 60 m of the wall shows several layers, massive ones average at least 10 m |
+| Seat belt rock | Apollo 15 Lunar Surface Journal, sample 15016 |
+| Wear of about 1 mm in a million years | Published lunar rock erosion rates |
+| Genesis Rock | Sample 15415, from Spur crater |
+| Boulder tracks | LROC posts 80 and 509 |
+| Laser mirrors | Apollo 15 left the largest array, still in use |
+| Green glass and water | Saal and others, Nature, July 2008; glass dated 3.38 billion years |
