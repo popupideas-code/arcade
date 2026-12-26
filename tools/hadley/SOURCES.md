@@ -38,6 +38,8 @@ Put the inputs in this folder and run the numbered scripts in order. Inputs: `su
 | Wear of about 1 mm in a million years | Published lunar rock erosion rates |
 | Genesis Rock | Sample 15415, from Spur crater |
 | Boulder tracks | LROC posts 80 and 509 |
+| Why rocks roll | Bickel and others, Nature Communications, 2020 (pmc.ncbi.nlm.nih.gov/articles/PMC7280507): impacts are the primary driver. Heating and cooling: Bickel and others, JGR Planets, 2021. In the game rocks fall far more often than they really do |
+| The flyer | Bell Aerosystems and North American Rockwell studies for NASA, January to July 1969: spaceflighthistory.blogspot.com/2015/07/rocket-belts-and-rocket-chairs-lunar.html. The game's flyer borrows the standing platform and handles from one and the four engines from the other, and flies itself |
 | Laser mirrors | Apollo 15 left the largest array, still in use |
 | Earth hangs in one place, turns daily, has phases | The Moon always keeps one face to Earth |
 | Green glass and water | Saal and others, Nature, July 2008; glass dated 3.38 billion years |

@@ -4087,6 +4087,9 @@ async function emuLoad(){
     const p16=new Uint16Array(cut(v*6)), P=new Float32Array(v*3); for(let k=0;k<v;k++) for(let j=0;j<3;j++) P[k*3+j]=H.lo[j]+p16[k*3+j]/65535*(H.hi[j]-H.lo[j]);
     const N=new Int8Array(cut(v*3)), C=new Uint8Array(cut(v*3)), b3=new Uint8Array(cut(v*3)), w3=new Uint8Array(cut(v*3)), I=new Uint32Array(cut(H.i*4)), si=new Uint16Array(v*4), sw=new Float32Array(v*4);
     for(let k=0;k<v;k++) for(let j=0;j<3;j++){ si[k*4+j]=b3[k*3+j]; sw[k*4+j]=w3[k*3+j]/255; }
+    { // NASA's model joins the front of the backpack to a forearm, which stretches it as the arm moves: join it to the backpack's own corner instead
+      const arm=H.n.indexOf('foL'), at=k=>si[k*4]===arm&&sw[k*4]>.99, far=(a,b)=>Math.hypot(P[a*3]-P[b*3],P[a*3+1]-P[b*3+1],P[a*3+2]-P[b*3+2])>.3; let c=0, bd=9; for(let k=0;k<v;k++){ if(si[k*4]===arm) continue; const d=Math.hypot(P[k*3]-.29,P[k*3+1]-1.14,P[k*3+2]-.17); if(d<bd){ bd=d; c=k; } }
+      for(let t=0;t<I.length;t+=3) for(let j=0;j<3;j++){ const a=I[t+j], b=I[t+(j+1)%3], d=I[t+(j+2)%3]; if(at(a)&&!at(b)&&!at(d)&&(far(a,b)||far(a,d))) I[t+j]=c; } }
     const g=new THREE.BufferGeometry(), A=(a,s,z)=>new THREE.BufferAttribute(a,s,z); g.setAttribute('position',A(P,3)); g.setAttribute('normal',A(N,3,true)); g.setAttribute('color',A(C,3,true)); g.setAttribute('skinIndex',A(si,4)); g.setAttribute('skinWeight',A(sw,4)); g.setIndex(A(I,1)); g.addGroup(0,H.i-H.vis,0); g.addGroup(H.i-H.vis,H.vis,1);
     EMU.g=g; EMU.H=H; EMU.st=2;
   }catch(e){ EMU.st=3; }
