@@ -4,10 +4,11 @@
 window.SLStory = X => {
 'use strict';
 const {G,GL,THREE,W,WBY,clamp,lerp,TAU} = X;
+/* never two spacewalks in a row */
 const CH=[
  {n:'A place to stand',m:['moon','hrover','hclimb']},
- {n:'When somebody calls',m:['station','eva','eva2','eva3','r_moon']},
- {n:'Old rocks',m:['bennu','ceres']},
+ {n:'When somebody calls',m:['station','eva','r_moon','eva2']},
+ {n:'Old rocks',m:['bennu','eva3','ceres']},
  {n:'The red planet',m:['mars','rover','jezero','r_mars']},
  {n:'Far ice',m:['europa','enceladus','titan','r_titan']},
  {n:'The survey',m:['tshore']},

@@ -483,7 +483,8 @@ function boom(){
 }
 const buzz = ms => { if(cfg.haptics==='on' && navigator.vibrate){ try{navigator.vibrate(ms);}catch(e){} } };
 
-/* ---------- mission control voice ---------- */
+/* ---------- voices ---------- */
+/* Three people speak: Control (missions, story, rescues, praise), the ship's computer (calls and warnings) and a scientist (the fa_ facts). Only one at a time: a warning cuts the others short. */
 /* Custom voice-over files: put mp3 or wav files in a "voice" folder next to index.html, named by line key (see voice-lines.csv).
    Missing files fall back to the built-in speech voice. To use another folder or extension, edit the next three lines. */
 const VOICE_BASE='voice/', VOICE_AUTO=true, VOICE_FILES={};   // VOICE_FILES example: {td:'touchdown.wav'}
@@ -508,15 +509,19 @@ const sayLen  = m => imp() ? Math.round(m*3.281)+' feet' : Math.round(m)+' meter
 const sayLenD = m => imp() ? ((m*3.281)<10?(m*3.281).toFixed(1):Math.round(m*3.281))+' feet' : (m<10?m.toFixed(1):Math.round(m))+' meters';
 const saySpd  = v => imp() ? (v*3.281).toFixed(1)+' feet per second' : v.toFixed(1)+' meters per second';
 const NORMAL_BLOCK=new Set(['alt200','alt50','alt20','gear','padok','cb10','cb20','str4','str8','str12','pitch','lo','mc','rg100','rg60','rg40','rg25','rg15','rg10','g60','g30','g12','ab','circ','stg']);
+/* One voice at a time: is a clip playing, or is the phone's own voice speaking? */
+const clipOn=()=>{ const c=Voice.cur; return !!c&&!c.paused&&!c.ended&&!c.error; }, textOn=()=>performance.now()<(Voice.textEnd||0);
 function speakText(text,lvl){
   if(!Voice.ok) return;
+  if(clipOn()){ if(lvl!=='crit'&&lvl!=='warn') return; stopClip(); }
   try{
     const busy=speechSynthesis.speaking||speechSynthesis.pending;
     if(lvl==='crit'||(busy&&lvl==='warn')) speechSynthesis.cancel(); else if(busy) return;
     const u=new SpeechSynthesisUtterance(text);
     u.rate=1.08; u.pitch=.82; u.volume=clamp(cfg.voiceVol,0,1);
     if(Voice.voice){ u.voice=Voice.voice; u.lang=Voice.voice.lang; } else u.lang='en-US';
-    u.onend=()=>tone(1500,.04,'square',.03);
+    const end=Voice.textEnd=performance.now()+1500+text.length*90; u.onerror=()=>{ if(Voice.textEnd===end) Voice.textEnd=0; };
+    u.onend=()=>{ u.onerror(); tone(1500,.04,'square',.03); };
     tone(1700,.05,'square',.04);
     speechSynthesis.speak(u);
   }catch(e){}
@@ -524,7 +529,7 @@ function speakText(text,lvl){
 /* The story's lines. The words are on the screen, so there is no stand-in voice. One player for all of them: iPhones let a player go on by itself once a tap has started it */
 const Tale={a:null,n:0};
 function talk(key,later){
-  const n=++Tale.n, c=Voice.cur, go=()=>{ if(n!==Tale.n) return; stopClip(); try{ if(Voice.ok) speechSynthesis.cancel(); }catch(e){} const a=Tale.a=Tale.a||new Audio(); a.src=VOICE_BASE+key+'.mp3'; a.volume=clamp(cfg.voiceVol,0,1); Voice.cur=a; Voice.lastInfo=performance.now()/1000; try{ const p=a.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} };
+  const n=++Tale.n, c=Voice.cur, go=()=>{ if(n!==Tale.n) return; stopClip(); try{ if(Voice.ok) speechSynthesis.cancel(); }catch(e){} Voice.textEnd=0; const a=Tale.a=Tale.a||new Audio(); a.src=VOICE_BASE+key+'.mp3'; a.volume=clamp(cfg.voiceVol,0,1); Voice.cur=a; Voice.lastInfo=performance.now()/1000; try{ const p=a.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} };
   if(!later) storyQ=null; if(cfg.voice==='off'||cfg.voice==='min'||!AUD) return; if(!later||!c||c.paused||c.ended) return go();
   const t=setInterval(()=>{ if(n===Tale.n&&c===Voice.cur&&!c.paused&&!c.ended) return; clearInterval(t); go(); },150);
 }
@@ -533,8 +538,7 @@ function stopClip(){ try{ if(Voice.cur){ Voice.cur.pause(); Voice.cur.currentTim
 function playClip(key,text,lvl){
   let c=Voice.clips[key];
   if(!c){ c=new Audio(VOICE_BASE+(VOICE_FILES[key]||(key+'.mp3'))); c.preload='auto'; Voice.clips[key]=c; c.addEventListener('error',()=>{ Voice.clips[key]=false; if(Voice.want===key){ Voice.want=null; speakText(text,lvl); } }); }
-  const busy=Voice.cur&&!Voice.cur.paused&&!Voice.cur.ended;
-  if(lvl==='crit'||lvl==='warn'){ stopClip(); try{ if(Voice.ok) speechSynthesis.cancel(); }catch(e){} } else if(busy) return;
+  if(lvl==='crit'||lvl==='warn'){ stopClip(); try{ if(Voice.ok) speechSynthesis.cancel(); }catch(e){} Voice.textEnd=0; } else if(clipOn()||textOn()) return;
   Voice.want=key; c.volume=clamp(cfg.voiceVol,0,1); try{ c.currentTime=0; }catch(e){}
   try{ const pr=c.play(); if(pr&&pr.then) pr.then(()=>{ if(Voice.want===key) Voice.want=null; }).catch(e=>{ if(e&&e.name==='NotAllowedError'&&Voice.want===key){ Voice.want=null; speakText(text,lvl); } }); }catch(e){}
   Voice.cur=c;
@@ -548,7 +552,7 @@ function say(text,key,gap,lvl){
   const now=performance.now()/1000;
   if(lvl==='info'&&cfg.voice==='normal'){ if(key&&NORMAL_BLOCK.has(key)) return; if(!factOn()&&now-(Voice.lastInfo||-99)<5) return; }
   if(key){ const l=Voice.last[key]; if(l!==undefined&&now-l<(gap||0)) return; Voice.last[key]=now; }
-  if(factOn()&&lvl==='info'){ if(!key||FACT_CHAT.test(key)) return; stopClip(); try{ speechSynthesis.cancel(); }catch(e){} }   // mission news cuts a science fact short, small talk doesn't
+  if(factOn()&&lvl==='info'){ if(!key||FACT_CHAT.test(key)) return; stopClip(); try{ speechSynthesis.cancel(); }catch(e){} Voice.textEnd=0; }   // mission news cuts a science fact short, small talk doesn't
   if(lvl==='info') Voice.lastInfo=now;
   if(key&&VOICE_AUTO&&AUD&&Voice.clips[key]!==false&&!(imp()&&/^(alt|rg|gx?|hold)\d+$|^lo$/.test(key))){ playClip(key,text,lvl); return; }
   speakText(text,lvl);
