@@ -12,6 +12,7 @@
 <script src="base.js"></script>
 <script src="sky.js"></script>
 <script src="climb.js"></script>
+<script src="dive.js"></script>
 <script src="second.js"></script>
 <script src="story.js"></script>
 <style>
@@ -118,15 +119,6 @@ h2{font-size:38px;font-weight:900;line-height:1}
 #toast{position:fixed;left:50%;bottom:calc(var(--sab) + 140px);transform:translateX(-50%);background:rgba(18,9,31,.92);border:1.5px solid var(--coral);
   border-radius:10px;padding:9px 14px;font-weight:700;font-size:18px;pointer-events:none;opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
-#radio{position:fixed;left:calc(var(--sal,0px) + 14px);bottom:calc(var(--sab) + 104px);width:min(calc(100vw - 124px),420px);background:rgba(18,9,31,.86);border:1.5px solid rgba(255,79,184,.7);
-  border-radius:10px;padding:8px 12px 9px;font-weight:500;font-size:18px;line-height:1.18;pointer-events:none;opacity:0;transition:opacity .3s}
-#radio.on{opacity:1}
-#radio.drv{bottom:calc(var(--sab) + 172px)}
-#radio.low{left:16px;right:16px;margin:0 auto;width:auto;max-width:480px;bottom:calc(var(--sab) + 14px)}
-#radio small{display:block;font-weight:700;font-size:13px;color:#ff9fd6;margin-bottom:2px}
-@media (max-height:480px){#radio:not(.low){bottom:calc(var(--sab) + 12px);left:0;right:0;margin:0 auto;width:min(42vw,420px);font-size:16px}}
-.lant.sing{animation:sing .9s ease-out}
-@keyframes sing{25%{transform:scale(1.5)}}
 #gl{visibility:hidden}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,0) 50%,rgba(6,2,16,.62) 100%)}
 #dockctl{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;
@@ -209,7 +201,7 @@ h3{font-size:22px;margin-top:8px}
 .calpad{flex:0 0 220px;border-radius:18px;border:3px solid var(--teal);background:rgba(53,224,201,.1);color:var(--ink);font:900 34px var(--font);touch-action:none}
 .calpad.on{background:var(--teal);color:var(--night)}
 @media (max-height:480px){.lcol{flex-direction:row-reverse;align-items:flex-end}}
-@media (prefers-reduced-motion:reduce){.newpatch{animation:none}.lant.sing{animation-timing-function:steps(1)}.btn:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.newpatch{animation:none}.btn:active{transform:none}}
 </style>
 </head>
 <body>
@@ -291,7 +283,10 @@ const WORLDS = [
 ];
 // the Moon base is still a speed test: it exists only in a page that asks for it with SL_ONLY
 if(ONLY&&ONLY.includes('mbase')) WORLDS.push({id:'mbase',name:'Moon Base Speed Test',kind:'climb',g:1.62,atmo:'None',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#9fd8ff',glow:'159,216,255',diff:'Easy',pay:0,crash:0,cost:0});
-const WBY = Object.fromEntries(WORLDS.map(w=>[w.id,w]));
+// Under the Ice belongs to the second career. It stays out of WORLDS so the first career never lists or counts it
+const DIVE={id:'dive',name:'Under the Ice',kind:'climb',g:9.81,atmo:'Sea water',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#5fd0ff',glow:'95,208,255',diff:'Medium',pay:0,crash:7,cost:1};
+if(ONLY&&ONLY.includes('dive')) WORLDS.push(DIVE);   // a page for testing it alone
+const WBY = Object.fromEntries(WORLDS.concat(DIVE).map(w=>[w.id,w]));
 const RESCUE=[
  {base:'moon',   crew:6,cap:4,oxy:75,R:1737,vorb:1680,vesc:2380,alt:100, hmin:15, haz:'dust', hs:0,    k:0,    mf:1.25,pp:[.001,.2,.4,1.5]},
  {base:'europa', crew:6,cap:4,oxy:60,R:1561,vorb:1430,vesc:2030,alt:100, hmin:10, haz:'rad',  hs:0,    k:0,surf:80,mf:1.25,pp:[.001,.1,.4,1.5]},
@@ -333,8 +328,8 @@ const HANGAR=[
  {k:'bay',   grp:'Rescue',  name:'Crew bay',        max:2,cost:[10,18],   desc:'Carry one more survivor per level'},
  {k:'board', grp:'Rescue',  name:'Fast boarding',   max:3,cost:[6,10,16], desc:'Survivors board faster'}
 ];
-const PAINT={teal:'#35e0c9',coral:'#ff4f6d',gold:'#ffd23d',green:'#5dff8a',violet:'#a9a1ff',ink:'#fbe9d0',lantern:'#ff4fb8'};
-const TRAIL={amber:{a:0xff9a3c,b:0xffd23d,p:[1,.6,.2]},teal:{a:0x35e0c9,b:0xbafff5,p:[.2,.9,.8]},coral:{a:0xff4f6d,b:0xffb0b8,p:[1,.3,.4]},violet:{a:0xa9a1ff,b:0xe0dcff,p:[.65,.6,1]},lantern:{a:0xff4fb8,b:0x8ff3ff,p:[1,.35,.8]}};   // lantern: rewards of the second career
+const PAINT={teal:'#35e0c9',coral:'#ff4f6d',gold:'#ffd23d',green:'#5dff8a',violet:'#a9a1ff',ink:'#fbe9d0'};
+const TRAIL={amber:{a:0xff9a3c,b:0xffd23d,p:[1,.6,.2]},teal:{a:0x35e0c9,b:0xbafff5,p:[.2,.9,.8]},coral:{a:0xff4f6d,b:0xffb0b8,p:[1,.3,.4]},violet:{a:0xa9a1ff,b:0xe0dcff,p:[.65,.6,1]}};
 function shipVis(){ const lk=career.look||{}; return {legs:hl('legs'),thrust:hl('thrust'),vent:hl('vent'),eff:hl('eff'),level:hl('level'),scan:hl('scan'),guide:hl('guide'),cool:hl('cool'),timing:hl('timing'),od:hl('od'),rcs:hl('rcs'),roll:hl('roll'),paint:lk.paint||'teal',trail:lk.trail||'amber'}; }
 const upKeys = w => { const own=k=>(k==='scan'&&hl('scan'))||(k==='guide'&&hl('guide')); let ks; if(w.kind==='climb'||w.kind==='eva'||w.kind==='jet'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan') return []; if(w.kind==='dock') ks=['fuel','assist','cargo']; else if(w.kind==='probe') ks=['fuel','thrust','cradle','foil']; else if(w.kind==='rescue') ks=['fuel','thrust','legs','guide','scan','bay']; else ks=['fuel','thrust','legs','guide','scan'].concat(w.heat?['heat']:[]); return ks.filter(k=>!own(k)); };
 const ORE = {
@@ -346,7 +341,7 @@ const LANE_F=[440,523.25,587.33,659.25];
 const PAD_COL = {1:'#5dff8a',2:'#ffd23d',3:'#ff4f6d'};
 
 /* stars needed to open each world */
-const NEED={hclimb:0,hrover:0,moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,hadley:3,enceladus:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
+const NEED={dive:0,hclimb:0,hrover:0,moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,hadley:3,enceladus:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
 // the app tells a story (story.js), so its big missions open one by one
 if(NATIVE) Object.assign(NEED,{rover:5,bennu:8,jezero:11}); // the Titan lake has no star count there: only the story opens it
 const DOCKLIMR={tol:1.2,vc:.35,vl:.25,sway:1.2};   // rescue return: tired crew, gentler limits
@@ -381,7 +376,7 @@ const SCI={
  burn: {find:'t_rain',w:'tshore',name:'Methane engine',    desc:'Engines burn 5% less fuel',          hint:'Finish the survey on Titan', why:'Methane is a rocket fuel, and on Titan it falls as rain.'}
 };
 const sci=k=>NATIVE&&!G.chal&&(career.finds||{})[SCI[k].find]?1:0;
-const dif = () => G.chal?'realistic':SC?SC.harder(cfg.difficulty):cfg.difficulty;   // the second career flies one step harder
+const dif = () => G.chal?'realistic':cfg.difficulty;
 const dmg = () => G.chal?0:(career.damage||0);
 const G = {mode:'title', tab:'land', world:null, seed:'', sel:{}, crashes:{}, seen:!!saved.seen, seenMine:!!saved.seenMine, seenAscent:!!saved.seenAscent, paused:false, back:'title', tutorial:false, chal:null};
 function save(){ try{ localStorage.setItem('softlanding.v1', JSON.stringify({cfg,career,best,seen:G.seen,seenMine:G.seenMine,seenAscent:G.seenAscent,v6:1,v7:1})); }catch(e){} }
@@ -917,7 +912,7 @@ const bits=n=>((n&1)?1:0)+((n&2)?1:0)+((n&4)?1:0);
 const starsOf=id=>bits((career.stars&&career.stars[id])||0);
 const totalStars=()=>WORLDS.reduce((t,w)=>t+starsOf(w.id),0);
 const lake=w=>!!NATIVE&&w.id==='tshore';   // the end of the story: no number of stars opens it
-const isOpen=w=>!!window.SL_OPEN||!!SC&&SC.two()||!!best[w.id]||(STY?STY.reached(w.id):false)||!lake(w)&&(cfg.budget!=='on'||totalStars()>=(NEED[w.id]||0));
+const isOpen=w=>!!window.SL_OPEN||!!best[w.id]||(STY?STY.reached(w.id):false)||!lake(w)&&(cfg.budget!=='on'||totalStars()>=(NEED[w.id]||0));
 const lockTxt=w=>lake(w)?'Opens in the story':NEED[w.id]+' ★ to unlock';
 const starStr=(m,big)=>`<span class="stars${big?' big':''}">${[1,2,4].map(b=>`<i class="${m&b?'on':''}">★</i>`).join('')}</span>`;
 const clockStr=t=>{ t=Math.max(0,Math.round(t)); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
@@ -984,8 +979,8 @@ const COND={
   cold:{n:'Cold snap',d:'The battery drains a quarter faster.',pay:.2,on:w=>w.kind==='rover'},
   dust:{n:'Early dust storm',d:'A storm is coming soon after landing.',pay:.25,on:w=>w.kind==='rover'}
 };
-const condWorld=w=>NATIVE&&!G.chal&&(w.kind==='land'||w.kind==='mine'||w.kind==='rescue'||w.kind==='rover')&&(!!(career.stars||{})[w.id]||!!SC&&SC.two());
-function condFor(w,seed){ if(!condWorld(w)) return []; const rg=mulberry(hashStr(seed+'|cond|'+w.id)), hard2=!!SC&&SC.two(), K=Object.keys(COND).filter(k=>COND[k].on(w)&&(!hard2||COND[k].pay&&!(k==='leak'&&SC.waits(w.id)))), o=[]; if(!hard2&&rg()<.18) return o; const n=hard2||rg()<.35?2:1; for(let t=0;t<20&&o.length<n;t++){ const k=K[Math.floor(rg()*K.length)], wind=q=>COND[q].on===COND.gale.on||q==='gale'||q==='gusts'||q==='calm'; if(o.includes(k)||o.some(q=>wind(q)&&wind(k))||(k==='leak'&&o.includes('full'))||(k==='full'&&o.includes('leak'))) continue; o.push(k); } return o; }
+const condWorld=w=>NATIVE&&!G.chal&&(w.kind==='land'||w.kind==='mine'||w.kind==='rescue'||w.kind==='rover')&&!!(career.stars||{})[w.id];
+function condFor(w,seed){ if(!condWorld(w)) return []; const rg=mulberry(hashStr(seed+'|cond|'+w.id)), K=Object.keys(COND).filter(k=>COND[k].on(w)), o=[]; if(rg()<.18) return o; const n=rg()<.35?2:1; for(let t=0;t<20&&o.length<n;t++){ const k=K[Math.floor(rg()*K.length)], wind=q=>COND[q].on===COND.gale.on||q==='gale'||q==='gusts'||q==='calm'; if(o.includes(k)||o.some(q=>wind(q)&&wind(k))||(k==='leak'&&o.includes('full'))||(k==='full'&&o.includes('leak'))) continue; o.push(k); } return o; }
 /* contracts: one short job with a twist. Two are on offer at every place you have already finished, and they change after each flight */
 const fastT=w=>{ const t=Math.sqrt(2*w.alt*(1/w.g+1/(w.thrust-w.g))), v=w.drag?Math.sqrt(w.g/w.drag):1e9; return Math.max(34,Math.round(1.6*Math.max(t,w.alt/v*1.15)+9)); };
 const CONT={
@@ -1011,7 +1006,7 @@ const flightHTML=w=>{ if(!condWorld(w)) return ''; const C=condFor(w,G.seed), fr
 function condApply(r){
   const C=r.cond=condFor(r.world,r.seed||G.seed), c=k=>C.includes(k); r.con=G.con&&G.con.w===r.world.id&&contOffers(r.world).includes(G.con.k)?G.con.k:'';
   if(c('gale')) r.windA*=1.8; if(c('calm')) r.windA*=.3; if(c('gusts')) r.gst=1; if(c('gyro')) r.gy=mulberry(hashStr(r.seed+'g'))()<.5?-1:1; if(c('leak')) r.leak=r.fuelMax/120; if(c('tired')) r.thrust*=.9; if(c('full')) r.fuel=r.fuelMax=r.fuelMax*1.15; if(c('small')) r.pads.forEach(p=>{ p.w*=.8; });
-  if(r.con&&CONT[r.con].fx) CONT[r.con].fx(r); if(SC) SC.arm(r); const l=C.map(k=>COND[k].n); if(r.con) l.push('Contract: '+CONT[r.con].n); if(l.length) setTimeout(()=>{ if(run===r) toast(l.join('. ')); },500);
+  if(r.con&&CONT[r.con].fx) CONT[r.con].fx(r); const l=C.map(k=>COND[k].n); if(r.con) l.push('Contract: '+CONT[r.con].n); if(l.length) setTimeout(()=>{ if(run===r) toast(l.join('. ')); },500);
 }
 // pays the extra for hard conditions and settles the contract
 function flightBank(r,res){
@@ -2152,7 +2147,6 @@ function finish(){
     if(cfg.budget==='on') career.budget=Math.max(0,round1(career.budget-res.cost));
     G.crashes[key]=(G.crashes[key]||0)+1;
   }
-  if(SC) SC.bank(r,res,mask);
   res.opened=WORLDS.filter(w=>isOpen(w)&&before.indexOf(w)<0).map(w=>w.name);
   if(STY) res.story=STY.after(r.world,res.ok,was);
   save(); showResults();
@@ -2202,6 +2196,7 @@ function planetSvg(w){
   if(w.kind==='bennu') return '<svg '+a+'><path d="M32 30 L52 40 L54 48 L38 60 H26 L10 48 L12 40 Z M22 44 L26 41 M38 50 L43 47 M30 54 H33 M32 30 V18 M26 8 H38 V18 H26 Z M26 13 H10 M38 13 H54 M10 9 V17 M54 9 V17"/></svg>';
   if(w.kind==='rover') return '<svg '+a+'><circle cx="13" cy="49" r="6"/><circle cx="32" cy="49" r="6"/><circle cx="51" cy="49" r="6"/><path d="M10 28 H50 V38 H10 Z M13 43 L22 38 M32 43 L24 38 M51 43 L42 38 M20 28 V14 M14 8 H27 V14 H14 Z M50 31 L59 26 L61 35"/></svg>';
   if(w.id==='hrover') return '<svg '+a+'><circle cx="16" cy="46" r="8"/><circle cx="48" cy="46" r="8"/><path d="M6 36 H58 M22 36 V26 H32 V36 M44 36 V18"/><path d="M36 12 A9 9 0 0 0 52 12 Z"/></svg>';
+  if(w.id==='dive') return '<svg '+a+'><path d="M4 14 H26 M38 14 H60"/><path d="M16 38 Q16 30 26 30 H44 Q54 30 54 38 Q54 46 44 46 H26 Q16 46 16 38 Z M30 30 V24 H38 V30 M16 38 L8 32 V44 Z"/><circle cx="44" cy="38" r="3"/></svg>';
   if(w.kind==='climb') return '<svg '+a+'><path d="M6 14 H24 V58 M24 34 H34 M58 58 V30 H46"/><circle cx="38" cy="14" r="5"/><path d="M38 19 L34 31 L40 38 L37 47 M34 31 L29 42 M37 23 L28 20 M38 23 L46 27"/></svg>';
   if(w.kind==='jet') return '<svg '+a+'><circle cx="32" cy="32" r="5"/><path d="M4 26 H22 V38 H4 Z M42 26 H60 V38 H42 Z M22 32 H27 M37 32 H42 M13 26 V38 M51 26 V38 M32 27 V14 M27 14 H37"/><path d="M14 50 Q32 60 50 50 M46 47 L51 50 L48 55"/></svg>';
   if(w.kind==='eva') return '<svg '+a+'><circle cx="32" cy="17" r="10"/><path d="M25 16 Q32 11 39 16 V20 Q32 24 25 20 Z"/><path d="M22 28 H42 V44 H22 Z M22 31 L11 40 M42 31 L53 24 M27 44 V57 M37 44 V57"/></svg>';
@@ -2259,9 +2254,9 @@ function shareDaily(){
   if(navigator.share){ try{ navigator.share({text}).catch(e=>{ if(!e||e.name!=='AbortError') copy(); }); return; }catch(e){} } copy();
 }
 function renderCareer(){
-  G.mode='career'; const ts=SC?SC.total():totalStars(), mx=WORLDS.length*3, next=WORLDS.filter(w=>!isOpen(w)&&!lake(w)).sort((a,b)=>NEED[a.id]-NEED[b.id])[0], q=dailyRec();
+  G.mode='career'; const ts=totalStars(), mx=WORLDS.length*3, next=WORLDS.filter(w=>!isOpen(w)&&!lake(w)).sort((a,b)=>NEED[a.id]-NEED[b.id])[0], q=dailyRec();
   const grp=[['land','Explore'],['mine','Mine'],['dock','Station'],['rescue','Rescue']];
-  showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="back">Worlds</button><div class="grow"></div></div><h2>${SC&&SC.two()?'Second career':'Career'}</h2>${SC&&SC.two()?SC.row():''}
+  showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="back">Worlds</button><div class="grow"></div></div><h2>Career</h2>
     <div class="facts"><div><small>Stars</small><b class="gold">${ts} of ${mx}</b></div><div><small>Total score</small><b>${career.score.toLocaleString()}</b></div>
       <div><small>Missions flown</small><b>${career.flights}</b></div><div><small>Successful</small><b>${career.flights?Math.round(100*career.wins/career.flights)+'%':'None yet'}</b></div>
       <div><small>Daily streak</small><b>${q.last===dayKey()||q.last===dayKey(-1)?q.streak:0}</b></div><div><small>Best daily</small><b>${q.top?q.top.toLocaleString():'None yet'}</b></div></div>
@@ -2269,7 +2264,7 @@ function renderCareer(){
     <p class="sub">${cfg.budget!=='on'?(next?`Free play is on. ${next.name} still needs ${NEED[next.id]} stars.`:'Free play is on, so every world is open.'):next?`${NEED[next.id]-ts} more ${NEED[next.id]-ts===1?'star opens':'stars open'} ${next.name}.`:'Every world is open.'}</p>
     ${NATIVE?`<button class="up" data-act="patches" style="flex:none"><span><b>Mission patches</b><small>One for every mission, and gold for a perfect flight</small></span><span class="px">${patchCount()[0]} of ${WORLDS.length}</span></button>`:''}
     <h3>Rescue medals</h3><div class="stack">${Object.keys(MEDALS).map(m=>{ const n=career.medals[m]||0; return `<div class="crow ${n?'':'off'}"><span><b>${m}</b><small>${MEDALS[m]}</small></span><span class="px">${n?'x'+n:'Not yet'}</span></div>`; }).join('')}</div>
-    ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='land'&&(w.kind==='probe'||w.kind==='climb'))||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(SC?SC.starsOf(w.id):career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
+    ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='land'&&(w.kind==='probe'||w.kind==='climb'))||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
   </div>`);
 }
 function bestFor(w){ if(w.kind==='jet') return ((career.seen||[]).length)+' of '+ISSM.length+' found'; return best[w.id]?best[w.id].toLocaleString()+' pts':'Not flown'; }
@@ -2280,16 +2275,16 @@ function renderSelect(){
   showUiScreen(`<div class="screen">
     <div class="row"><h2 class="grow">Worlds</h2><span class="chip">${bud}</span><button class="btn small" data-act="settings" data-back="select" aria-label="Settings">Settings</button></div>
     ${SC?SC.selHTML():''}
-    ${ONLY?'':`<button class="up daily" data-act="daily"><span><b>Daily challenge: ${dw.name}</b><small>${dq.best?'Your best '+dq.best.toLocaleString():'Same mission for everyone today'}</small></span><span class="px">${DAILY_TRIES-dq.tries>0?(DAILY_TRIES-dq.tries)+(DAILY_TRIES-dq.tries===1?' try':' tries'):'Done'}</span></button>`}
-    <div class="row"><button class="btn grow" data-act="hangar">Hangar</button><button class="btn grow" data-act="career">Career ${SC?SC.total():totalStars()} ★</button></div>
+    ${SC&&SC.two()?SC.listHTML():`${ONLY?'':`<button class="up daily" data-act="daily"><span><b>Daily challenge: ${dw.name}</b><small>${dq.best?'Your best '+dq.best.toLocaleString():'Same mission for everyone today'}</small></span><span class="px">${DAILY_TRIES-dq.tries>0?(DAILY_TRIES-dq.tries)+(DAILY_TRIES-dq.tries===1?' try':' tries'):'Done'}</span></button>`}
+    <div class="row"><button class="btn grow" data-act="hangar">Hangar</button><button class="btn grow" data-act="career">Career ${totalStars()} ★</button></div>
     ${ONLY?'<p class="sub">Test build with '+list.length+' missions.</p>':`<div class="tabs"><button class="${G.tab==='land'?'on':''}" data-act="tab" data-v="land">Explore</button><button class="${G.tab==='mine'?'on':''}" data-act="tab" data-v="mine">Mine</button><button class="${G.tab==='dock'?'on':''}" data-act="tab" data-v="dock">Station</button><button class="${G.tab==='rescue'?'on':''}" data-act="tab" data-v="rescue">Rescue</button></div>
     ${G.tab==='mine'?'<p class="sub">Explore Mars with a rover and drone, fly a drone across Titan, grab a piece of asteroid Bennu, or land on an asteroid and '+(boreOn()?'drill a core':'play the drill rhythm')+'.</p>':(G.tab==='rescue'?'<p class="sub">Land at a crew site, board survivors before their oxygen runs out, then fly them to orbit. More crew means more fuel.</p>':G.tab==='dock'?(issWant()?'<p class="sub">Dock with the space station, put on a suit and step outside, or just fly around it.</p>':'<p class="sub">Fly up to the station and dock gently. Line up the ring, then close slowly.</p>'):'<p class="sub">Every world uses its real surface gravity.</p>')}`}
-    <div class="grid">${list.map(w=>!isOpen(w)?`<button class="card lock" style="--c:${w.color}" data-act="locked" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${lockTxt(w)}</span><span>${lake(w)?'':'You have '+totalStars()}</span></button>`:`<button class="card" style="--c:${w.color}" data-act="pick" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${w.diff} ${starStr(SC?SC.starsOf(w.id):career.stars[w.id]||0)}</span><span>${bestFor(w)}</span>${SC?SC.tag(w.id):''}</button>`).join('')}</div>
+    <div class="grid">${list.map(w=>!isOpen(w)?`<button class="card lock" style="--c:${w.color}" data-act="locked" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${lockTxt(w)}</span><span>${lake(w)?'':'You have '+totalStars()}</span></button>`:`<button class="card" style="--c:${w.color}" data-act="pick" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${w.diff} ${starStr(career.stars[w.id]||0)}</span><span>${bestFor(w)}</span></button>`).join('')}</div>`}
     ${broke?'<button class="btn warn" data-act="bailout">Request a bailout (+$12.0M, -500 score)</button>':''}
   </div>`);
 }
 function renderLoadout(){
-  if(G.world.kind==='bennu') bnLoad(); if(G.world.kind==='climb'){ emuLoad(); CL&&CL.load(); } if(G.world.kind==='titan') ttLoad(); if(G.world.kind==='rover') rvLoad(); if(G.world.id==='jezero') jzLoad();
+  if(G.world.kind==='bennu') bnLoad(); if(G.world.kind==='climb'){ if(G.world.id!=='dive') emuLoad(); CL&&CL.load(); } if(G.world.kind==='titan') ttLoad(); if(G.world.kind==='rover') rvLoad(); if(G.world.id==='jezero') jzLoad();
   if(G.world.kind==='dock'||G.world.kind==='eva') issLoad(); if(G.world.kind==='eva') emuLoad();
   const w=G.world, d=DIFF[dif()], lim=limitsFor(w,{},dif()), free=cfg.budget!=='on';
   const keys=upKeys(w);
@@ -2317,9 +2312,9 @@ function renderLoadout(){
       ? `<div><small>Gravity</small><b>Weightless</b></div><div><small>Start range</small><b>${U.len(85)}</b></div><div><small>Safe contact</small><b>${U.spd(DOCKLIM[dif()].vc)}</b></div><div><small>Payout</small><b>Docking + cargo</b></div>`
       : `<div><small>Gravity</small><b>${U.g(w.g)}</b></div><div><small>Atmosphere</small><b>${w.atmo}</b></div><div><small>Safe touchdown</small><b>${U.spd(lim.vy)} down</b></div><div><small>Payout</small><b>${payTxt}</b></div>`}
     </div>
-    <div class="seedrow"><span class="sub">Seed</span><input id="seedin" value="${G.seed}" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Seed">
-      <button class="btn small" data-act="seedrand">New</button></div>
-    ${goalsHTML(w,SC?SC.starsOf(w.id):career.stars[w.id]||0)}${SC?SC.loadHTML(w):''}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights. Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
+    ${w.id==='dive'?'':`<div class="seedrow"><span class="sub">Seed</span><input id="seedin" value="${G.seed}" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Seed">
+      <button class="btn small" data-act="seedrand">New</button></div>`}
+    ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights. Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
     ${w.kind==='probe'?`<p class="sub" style="font-size:16px">${PB[w.id].how}</p>${pbHowHTML(w)}`:''}
     ${w.kind==='titan'?`<p class="sub" style="font-size:16px">Fly an eight-rotor drone across the only moon with thick air. Land at each site and work out what is odd about its chemistry.</p><p class="sub" style="font-size:16px">The missing gases are a real puzzle. Cassini measured them, and nobody has explained them yet.</p><button class="btn" data-act="rvhow">How to play</button><button class="btn" data-act="finds">Titan finds</button>`:''}
     ${w.kind==='climb'?CL.info():''}
@@ -2388,12 +2383,12 @@ function showResults(){
   } else {
     head='<h2 class="bad">Mission lost</h2>';
     body=`<p>${res.reason}</p><div class="stats"><div><small>${w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Mission cost':'Repair cost'}</small><b class="bad">${free?'Free play':'-'+fmtM(res.cost)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>
-      <p class="sub">${w.kind==='probe'?'Trying again keeps the same gorge. Slow down before each bend.':w.kind==='eva'?'Clip in at the blue rings, and save full-power launches for rails you are sure of.':w.kind==='titan'?'Trying again keeps the same land and the same sites.':w.kind==='bennu'?'Trying again keeps the same sites.':w.kind==='climb'?'Walking uses little oxygen. Falls use the most, so clip in at every blue ring.':w.kind==='rover'?'Trying again keeps this terrain and the same dig sites.':'Retry keeps this terrain, so you can learn it.'}</p>`;
+      <p class="sub">${w.kind==='probe'?'Trying again keeps the same gorge. Slow down before each bend.':w.kind==='eva'?'Clip in at the blue rings, and save full-power launches for rails you are sure of.':w.kind==='titan'?'Trying again keeps the same land and the same sites.':w.kind==='bennu'?'Trying again keeps the same sites.':w.id==='dive'?'Trying again keeps the same ice. Slow down near walls, and switch the lights off to save power.':w.kind==='climb'?'Walking uses little oxygen. Falls use the most, so clip in at every blue ring.':w.kind==='rover'?'Trying again keeps this terrain and the same dig sites.':'Retry keeps this terrain, so you can learn it.'}</p>`;
   }
   const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='probe'||w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })();
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
     <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">Seed ${G.seed}</span></div>
-    ${head}${SC&&!G.chal?SC.resHTML(w,res):''}${rewardHTML(w,res)}${res.ok&&!G.chal?flightResHTML(r,res):''}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${res.story?STY.resHTML(w)+retry.replace('primary big',''):retry}${STY&&!res.ok?STY.lostHTML(w):''}
+    ${head}${SC&&!G.chal&&!res.story?SC.resHTML(w,res):''}${rewardHTML(w,res)}${res.ok&&!G.chal?flightResHTML(r,res):''}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${res.story?STY.resHTML(w)+retry.replace('primary big',''):retry}${STY&&!res.ok?STY.lostHTML(w):''}
     ${broke?'<button class="btn warn" data-act="bailout2">Request a bailout (+$12.0M, -500 score)</button>':''}
     <button class="btn" data-act="quit">${G.story?'Back to the story':'Back to worlds'}</button></div></div>`);
 }
@@ -2405,7 +2400,7 @@ function renderSettings(){
   showUiScreen(`<div class="screen">
     <div class="row"><h2 class="grow">Settings</h2><button class="btn small" data-act="closeset">Done</button></div>
     ${STY&&STY.had('x_intro')&&G.back!=='pause'?'<button class="btn" data-act="intro">Watch the intro</button>':''}
-    ${segHTML('Difficulty','difficulty',[['easy','Easy'],['realistic','Realistic'],['hard','Hard']])}${SC&&SC.two()&&cfg.difficulty!=='hard'?'<p class="sub" style="font-size:15px">Your second career flies one step harder than this.</p>':''}
+    ${segHTML('Difficulty','difficulty',[['easy','Easy'],['realistic','Realistic'],['hard','Hard']])}
     ${segHTML('Controls','controls',[['buttons','Buttons'],['tilt','Tilt']])}
     ${cfg.controls==='tilt'?`<div class="set"><div class="lbl">Tilt sensitivity</div><input type="range" min=".5" max="1.8" step=".1" value="${cfg.tiltSens}" data-k="tiltSens"></div>`:''}
     ${THREED?segHTML('Look','look',[['real','Realistic'],['arcade','Arcade']]):''}
@@ -2810,7 +2805,7 @@ function initGL(){
 const BUMP='vec3 bmp(vec3 vp,vec3 n,float h,float k){ if(k<=0.) return n; vec3 sx=dFdx(-vp), sy=dFdy(-vp), a=cross(sy,n), b=cross(n,sx); float d=dot(sx,a); return normalize(abs(d)*n-k*sign(d)*(dFdx(h)*a+dFdy(h)*b)); }';
 const FX={on:false,bad:false,lv:1,slow:0,lock:false,w:0,h:0};
 // per world: e exposure, b glow strength, t where glow starts, s saturation, r rim strength
-const FXD={e:1,b:.5,t:.86,s:1.06,r:.5}, FXW={hclimb:{e:1.06,b:.4,r:.4},hrover:{e:1.06,b:.4,r:.4},mbase:{e:1.06,b:.4,r:.4},moon:{e:1.06},europa:{e:.9,t:.97,b:.38},titan:{t:.95,b:.35},mars:{e:1.02,t:.95,b:.35},mercury:{e:1.06},venus:{e:.96,t:.97,b:.3},earth:{e:1,t:.97,b:.32,s:1.1},vesta:{e:1.08},ceres:{e:1.1},rover:{e:1.02,t:.95,b:.35,r:.35},jezero:{e:1.02,t:.95,b:.35,r:.35},bennu:{e:.98,t:.95,b:.4,r:.45},tshore:{e:1.02,b:.5,t:.93,s:1.05,r:.35},station:{b:.5,t:.9},eva:{t:.96,b:.38,r:.4},eva2:{t:.96,b:.38,r:.4},eva3:{t:.96,b:.38,r:.4},hangar:{b:.45}};
+const FXD={e:1,b:.5,t:.86,s:1.06,r:.5}, FXW={hclimb:{e:1.06,b:.4,r:.4},hrover:{e:1.06,b:.4,r:.4},mbase:{e:1.06,b:.4,r:.4},dive:{e:1.12,b:.5,t:.8,s:1.12},moon:{e:1.06},europa:{e:.9,t:.97,b:.38},titan:{t:.95,b:.35},mars:{e:1.02,t:.95,b:.35},mercury:{e:1.06},venus:{e:.96,t:.97,b:.3},earth:{e:1,t:.97,b:.32,s:1.1},vesta:{e:1.08},ceres:{e:1.1},rover:{e:1.02,t:.95,b:.35,r:.35},jezero:{e:1.02,t:.95,b:.35,r:.35},bennu:{e:.98,t:.95,b:.4,r:.45},tshore:{e:1.02,b:.5,t:.93,s:1.05,r:.35},station:{b:.5,t:.9},eva:{t:.96,b:.38,r:.4},eva2:{t:.96,b:.38,r:.4},eva3:{t:.96,b:.38,r:.4},hangar:{b:.45}};
 function fxInit(){
   const rr=GL.renderer, gl=rr.getContext(); FX.r=rr; if(!rr.capabilities.isWebGL2){ FX.bad=true; return; } FX.hf=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));
   FX.cam=new THREE.Camera(); FX.sc=new THREE.Scene(); FX.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2)); FX.q.frustumCulled=false; FX.sc.add(FX.q);
@@ -2831,7 +2826,7 @@ function fxFree(){ if(FX.rt) FX.rt.dispose(); (FX.dn||[]).concat(FX.up||[],FX.ra
 function fxPass(m,to){ FX.q.material=m; FX.r.setRenderTarget(to); FX.r.render(FX.sc,FX.cam); }
 const fxId=()=>G.mode==='hangar'?'hangar':G.mode==='tour'?'station':run&&run.world&&G.mode!=='menu'?(run.world.base||run.world.id):PREV&&PREV.r&&PREV.r.world?(PREV.r.world.base||PREV.r.world.id):'moon';
 function draw3(){
-  holdFps(); airTick(); if(SC) SC.pose();
+  holdFps(); airTick();
   const rr=GL.renderer; if(FX.r!==rr){ FX.rt=null; FX.w=0; FX.bad=false; fxInit(); } if(cfg.fx==='off'||cfg.gfx!=='high'||FX.bad||!FX.lv){ if(FX.rt){ fxFree(); FX.w=0; } rimC.value.setRGB(0,0,0); rr.setRenderTarget(null); rr.render(GL.scene,GL.camera); return; }
   // if the phone can't keep up, drop the pass on its own for this visit
   if(!FX.lock&&GL.dt){ FX.slow=GL.dt>.042?FX.slow+GL.dt:Math.max(0,FX.slow-GL.dt*2); if(FX.slow>5){ FX.lv=0; FX.slow=0; } }
@@ -3911,7 +3906,7 @@ function drawOverlay3D(r){
   HUDP=(x,y)=>proj(x,y,0); if(r.mode!=='ascent'&&!r.caught) drawPadChevrons(r,HUDP);
   if(r.up.scan&&r.state==='fly'&&r.mode!=='liftoff'){ const pr=predict(r); if(pr){ const s=proj(L.x+dxw(pr.x,L.x,T.W),pr.y,0); drawScanMark(r,s.x,s.y,pr); } }
   if(r.pb) pbOverlay(r);
-  drawHUD(r,a.x,a.y); if(SC) SC.hud();
+  drawHUD(r,a.x,a.y);
 }
 function updatePreview3D(){
   const r=PREV.r, L=r.L, t=clock;
@@ -4844,7 +4839,7 @@ function renderHangar(){
     const rmc=round1(h.cost[Math.max(0,lv-1)]*.35);
     return `<div class="uprow"><button class="up ${full?'on':''}" data-act="buyh" data-k="${h.k}" ${full?'disabled':''}><span><b>${h.name}</b><small>${h.desc}</small></span><span class="px"><span class="pips">${'●'.repeat(lv)+'○'.repeat(h.max-lv)}</span><br>${full?'Max':(free||!cost?'Free':fmtM(cost))}</span></button>${lv>0?`<button class="btn rm" data-act="sellh" data-k="${h.k}" aria-label="Remove one level of ${h.name}">Remove<small>${free?'free':fmtM(rmc)}</small></button>`:''}</div>`;
   }).join('')).join('');
-  const sw=(kind,map,cur)=>`<div class="swrow">${Object.keys(map).filter(n=>n!=='lantern'||SC&&SC.look(kind)).map(n=>`<button class="sw ${cur===n?'on':''}" data-act="${kind}" data-v="${n}" style="background:${kind==='paint'?PAINT[n]:('#'+TRAIL[n].a.toString(16).padStart(6,'0'))}" aria-label="${n}"></button>`).join('')}</div>`;
+  const sw=(kind,map,cur)=>`<div class="swrow">${Object.keys(map).map(n=>`<button class="sw ${cur===n?'on':''}" data-act="${kind}" data-v="${n}" style="background:${kind==='paint'?PAINT[n]:('#'+TRAIL[n].a.toString(16).padStart(6,'0'))}" aria-label="${n}"></button>`).join('')}</div>`;
   showUiScreen(`<div class="screen clear"><div class="row"><button class="btn small" data-act="back">Worlds</button><h2 class="grow" style="font-size:32px;text-align:center">Hangar</h2><span class="chip">${bud}</span></div>
     <div style="flex:0 0 34vh"></div>
     <div class="panel"><p class="sub">Permanent upgrades. They apply to every mission, on top of what you buy at launch.</p>${career.vou>0&&!free?`<p class="good"><b>Your next upgrade is free</b>, paid by your contracts.</p>`:''}${dmgRow}${NATIVE?sciRows():''}${rows}
@@ -5206,7 +5201,7 @@ function rvHelpHUD(r){
   ctx.fillStyle='#35e0c9'; ctx.fillRect(x+16,y+hh-56,w-32,42); ctx.font='700 17px '+FONT; ctx.textAlign='center'; ctx.fillStyle='#0d0714'; ctx.fillText('Got it',W/2,y+hh-29);
 }
 function renderHow(){
-  G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div></div><h2>How to play</h2><div class="stack">${(G.world.id==='eva3'?['c_scan','c_valve','c_bleed']:G.world.kind==='titan'?['t_drop','t_fly2','t_land','t_laser'].concat((career.finds||{}).t_lamp?['t_simon']:[]):G.world.kind==='climb'?[G.world.id==='mbase'?'h_base':G.world.id==='hrover'?'h_rove':'h_climb']:G.world.kind==='bennu'?['b_scout','b_fall','b_grab','b_flee','b_stow']:['drive','drone','laser','drill','scope']).map(k=>`<div class="panel"><h3 style="color:#8fe9ff">${RHOW[k].t}</h3><p class="sub" style="font-size:16px">${RHOW[k].s}</p>${RHOW[k].r.map(q=>`<div class="row" style="gap:12px;margin-top:8px;align-items:center;flex-wrap:nowrap"><canvas data-ic="${q[0]}" width="132" height="132" style="position:static;inset:auto;width:44px;height:44px;flex:none"></canvas><span style="font-size:16px">${q[1]}</span></div>`).join('')}${k==='scope'?'<p class="sub" style="font-size:16px;margin-top:10px">'+(shyMars()?'Only science cores can hold fossils. Try salty water, ice, organic molecules, leopard spots, clay and carbonate. Clean the bit before you drill them.</p>':'Only science cores can hold life. Try salty water and ice for microbes, and organic molecules, leopard spots, clay and carbonate for fossils. Clean the bit before you drill them.</p>'):''}</div>`).join('')}</div></div>`);
+  G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div></div><h2>How to play</h2><div class="stack">${(G.world.id==='eva3'?['c_scan','c_valve','c_bleed']:G.world.kind==='titan'?['t_drop','t_fly2','t_land','t_laser'].concat((career.finds||{}).t_lamp?['t_simon']:[]):G.world.kind==='climb'?[G.world.id==='dive'?'h_dive':G.world.id==='mbase'?'h_base':G.world.id==='hrover'?'h_rove':'h_climb']:G.world.kind==='bennu'?['b_scout','b_fall','b_grab','b_flee','b_stow']:['drive','drone','laser','drill','scope']).map(k=>`<div class="panel"><h3 style="color:#8fe9ff">${RHOW[k].t}</h3><p class="sub" style="font-size:16px">${RHOW[k].s}</p>${RHOW[k].r.map(q=>`<div class="row" style="gap:12px;margin-top:8px;align-items:center;flex-wrap:nowrap"><canvas data-ic="${q[0]}" width="132" height="132" style="position:static;inset:auto;width:44px;height:44px;flex:none"></canvas><span style="font-size:16px">${q[1]}</span></div>`).join('')}${k==='scope'?'<p class="sub" style="font-size:16px;margin-top:10px">'+(shyMars()?'Only science cores can hold fossils. Try salty water, ice, organic molecules, leopard spots, clay and carbonate. Clean the bit before you drill them.</p>':'Only science cores can hold life. Try salty water and ice for microbes, and organic molecules, leopard spots, clay and carbonate for fossils. Clean the bit before you drill them.</p>'):''}</div>`).join('')}</div></div>`);
   document.querySelectorAll('canvas[data-ic]').forEach(c=>{ const x=c.getContext('2d'); x.scale(3,3); rvIcon(c.dataset.ic,x,22,22,20,.7); });
 }
 /* ---- map ---- */
@@ -5506,7 +5501,7 @@ function updateRover(){
 }
 /* ---- display ---- */
 function rvBar(x,y,w,v,col,t){ ctx.fillStyle='rgba(8,6,12,.5)'; ctx.fillRect(x,y,w,7); ctx.fillStyle=col; ctx.fillRect(x,y,w*clamp(v,0,1),7); if(t!=null){ ctx.fillStyle='#fff'; ctx.fillRect(x+w*clamp(t,0,1)-1,y-2,2,11); } }
-function drawRoverHUD(){ rvHUD(); const r=rv; if(r.st!=='go'||G.mode==='results') return; if(r.help){ rvHelpHUD(r); return; } if(SC) SC.hud(); if(!r.big&&RHOW[r.mode]){ const h=rvHelpAt(); ctx.fillStyle='rgba(16,9,14,.62)'; ctx.strokeStyle='#8fe9ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(h.x,h.y,h.r,0,TAU); ctx.fill(); ctx.stroke(); txt('?',h.x,h.y+6,18,'#8fe9ff','center'); } }
+function drawRoverHUD(){ rvHUD(); const r=rv; if(r.st!=='go'||G.mode==='results') return; if(r.help){ rvHelpHUD(r); return; } if(!r.big&&RHOW[r.mode]){ const h=rvHelpAt(); ctx.fillStyle='rgba(16,9,14,.62)'; ctx.strokeStyle='#8fe9ff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(h.x,h.y,h.r,0,TAU); ctx.fill(); ctx.stroke(); txt('?',h.x,h.y+6,18,'#8fe9ff','center'); } }
 function rvHUD(){
   const r=rv, L=r.L, O=GL.rvO, D=r.D, d=r.drone, lx=SA.l+16, big=H>W; let ty=SA.t+32; if(r.st!=='go'||G.mode==='results') return; ctx.lineCap='round'; const left=D.day-r.t, F=r.mode==='drone';
   txt(left>0?'Dark in '+clockStr(left):'It is dark',lx,ty,18,left<30?'#ff6b7d':left<90?'#ffd23d':'#fbe9d0'); ty+=11; const bar=(n,v,c,t)=>{ rvBar(lx,ty,92,v,c,t); txt(n,lx+100,ty+8,13,'#fbe9d0','left',.9,600); ty+=17; };
@@ -6438,21 +6433,21 @@ Object.assign(BNI,{
  clfrost:(c,x,y,s,T,L,D,B)=>{ D('#0b1a26',0,0,.8); for(let i=0;i<6;i++){ const a=i/6*TAU; L('#dff4ff',2.5,[Math.cos(a)*.8,Math.sin(a)*.8],[Math.cos(a)*.25,Math.sin(a)*.25]); L('#dff4ff',2,[Math.cos(a)*.5,Math.sin(a)*.5],[Math.cos(a+.5)*.65,Math.sin(a+.5)*.65]); } }
 });
 /* ---------- Hadley Rille on foot: the level itself is in climb.js ---------- */
-const CL=window.SLClimb?SLClimb({fxOn:()=>!!FX.lv&&!FX.bad&&cfg.gfx==='high'&&cfg.fx!=='off',THREE:THREED?THREE:null,G,cfg,ctx,cv,GL,clamp,lerp,TAU,mulberry,hashStr,txt,txtWrap,tone,buzz,FONT,proj,updateSky,makeSky,clearScene,struts,earthTex,loadImg,save,
+const CLK={test:!!(ONLY&&ONLY.includes('dive')),audio:()=>AC?{AC,out:ACO,noise:noiseBuf,on:cfg.sound==='on'}:null,fxOn:()=>!!FX.lv&&!FX.bad&&cfg.gfx==='high'&&cfg.fx!=='off',THREE:THREED?THREE:null,G,cfg,ctx,cv,GL,clamp,lerp,TAU,mulberry,hashStr,txt,txtWrap,tone,buzz,FONT,proj,updateSky,makeSky,clearScene,struts,earthTex,loadImg,save,
   get W(){ return W; },get H(){ return H; },get SA(){ return SA; },dif,diff:k=>DIFF[k],career:()=>career,clock:clockStr,clock0:()=>clock,len:U.len,g:U.g,kg:U.kg,far:m=>imp()?(m/1609.34).toFixed(1)+' miles':(m/1000).toFixed(1)+' kilometers',kmh:k=>imp()?(k*.62137).toFixed(1)+' miles an hour':k+' kilometers an hour',speed:v=>imp()?[(v*2.2369).toFixed(1),'mph']:[(v*3.6).toFixed(1),'km/h'],glow:mkGlow,rockMat:bnRockMat,rocks:bnRocks,rockGeo:rvRockGeo,
   lander:g=>buildLanderReal(g,shipVis()),suit:buildSuit,reach,helpAt:rvHelpAt,helpHUD:rvHelpHUD,probe:typeof pbProbeModel==='function'?pbProbeModel:null,
   begin(mode,d){ ensureAudio(); run={world:G.world,state:'fly',result:null,particles:[],L:{x:0,y:0,th:0,thr:0,vx:0,vy:0},mode,tutorial:false,T:null,d,endT:0,after:''}; G.tutorial=false; G.paused=false; mine=null; dock=null; eva=null; rv=null; bn=null; tt=null; setControls(false); setDockCtl(false); $('#pausebtn').hidden=false; $('#banner').hidden=true; showUiScreen(''); },
   fleet:()=>!!STY&&STY.next()==='hrover'&&STY.fleet(),
-  end(res,wait){ $('#pausebtn').hidden=true; run.result=res; run.endT=wait; run.after='results'; }}):null;
-if(CL){ Object.assign(RHOW,CL.HOW); Object.assign(BNI,CL.ICONS); }
+  end(res,wait){ $('#pausebtn').hidden=true; run.result=res; run.endT=wait; run.after='results'; }}, CLM=window.SLClimb?SLClimb(CLK):null, DV=window.SLDive?SLDive(CLK):null;
+/* the walking missions and the dive answer the same calls. CL is whichever one the chosen world needs */
+const CL=CLM?new Proxy({},{get:(_,k)=>k==='clear'?()=>{ CLM.clear(); if(DV) DV.clear(); }:(DV&&G.world&&G.world.id==='dive'?DV:CLM)[k]}):null;
+for(const q of [CLM,DV]) if(q){ Object.assign(RHOW,q.HOW); Object.assign(BNI,q.ICONS); }
 function climbGate(){
-  if(!CL||!GL.on){ toast('This mission needs 3D graphics.'); return; } emuLoad(); CL.load(); const ok=()=>EMU.st===2&&CL.ready(), bad=()=>EMU.st===3||CL.failed(); if(ok()){ CL.start(); return; } if(climbGate.w) return; climbGate.w=true; toast('Suiting up'); const t0=performance.now(), mode=G.mode;
+  if(!CL||!GL.on){ toast('This mission needs 3D graphics.'); return; } if(G.world.id==='dive'){ CL.start(); return; } emuLoad(); CL.load(); const ok=()=>EMU.st===2&&CL.ready(), bad=()=>EMU.st===3||CL.failed(); if(ok()){ CL.start(); return; } if(climbGate.w) return; climbGate.w=true; toast('Suiting up'); const t0=performance.now(), mode=G.mode;
   const tick=()=>{ if(ok()||bad()||performance.now()-t0>20000){ climbGate.w=false; if(G.mode!==mode) return; if(ok()) CL.start(); else toast('The gorge could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
 }
 /* ---------- the second career, after the ending: all of it is in second.js ---------- */
-SC=NATIVE&&window.SLSecond&&THREED?SLSecond({THREE,G,GL,ctx,cfg,clamp,TAU,mulberry,hashStr,txt,tone,buzz,save,chime,proj,cam,wrapX,dxw,native:NATIVE,worlds:WORLDS,world:k=>WBY[k],glow:mkGlow,ground:groundAt,dif,money:fmtM,len:U.len,
-  career:()=>career,run:()=>run,rover:()=>rv,clock:()=>clock,get W(){ return W; },get H(){ return H; },get SA(){ return SA; },screen:showUiScreen,select:goSelect,
-  leave(){ goSelect(); },talk}):null;
+SC=NATIVE&&window.SLSecond&&THREED&&!ONLY?SLSecond({G,save,chime,starStr,native:NATIVE,world:k=>WBY[k],career:()=>career,screen:showUiScreen,select:goSelect}):null;
 /* ---------- main loop ---------- */
 let acc=0,last=performance.now(),clock=0;
 function update(dt){
@@ -6478,14 +6473,13 @@ function update(dt){
   tuneTick(dt);
   if(G.mode==='fly'&&run&&!G.paused&&run.state==='fly') voiceFlight(run);
   if(NATIVE) storyTick(dt); if(STY) STY.tick(dt);
-  if(SC) SC.tick(dt);
   if(G.mode==='dock'&&dock&&run){
     if(!G.paused){ acc+=dt; let n=0; while(acc>=1/120&&n<20){ stepDock(1/120); acc-=1/120; n++; } if(n>=20) acc=0; dockVoice(dock); if(dock.flash>0) dock.flash-=dt; }
     if(thrGain&&AC) thrGain.gain.value=(cfg.sound==='on'&&dock.state==='fly'&&!G.paused)?clamp((dock.use||0)*.08,0,.1):0;
   }
   if(NATIVE) NATIVE.engine(G.paused||cfg.haptics!=='on'?0:G.mode==='fly'&&run&&run.state==='fly'?run.L.thr:G.mode==='dock'&&dock&&dock.state==='fly'?clamp((dock.use||0)*.35,0,.4):G.mode==='titan'&&tt&&tt.st==='go'&&!tt.help&&(tt.ph==='drop'||tt.ph==='fly'||tt.ph==='land')?clamp((tt.spin||0)*.1+(tt.up>0?.18:0),0,.35):0);
   if(G.mode==='jet'&&jet&&GL.jetO) stepJet(dt);
-  if(G.mode==='climb'&&CL&&CL.s&&GL.clO&&GL.key===CL.s&&!G.paused) CL.step(dt);
+  if(G.mode==='climb'&&CL&&CL.s&&(GL.clO||GL.dvO)&&GL.key===CL.s&&!G.paused) CL.step(dt);
   if(G.mode==='rover'&&rv&&GL.rvO&&!G.paused) stepRover(dt);
   if(G.mode==='bennu'&&bn&&GL.bnO&&GL.key===bn.key&&!G.paused) stepBennu(dt);
   if(G.mode==='titan'&&tt&&GL.ttO&&GL.key===tt.key&&!G.paused) stepTitan(dt);
