@@ -521,6 +521,14 @@ function speakText(text,lvl){
     speechSynthesis.speak(u);
   }catch(e){}
 }
+/* The story's lines. The words are on the screen, so there is no stand-in voice. One player for all of them: iPhones let a player go on by itself once a tap has started it */
+const Tale={a:null,n:0};
+function talk(key,later){
+  const n=++Tale.n, c=Voice.cur, go=()=>{ if(n!==Tale.n) return; stopClip(); try{ if(Voice.ok) speechSynthesis.cancel(); }catch(e){} const a=Tale.a=Tale.a||new Audio(); a.src=VOICE_BASE+key+'.mp3'; a.volume=clamp(cfg.voiceVol,0,1); Voice.cur=a; Voice.lastInfo=performance.now()/1000; try{ const p=a.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} };
+  if(!later) storyQ=null; if(cfg.voice==='off'||cfg.voice==='min'||!AUD) return; if(!later||!c||c.paused||c.ended) return go();
+  const t=setInterval(()=>{ if(n===Tale.n&&c===Voice.cur&&!c.paused&&!c.ended) return; clearInterval(t); go(); },150);
+}
+function hush(){ Tale.n++; if(Tale.a&&Voice.cur===Tale.a) stopClip(); }
 function stopClip(){ try{ if(Voice.cur){ Voice.cur.pause(); Voice.cur.currentTime=0; } }catch(e){} }
 function playClip(key,text,lvl){
   let c=Voice.clips[key];
@@ -6416,7 +6424,7 @@ const CL=window.SLClimb?SLClimb({fxOn:()=>!!FX.lv&&!FX.bad&&cfg.gfx==='high'&&cf
   get W(){ return W; },get H(){ return H; },get SA(){ return SA; },dif,diff:k=>DIFF[k],career:()=>career,clock:clockStr,clock0:()=>clock,len:U.len,g:U.g,kg:U.kg,far:m=>imp()?(m/1609.34).toFixed(1)+' miles':(m/1000).toFixed(1)+' kilometers',kmh:k=>imp()?(k*.62137).toFixed(1)+' miles an hour':k+' kilometers an hour',speed:v=>imp()?[(v*2.2369).toFixed(1),'mph']:[(v*3.6).toFixed(1),'km/h'],glow:mkGlow,rockMat:bnRockMat,rocks:bnRocks,rockGeo:rvRockGeo,
   lander:g=>buildLanderReal(g,shipVis()),suit:buildSuit,reach,helpAt:rvHelpAt,helpHUD:rvHelpHUD,probe:typeof pbProbeModel==='function'?pbProbeModel:null,
   begin(mode,d){ ensureAudio(); run={world:G.world,state:'fly',result:null,particles:[],L:{x:0,y:0,th:0,thr:0,vx:0,vy:0},mode,tutorial:false,T:null,d,endT:0,after:''}; G.tutorial=false; G.paused=false; mine=null; dock=null; eva=null; rv=null; bn=null; tt=null; setControls(false); setDockCtl(false); $('#pausebtn').hidden=false; $('#banner').hidden=true; showUiScreen(''); },
-  fleet:()=>!!STY&&STY.next()==='hrover'&&STY.LINE.fleet,
+  fleet:()=>!!STY&&STY.next()==='hrover'&&STY.fleet(),
   end(res,wait){ $('#pausebtn').hidden=true; run.result=res; run.endT=wait; run.after='results'; }}):null;
 if(CL){ Object.assign(RHOW,CL.HOW); Object.assign(BNI,CL.ICONS); }
 function climbGate(){
@@ -6473,7 +6481,7 @@ function frame(now){
 }
 
 /* ---------- the story: intro, order of missions, chapter page. It is in story.js ---------- */
-STY=NATIVE&&!ONLY&&window.SLStory?SLStory({G,GL,THREE:THREED?THREE:null,WBY,clamp,lerp,TAU,ui,loadImg,save,say,tone,hiss:pbHiss,makeSky,updateSky,clearScene,orbitStars,orbitEarth,tex:mkTex,lander:g=>buildLanderReal(g,shipVis()),career:()=>career,logo:BRAND&&BRAND.logo,
+STY=NATIVE&&!ONLY&&window.SLStory?SLStory({G,GL,THREE:THREED?THREE:null,WBY,clamp,lerp,TAU,ui,loadImg,save,talk,hush,tone,hiss:pbHiss,makeSky,updateSky,clearScene,orbitStars,orbitEarth,tex:mkTex,lander:g=>buildLanderReal(g,shipVis()),career:()=>career,logo:BRAND&&BRAND.logo,
   W:()=>W,H:()=>H,show:showUiScreen,leave,launch:()=>{ newWorldSeed(); G.sel={}; launch(); },tutorial:startTutorial,pick:id=>act('pick',{id}),stars:id=>starStr(career.stars[id]||0)}):null;
 /* ---------- boot ---------- */
 resize(); initPreview(); PREV.r=newRun(WBY.moon,'TITLE',{}); applyGfx(); renderTitle();
