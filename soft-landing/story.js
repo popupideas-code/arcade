@@ -71,7 +71,7 @@ function open(id){
 function page(){
   X.leave(); G.story=0; G.mode='story'; const n=next(), c=chNow(), over=!n;
   X.show(`<div class="screen"><div class="row"><button class="btn small" data-act="title">Title</button><div class="grow"></div><button class="btn small" data-act="play">All missions</button></div>
-    <h2>${over?'The story so far':chName(c)}</h2>${over?'<p class="sub">You have flown it all. Every mission is open to fly again.</p>':`<p class="sub">${CH[c].home?'One flight left.':CH[c].n}</p>
+    <h2>${over?'The story so far':chName(c)}</h2>${over?'<p class="sub">You have flown it all. Every mission is open to fly again.</p>'+X.more():`<p class="sub">${CH[c].home?'One flight left.':CH[c].n}</p>
     <button class="btn primary big launch" data-act="story">${had('x_intro')?'Next: '+WBY[n].name:'Start the story'}</button>`}
     ${CH.map((q,i)=>i>c?(q.home?'':`<div class="crow off"><span><b>Chapter ${i+1}</b></span></div>`):`<h3>${q.home?'Home':chName(i)+': '+q.n}</h3><div class="stack">${q.m.map(id=>{ const w=WBY[id], ok=done(id); return `<button class="up storyrow${id===n?' on':''}" ${ok?`data-act="pick" data-id="${id}"`:id===n?'data-act="story"':'disabled'}><span><b style="color:${w.color}">${w.name}</b><small>${flown(id)?'Done':ok?'Skipped. Tap to fly it':id===n?'Next':'Later'}</small></span><span class="px">${flown(id)?X.stars(id):''}</span></button>`; }).join('')}</div>`).join('')}
     ${had('x_intro')?'<button class="btn" data-act="intro">Watch the intro again</button>':''}</div>`);
