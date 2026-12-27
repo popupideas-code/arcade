@@ -7,6 +7,7 @@
 	objects = {
 
 		5AF700000000000000000001 /* SoftLander.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SoftLander.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5AF700000000000000000020 /* ExoFall.gamekit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = ExoFall.gamekit; sourceTree = "<group>"; };
 
 		5AF700000000000000000002 /* SoftLander */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -18,6 +19,7 @@
 			isa = PBXGroup;
 			children = (
 				5AF700000000000000000002 /* SoftLander */,
+				5AF700000000000000000020 /* ExoFall.gamekit */,
 				5AF700000000000000000004 /* Products */,
 			);
 			sourceTree = "<group>";
