@@ -48,7 +48,7 @@ const RADIO = {
   all:'That is all twelve. Your ship has been humming the first half since the day you launched.'
 };
 const met = () => !!K.native && !!(car().finds || {}).t_lamp;          // the player has seen the ending
-const two = () => met() && !!car().c2 && !!car().c2.on && !G.chal && !G.tutorial;
+const two = () => met() && !!car().c2 && !!car().c2.on && !G.chal && !G.tutorial && !G.story;   // the story keeps the player's own difficulty
 const has = id => !!((car().c2 || {}).signs || {})[id], count = () => IDS.filter(has).length;
 const starsOf = id => two() && id !== 'jet' ? (car().c2.stars[id] || 0) : ((car().stars || {})[id] || 0);   // the fly-around is the same in both careers
 const total = () => K.worlds.reduce((t, w) => { const n = starsOf(w.id); return t + (n & 1) + (n >> 1 & 1) + (n >> 2 & 1); }, 0);
@@ -60,7 +60,7 @@ function radio(k, max) {
   c.said[k] = (c.said[k] || 0) + 1; K.save();
   if (!box) { box = document.createElement('div'); box.id = 'radio'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
   box.innerHTML = '<small>Mission control</small>' + RADIO[k]; box.className = G.mode === 'select' || G.mode === 'results' || G.mode === 'signs' ? 'on low' : G.mode === 'rover' ? 'on drv' : 'on'; boxM = G.mode; boxT = 3 + RADIO[k].length * .065;
-  tone(1700, .05, 'square', .04); if (CLIPS) K.say(RADIO[k], 's_two_' + k);
+  tone(1700, .05, 'square', .04); if (CLIPS) K.talk('s_two_' + k, 1);
 }
 const hush = () => { boxT = 0; if (box) box.classList.remove('on'); };
 /* ---------- a lantern in a mission ---------- */
@@ -154,7 +154,7 @@ const petals = (D, on) => Array.from({length: D.n}, (_, i) => `<path transform="
 function resHTML(w, res) {
   if (res.lost) return `<p class="sub">You had the recording of the ${SIGNS[res.lost].name.toLowerCase()}, but it was lost with the mission.</p>`;
   if (res.sign) { const D = SIGNS[res.sign], n = count(); return `<div class="row">${icon(res.sign, 72, true)}<span class="grow"><b style="font-size:21px;color:${D.a}">${D.name} recorded</b><br><span class="sub">${n} of 12 signs of life.${cfg.budget === 'on' ? ' <b class="gold">+' + K.money(PAY) + '</b>' : ''}</span></span></div><p class="fact"><b>Real life</b>${D.real}</p>${n === 6 ? '<p class="good"><b>New exhaust trail in the hangar</b></p>' : ''}${n === 12 ? '<p class="good"><b>New hull paint in the hangar</b></p>' : ''}<button class="btn ${n === 12 ? 'primary big' : ''}" data-act="signs">${n === 12 ? 'Play the whole song' : 'Listen to the song so far'}</button>`; }
-  return w.id === 'tshore' && res.ok && met() && !car().c2 ? '<button class="btn primary big" data-act="two">There is more to find</button>' : '';
+  return w.id === 'tshore' && res.ok && !res.story && met() && !car().c2 ? '<button class="btn primary big" data-act="two">There is more to find</button>' : '';
 }
 /* ---------- screens ---------- */
 function intro() {
@@ -201,7 +201,9 @@ function act(a, d) {
   else if (a === 'twoset' && c.c2) { c.c2.on = +d.v; fix(); K.save(); hush(); K.select(); }
 }
 fix();
-return {met, two, arm, tick, pose, hud, bank, resHTML, selHTML, loadHTML, tag, row, starsOf, total, act, count, fix, SIGNS, IDS, SONG, call,
+/* the end of the story leads here */
+const storyHTML = () => met() && !car().c2 ? '<button class="btn primary big" data-act="two" style="flex:none">There is more to find</button>' : '';
+return {met, two, storyHTML, arm, tick, pose, hud, bank, resHTML, selHTML, loadHTML, tag, row, starsOf, total, act, count, fix, SIGNS, IDS, SONG, call,
   waits: id => two() && !!SIGNS[id] && !has(id), harder: d => two() ? (d === 'easy' ? 'realistic' : 'hard') : d,
   look: k => k === 'trail' ? (met() && count() >= 6) : (met() && count() >= 12)};
 };

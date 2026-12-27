@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mission: [moon, station, tshore, hclimb]
+        mission: [moon, station, tshore, hclimb, hrover]
     steps:
       - uses: actions/checkout@v4
       - name: Build for iPhone (unsigned) and simulator
