@@ -11,20 +11,22 @@ const wrap=a=>{ a=(a+Math.PI)%TAU; return (a<0?a+TAU:a)-Math.PI; }, hyp=Math.hyp
 /* The Sun moves only half a degree an hour here, so each visit is on another day of the Moon's two-week daytime. Directions come from tools/hadley/6_light.py.
    z: which part of the sky stands overhead, for sky.js. f: how much the sunlit far wall brightens the shadows. In the early morning it faces the Sun, and you walk in its glow */
 const SUNS=[{d:[.5481,.7431,.384],t:'Late morning, day 5 of 14',z:313,f:1},{d:[.8387,.4892,.2395],t:'Early morning, day 3 of 14',z:313,f:2.7},{d:[-.9135,.3653,.1789],t:'Late afternoon, day 13 of 14',z:230,f:1.3},
- {d:[-.063,.8962,.4391],t:'Midnight, 2 August 2027',z:313,f:1.5,n:1}];
+ {d:[-.063,.8962,.4391],t:'Midnight, 2 August 2027',z:313,f:1.5,n:1},
+ /* the Moon base near the south pole, where the Sun never climbs higher than this. l lifts the ground so it reads in such flat light, e is the exposure */
+ {d:[.92687,.02618,.37448],t:'The Sun rolls along the horizon',f:.5,l:.22,e:1.05}];
 /* the rover repair mission lives in drive.js and shares everything here. isRv: is that the mission now? */
-let DR=null; const isRv=()=>!!(DR&&G.world&&G.world.id==='hrover');
+let DR=null, ROVE=null, BASE=null; const isBase=()=>!!(BASE&&G.world&&G.world.id==='mbase'), isRv=()=>{ const b=isBase(); if(b) DR=BASE; else DR=ROVE; return b||!!(DR&&G.world&&G.world.id==='hrover'); };
 /* the night trip: the light comes from a full Earth, and the date is real. That day the Moon's shadow crosses Earth */
 const wantNight=()=>!!(K.career().hn||{}).on, night=()=>!!SUNS[S.light].n;
-const lightNow=()=>wantNight()?3:[2,0,1][(isRv()?((K.career().hr||{}).v||0)+1:K.career().hv||0)%3];
+const lightNow=()=>isBase()?4:wantNight()?3:[2,0,1][(isRv()?((K.career().hr||{}).v||0)+1:K.career().hv||0)%3];
 let SUN=SUNS[0].d;
 const EARTH=[-.063,.896,.439], SUNSIZE=.0093, EARTHSIZE=.05;  // Earth stands 64 degrees up in the south and stays there. It is drawn one and a half times its true width
 
 /* ---------- the place ---------- */
-const HD={st:0}, SHOTS=['light','photo','far'], shot=(f,i)=>`hadley-${f}-${i}.webp`, IMGS=['moon-soil.webp','moon-grit.webp','moon-cliff.webp',...[1,2,3,4,5,6,7].map(i=>'moonrock'+i+'.webp')];
-const fetchImg=f=>K.loadImg(f,t=>{ t.wrapT=THREE.RepeatWrapping; if(f.startsWith('hadley')) t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; });
+const HD={st:0}, SHOTS=['light','photo','far'], shot=(f,i)=>i===4?`pole-${f}.webp`:`hadley-${f}-${i}.webp`, IMGS=['moon-soil.webp','moon-grit.webp','moon-cliff.webp',...[1,2,3,4,5,6,7].map(i=>'moonrock'+i+'.webp')];
+const fetchImg=f=>K.loadImg(f,t=>{ t.wrapT=THREE.RepeatWrapping; if(/^(hadley|pole)/.test(f)) t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; });
 const SKYS=window.SLSky?window.SLSky({THREE,K,GL}):null;
-const need=()=>[...IMGS,...SHOTS.map(f=>shot(f,lightNow()))];
+const need=()=>[...IMGS,...SHOTS.filter(f=>f!=='light'||!isBase()).map(f=>shot(f,lightNow()))];
 async function load(){
   if(isRv()) DR.load(); if(SKYS) SKYS.load();
   if(HD.st===2) need().forEach(f=>{ if(!GL.im||GL.im[f]===undefined) fetchImg(f); });
@@ -39,7 +41,7 @@ async function load(){
     HD.R=[]; for(let i=0;i<m;i++) HD.R.push({k:t[i],x:p[i*3]/50,y:p[i*3+1]/200,z:p[i*3+2]/50,s:[s[i*3]/2000,s[i*3+1]/2000,s[i*3+2]/2000],q:[q[i*4]/32767,q[i*4+1]/32767,q[i*4+2]/32767,q[i*4+3]/32767]});
     HD.G=H.r.map(r=>r.l.map(([v,f,at])=>{ const a=part(6)+at, P=new Uint16Array(b.slice(a,a+v*6)), U=new Uint16Array(b.slice(a+v*6,a+v*10)), T=new Uint8Array(b.slice(a+v*10,a+v*11)), I=new Uint16Array(b.slice(a+v*11+(v&1),a+v*11+(v&1)+f*6)), g=new THREE.BufferGeometry(), F=new Float32Array(v*3), W=new Float32Array(v*2), D=new Float32Array(v); for(let i=0;i<v*3;i++) F[i]=(P[i]/65535*2-1)*1.6; for(let i=0;i<v;i++){ W[i*2]=U[i*2]/65535; W[i*2+1]=1-U[i*2+1]/65535; D[i]=T[i]/128; }
       g.setAttribute('position',new THREE.BufferAttribute(F,3)); g.setAttribute('uv',new THREE.BufferAttribute(W,2)); g.setAttribute('tn',new THREE.BufferAttribute(D,1)); g.setIndex(new THREE.BufferAttribute(I,1)); g.computeVertexNormals(); return g; }));
-    HD.i=H; HD.W=H.nu; HD.V=H.nv; HD.C=H.c; HD.A={H:HD.H,P:HD.P,R:HD.R,i:H,W:H.nu,V:H.nv,C:H.c}; need().forEach(fetchImg); HD.st=2;
+    HD.i=H; HD.W=H.nu; HD.V=H.nv; HD.C=H.c; HD.A={H:HD.H,P:HD.P,R:HD.R,i:H,W:H.nu,V:H.nv,C:H.c,mid:HD.mid,far:HD.far}; need().forEach(fetchImg); HD.st=2;
   }catch(e){ HD.st=3; }
 }
 const ready=()=>HD.st===2&&(!isRv()||DR.ready())&&need().every(f=>GL.im&&GL.im[f]!==undefined&&GL.im[f]!==1);
@@ -88,14 +90,14 @@ const seen=()=>{ const c=K.career(); return c.hn=c.hn||{}; };
 let S=null;
 function msg(t,s){ S.msg=t; S.msgT=s||4; }
 function start(){
-  const rv=isRv(); if(rv) DR.ground(); else Object.assign(HD,HD.A);
+  const rv=isRv(); Object.assign(HD,HD.A); if(rv) DR.ground();
   const dk=K.dif(), rg=mulberry(hashStr(G.seed+'|climb'));
   S={D:rv?{...DIF[dk],o2:DIF[dk].o2*1.5}:DIF[dk],dk,d:K.diff(dk),rg,st:'go',t:0,slabs:SLABS.map(b=>({...b,live:true,t:0,drop:0,vy:0,y:slabY(b)})),solid:[],
     x:START.x,z:START.z,y:0,vx:0,vy:0,vz:0,a:-Math.PI/2,mode:'walk',mt:0,walk:0,spd:0,o2:100,falls:0,hits:0,ring:null,clip:null,
     cell:0,power:0,probe:0,glass:0,got:{},bag:[],box:[],wk:null,card:null,rocks:[],rt:9,quake:0,shake:0,sk:null,lk:null,jp:null,bt:null,keys:{},cy:-Math.PI/2,cp:.3,look:0,intro:0,msg:'',msgT:0,said:{},help:null,crouch:0,red:0,ix:0,iy:0,ps:0};
   S.y=under(S.x,S.z,99).y; S.smp=KINDS.filter(k=>k.at).map((k,i)=>{ const p=k.at[((K.career().hv||0)+i)%3]; return {k,x:p[0],z:p[1]}; }); const T=[CASE,...S.smp,RELAY,CELL,ECHO,GLASS,PAD,HOME,...RINGS,...NOTES]; T.forEach(o=>o.y=rockTop(o.x,o.z));
   S.solid=[{x:0,y:HOME.y,z:0,r:4.6,h:9},{...RELAY,r:.6,h:3},{...ECHO,r:.4,h:.8,k:'echo'},{...CELL,r:.28,h:.5,k:'cell'},{...HOME,r:1.05,h:1.8,k:'fly'},{...CASE,r:.38,h:.6},...S.smp.filter(q=>q.k.tool==='hammer').map(q=>({x:q.x,y:q.y,z:q.z,r:.3,h:.6})),...RINGS.map(o=>({x:o.x,y:o.y,z:o.z,r:.05,h:1.5})),...NOTES.filter(n=>!n.secret).map(n=>({x:n.x,y:n.y,z:n.z,r:.03,h:.9}))];
-  S.fly={...HOME,a:-Math.PI/2,st:'ship',tilt:0}; S.light=lightNow(); SUN=SUNS[S.light].d; if(rv){ S.rv=1; S.smp=[]; S.slabs=[]; Object.assign(S,DR.START); S.y=gy(S.x,S.z,99); S.a=S.cy=2.3; DR.start(S); } G.mode='climb'; K.begin('climb',S.d); GL.key=null; if(!(K.career().hw||{})[rv?'h_rove':'h_climb2']) S.wantHelp=1;
+  S.fly={...HOME,a:-Math.PI/2,st:'ship',tilt:0}; S.light=lightNow(); SUN=SUNS[S.light].d; if(rv){ S.rv=1; S.smp=[]; S.slabs=[]; Object.assign(S,DR.START); S.y=gy(S.x,S.z,99); S.a=S.cy=2.3; DR.start(S); } G.mode='climb'; K.begin('climb',S.d); GL.key=null; if(!(K.career().hw||{})[isBase()?'h_base':rv?'h_rove':'h_climb2']) S.wantHelp=1;
 }
 /* a jammed stone sits level with the lower of the two lips beside it */
 function slabY(b){ let hi=[]; for(let i=0;i<16;i++){ const a=i/16*TAU; hi.push(rockTop(b.x+Math.cos(a)*4.4,b.z+Math.sin(a)*4.4)); } hi.sort((p,q)=>q-p); return hi[6]-.25; }
@@ -108,7 +110,7 @@ function finish(ok,why){
   else { K.end({ok:false,kind:'climb',reason:why+(S.box.length?' The samples you stowed at the ship are safe.':''),cost:Math.round(7*S.d.crash*10)/10,noDmg:true},2.6); tone(120,.6,'sawtooth',.1); buzz(200); }
 }
 const s2rv=()=>!!S.rv;
-function finishRv(ok,why){ const c=K.career(), R=DR.result(ok); (c.hr=c.hr||{}).v=(c.hr.v||0)+1; const base={kind:'climb',time:S.t,falls:S.falls,o2:Math.round(S.o2),fresh2:[],...R};
+function finishRv(ok,why){ const c=K.career(), R=DR.result(ok); if(!isBase()) (c.hr=c.hr||{}).v=(c.hr.v||0)+1; const base={kind:'climb',time:S.t,falls:S.falls,o2:Math.round(S.o2),fresh2:[],...R};
   if(ok) K.end({...base,ok:true,payout:Math.round(R.pay*10)/10,raw:R.pay},1.4); else { K.end({ok:false,kind:'climb',rv:1,reason:why,cost:Math.round(7*S.d.crash*10)/10,noDmg:true},2.6); tone(120,.6,'sawtooth',.1); buzz(200); } }
 const stars=res=>res.rv?DR.stars(res):(res.ok&&res.echo!==false?1:0)|((res.notes||0)>=WANT?2:0)|(res.glass?4:0);
 const goals=()=>isRv()?DR.goals():['Bring Echo 2 back to the ship',`Find ${WANT} field notes in one trip`,'Find the green glass'];
@@ -304,7 +306,7 @@ function hazards(dt){
 /* ---------- touch and keys ---------- */
 const big=()=>K.H>K.W;
 const btns=()=>{ if(S.rv&&S.mode!=='walk'&&S.mode!=='air'&&S.mode!=='hang'&&S.mode!=='pull') return DR.btns(); const X=K.W-K.SA.r-20, Y=K.H-K.SA.b-(big()?34:20), r=big()?50:44; const o=[{k:'jump',x:X-r,y:Y-r,r}]; const a=action(); if(a) o.push({...a,x:big()?X-r*1.05:X-r*3.35,y:big()?Y-r*3.35:Y-r,r:big()?46:42}); return o; };
-function openHelp(){ S.help={k:S.rv?'h_rove':'h_climb',t:0}; S.sk=S.lk=S.jp=S.bt=null; (K.career().hw=K.career().hw||{})[S.rv?'h_rove':'h_climb2']=1; K.save(); }
+function openHelp(){ S.help={k:isBase()?'h_base':S.rv?'h_rove':'h_climb',t:0}; S.sk=S.lk=S.jp=S.bt=null; (K.career().hw=K.career().hw||{})[isBase()?'h_base':S.rv?'h_rove':'h_climb2']=1; K.save(); }
 function down(ev){
   const s=S, id=ev.pointerId, x=ev.clientX, y=ev.clientY; if(s.st!=='go') return; try{ K.cv.setPointerCapture(id); }catch(_){}
   if(s.card){ if(s.card.t>.4) closeCard(); return; } if(s.help){ if(s.help.t>.35){ s.help=null; hello(); tone(700,.07,'triangle',.06); } return; } if(s.intro<5){ if(s.intro>.4) s.intro=4.99; return; } if(s.mode==='lift'){ if(s.mt>2.5) DR.endLift(); return; }
@@ -329,8 +331,8 @@ function letAll(){ if(S){ S.sk=S.lk=S.jp=S.bt=null; S.keys={}; } }
 const lowG=()=>cfg.gfx==='low';
 /* How the Moon reflects light: dust sends it back the way it came, so sunlit ground looks evenly bright, with no soft falloff toward the edges.
    Shadows are nearly black, because there is no air to scatter light into them. */
-const MOONLIT=`uniform vec3 uS, uH, uHD, uC; uniform float uHI, uE, uF;
- vec3 moonlit(vec3 N,vec3 P,float sh,float ao,float alb){ vec3 V=normalize(cameraPosition-P); float m0=max(dot(N,uS),0.), m=max(dot(N,V),0.); float ls=m0/(m0+m+.12)*1.5, la=m0*1.12, c=dot(V,uS); float ph=.8+.24*c+.42*exp((c-1.)*9.); float k=mix(ls,la,.78)*ph*sh; float am=.052*ao*(.62+.38*N.y)+.03*ao*max(0.,dot(N,vec3(-uS.x,.25,-uS.z))); am*=uF;
+const MOONLIT=`uniform vec3 uS, uH, uHD, uC; uniform float uHI, uE, uF, uL;
+ vec3 moonlit(vec3 N,vec3 P,float sh,float ao,float alb){ vec3 V=normalize(cameraPosition-P); float m0=max((dot(N,uS)+uL)/(1.+uL),0.), m=max(dot(N,V),0.); float ls=m0/(m0+m+.12)*1.5, la=m0*1.12, c=dot(V,uS); float ph=.8+.24*c+.42*exp((c-1.)*9.); float k=mix(ls,la,.78)*ph*sh; float am=.052*ao*(.62+.38*N.y)+.03*ao*max(0.,dot(N,vec3(-uS.x,.25,-uS.z))); am*=uF;
   vec3 hd=P-uH; float d=length(hd); hd/=d; float sp=smoothstep(.80,.93,dot(hd,uHD))*max(dot(N,-hd),0.)*uHI/(1.+d*d*.035);
   return (uC*k+vec3(.86,.93,1.12)*am*(uC.r<.5?.10:1.)+vec3(.92,.96,1.)*sp)*alb*uE; }
  vec3 outc(vec3 c){ return pow(max(c,vec3(0.)),vec3(1./2.2)); }`;
@@ -348,7 +350,7 @@ const VERT0='#include <common>\n#include <shadowmap_pars_vertex>\nvarying vec3 v
 `;
 function mat(O,u,vs,fs,o){ const m=new THREE.ShaderMaterial(Object.assign({uniforms:Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.lights]),O.U,u),vertexShader:VERT0+vs,fragmentShader:FRAG0+fs,lights:true},o)); m.toneMapped=false; return m; }
 function materials(O){
-  const T=f=>({value:GL.im[f]||null}), i=HD.i; O.U={uS:{value:V3(...SUN).normalize()},uH:{value:V3()},uHD:{value:V3(0,0,1)},uHI:{value:0},uE:{value:.5},uF:{value:SUNS[S.light].f},uC:{value:night()?V3(.115,.150,.215):V3(1,.955,.885)},uK:{value:night()?V3(.36,.41,.49):V3(1,1,1)}};
+  const T=f=>({value:GL.im[f]||null}), i=HD.i; O.U={uS:{value:V3(...SUN).normalize()},uH:{value:V3()},uHD:{value:V3(0,0,1)},uHI:{value:0},uE:{value:SUNS[S.light].e||.5},uF:{value:SUNS[S.light].f},uL:{value:SUNS[S.light].l||0},uC:{value:night()?V3(.115,.150,.215):V3(1,.955,.885)},uK:{value:night()?V3(.36,.41,.49):V3(1,1,1)}};
   const L={tL:S.rv?{value:DR.light(SUN)}:T(shot('light',S.light)),tS:T('moon-soil.webp'),tG:T('moon-grit.webp'),tC:T('moon-cliff.webp'),tP:T(shot('photo',S.light)),bx:{value:new THREE.Vector4(i.x0,i.z0,(HD.W-1)*HD.C,(HD.V-1)*HD.C)}};
   const PHOTO=`uniform sampler2D tP; uniform vec3 uK; vec3 photo(vec3 P){ float a=texture2D(tP,vec2((P.x+1550.)/2050.,1.-(P.z+1024.)/2048.)).g; return vec3(1.,.985,.955)*uK*a; }`;
   O.mG=mat(O,L,`void main(){ ${VERT1} vN=normal; }`,PHOTO+`uniform sampler2D tL,tS,tG,tC; uniform vec4 bx; varying vec3 vW,vN;
@@ -419,7 +421,7 @@ function build(){
   const O=GL.clO={o:new THREE.Object3D(),up:V3(0,1,0),q2:new THREE.Quaternion(),a2:V3(),cam:V3(),look:V3(),hL:V3(),hR:V3(),a:V3(),b:V3(),chips:[],init:0,dist:5,ec:V3(),n:0};
   GL.hemi.intensity=.34; GL.hemi.color.setHex(0xaab2c4); GL.hemi.groundColor.setHex(0x8a847a); GL.dl.intensity=0;
   const sun=O.sun=new THREE.DirectionalLight(0xfff0dc,1.05); O.sd=V3(...SUN).normalize(); sun.castShadow=true; const ms=low?1024:2048, c=sun.shadow.camera; sun.shadow.mapSize.set(ms,ms); c.left=c.bottom=-13; c.right=c.top=13; c.near=2; c.far=110; sun.shadow.bias=-.0006; sun.shadow.normalBias=.035; g.add(sun,sun.target); g.add(new THREE.HemisphereLight(0x10141c,0xcfc6b8,night()?.12:.34));   // light thrown back up by the bright ground
-  if(SKYS) O.sky=SKYS.build(g,SUNS[s.light].z,low); if(night()){ if(O.sky) O.sky.set(1); sun.color.setHex(0xa9c4ff); sun.intensity=.62; GL.hemi.intensity=.17; O.dim=1; const l=O.lamp=new THREE.SpotLight(0xf2f5ff,1.5,26,.52,.6,1); g.add(l,l.target); }
+  if(SKYS&&!isBase()) O.sky=SKYS.build(g,SUNS[s.light].z,low); if(night()){ if(O.sky) O.sky.set(1); sun.color.setHex(0xa9c4ff); sun.intensity=.62; GL.hemi.intensity=.17; O.dim=1; const l=O.lamp=new THREE.SpotLight(0xf2f5ff,1.5,26,.52,.6,1); g.add(l,l.target); }
   materials(O); groundMesh(O,g); wide(O,g); stones(O,g); lodGround(O,s.x,s.z); pebbles(O,s.x,s.z);
   const grey=new P4({color:0x9da1ab,shininess:60,specular:0x777777}), dark=new P4({color:0x2a2d35,shininess:40}), gold=new P4({color:0xe0b23c,shininess:60,specular:0x886622}), blue=new P4({color:0x2f7fe8,shininess:60,emissive:0x0a2a60}), box=(w,h,d,m,x,y,z,p)=>{ const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); q.position.set(x,y,z); q.castShadow=q.receiveShadow=true; (p||g).add(q); return q; }, cyl=(a,b,h,m,x,y,z,p,n)=>{ const q=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,n||10),m); q.position.set(x,y,z); q.castShadow=q.receiveShadow=true; (p||g).add(q); return q; };
   const gg=new THREE.Group(); gg.visible=!s.rv; g.add(gg);   // gear of the climbing mission
@@ -454,7 +456,7 @@ function build(){
   O.nt=NTS().map(n=>{ if(n.secret) return null; const p=new THREE.Group(); cyl(.012,.018,.9,grey,0,.42,0,p,6); const b=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),new THREE.MeshBasicMaterial({color:0x7dfff0})); b.position.y=.9; p.add(b); const q=K.glow(0x35e0c9,.8,.9); q.position.y=.9; p.add(q); p.position.set(n.x,n.y,n.z); g.add(p); return {p,b,q}; });
   { const sh=K.lander(g); sh.outer.position.set(0,rockTop(0,0)+6*.62,0); sh.outer.scale.setScalar(.62); sh.flame.visible=sh.nozGlow.visible=false; sh.vents.forEach(v=>v.g.visible=false); sh.outer.traverse(o=>{ if(o.isMesh&&!o.material.transparent) o.castShadow=true; }); O.ship=sh; }
   { const e=new THREE.ShaderMaterial({uniforms:{m:{value:K.earthTex()},s:{value:O.sd},e:{value:V3(0,0,0)}},vertexShader:'varying vec3 n,w; varying vec2 u; void main(){ n=normalize(mat3(modelMatrix)*normal); vec4 p=modelMatrix*vec4(position,1.); w=normalize(cameraPosition-p.xyz); u=uv; gl_Position=projectionMatrix*viewMatrix*p; }',
-      fragmentShader:'uniform sampler2D m; uniform vec3 s,e; varying vec3 n,w; varying vec2 u; void main(){ vec3 N=normalize(n); float d=smoothstep(-.06,.2,dot(N,s)), r=pow(1.-max(dot(N,normalize(w)),0.),2.5); vec3 c=pow(texture2D(m,u).rgb,vec3(.72))*1.25; if(dot(e,e)>.1){ float q=length(cross(N,e)); d=max(d,.0)*(1.-.97*pow(max(0.,1.-q/.5),1.35)); } gl_FragColor=vec4((c+vec3(.22,.42,.75)*(.25+r))*d+vec3(.004,.006,.012),1.); }'}); K.loadImg('earth.jpg',t=>{ e.uniforms.m.value=t; }); O.earth=new THREE.Mesh(new THREE.SphereGeometry(3000*EARTHSIZE/2,48,32),e); O.ep=V3(...EARTH).multiplyScalar(3000); O.earth.rotation.set(.3,2.4,.2); if(night()&&O.sky){ e.uniforms.s.value=V3(...EARTH).normalize().negate(); O.earth.quaternion.copy(SKYS.globe(O.sky.turn,SUNS[s.light].z,17.8,30)); e.uniforms.e.value.set(Math.cos(.446)*Math.cos(.579),Math.sin(.446),-Math.cos(.446)*Math.sin(.579)).applyQuaternion(O.earth.quaternion); } g.add(O.earth); O.eg=K.glow(0x5aa0ff,night()?.42:.12,night()?620:230); g.add(O.eg);
+      fragmentShader:'uniform sampler2D m; uniform vec3 s,e; varying vec3 n,w; varying vec2 u; void main(){ vec3 N=normalize(n); float d=smoothstep(-.06,.2,dot(N,s)), r=pow(1.-max(dot(N,normalize(w)),0.),2.5); vec3 c=pow(texture2D(m,u).rgb,vec3(.72))*1.25; if(dot(e,e)>.1){ float q=length(cross(N,e)); d=max(d,.0)*(1.-.97*pow(max(0.,1.-q/.5),1.35)); } gl_FragColor=vec4((c+vec3(.22,.42,.75)*(.25+r))*d+vec3(.004,.006,.012),1.); }'}); K.loadImg('earth.jpg',t=>{ e.uniforms.m.value=t; }); O.earth=new THREE.Mesh(new THREE.SphereGeometry(3000*EARTHSIZE/2,48,32),e); O.ep=V3(...(s.earth||EARTH)).normalize().multiplyScalar(3000); O.earth.rotation.set(.3,2.4,.2); if(night()&&O.sky){ e.uniforms.s.value=V3(...EARTH).normalize().negate(); O.earth.quaternion.copy(SKYS.globe(O.sky.turn,SUNS[s.light].z,17.8,30)); e.uniforms.e.value.set(Math.cos(.446)*Math.cos(.579),Math.sin(.446),-Math.cos(.446)*Math.sin(.579)).applyQuaternion(O.earth.quaternion); } g.add(O.earth); O.eg=K.glow(0x5aa0ff,night()?.42:.12,night()?620:230); g.add(O.eg);
     O.sunG=new THREE.Group(); const sd=new THREE.Mesh(new THREE.CircleGeometry(3000*SUNSIZE/2*1.4,32),new THREE.MeshBasicMaterial({color:0xffffff})); sd.material.toneMapped=false; O.sunG.add(K.glow(0xfff4e0,.5,900),K.glow(0xffffff,.9,190),sd); O.sunG.visible=!night(); g.add(O.sunG); }
   if(s.rv) DR.build(O,g,{grey,dark,gold,blue,box,cyl});
   // the astronaut
@@ -554,9 +556,9 @@ function cardHUD(){
 function hud(){
   const s=S, W=K.W, H=K.H, SA=K.SA, T=K.clock0(), bg=big(); if(G.mode==='results') return;
   if(s.mode==='fade'){ ctx.fillStyle='rgba(4,3,8,'+clamp((s.mt-.7)*1.6,0,1)+')'; ctx.fillRect(0,0,W,H); } if(s.red>0){ const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.65); g.addColorStop(0,'rgba(255,60,80,0)'); g.addColorStop(1,'rgba(255,60,80,'+.55*s.red+')'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); }
-  if(s.intro<5){ const a=clamp(Math.min(s.intro*2,(5-s.intro)*2),0,1); txt(s.rv?'Moon Rover Repair':'Hadley Rille',W/2,H*.16,bg?40:36,'#fbe9d0','center',a,800); txt(s.rv?'The plain beside Hadley Rille. These craters are real.':'The Moon, 26° north. This ground is real.',W/2,H*.16+28,bg?16:17,'#fbe9d0','center',a*.85); txt(SUNS[s.light].t,W/2,H*.16+52,bg?15:16,'#ffd98a','center',a*.85); return; }
+  if(s.intro<5){ const a=clamp(Math.min(s.intro*2,(5-s.intro)*2),0,1); txt(s.rv?DR.title[0]:'Hadley Rille',W/2,H*.16,bg?40:36,'#fbe9d0','center',a,800); txt(s.rv?DR.title[1]:'The Moon, 26° north. This ground is real.',W/2,H*.16+28,bg?16:17,'#fbe9d0','center',a*.85); txt(SUNS[s.light].t,W/2,H*.16+52,bg?15:16,'#ffd98a','center',a*.85); return; }
   if(s.help){ K.helpHUD(s); return; } if(s.card){ cardHUD(); return; } if(s.st!=='go') return;
-  const x0=SA.l+16, y0=SA.t+18, w=bg?130:160, f=clamp(s.o2/100,0,1), col=f<.25?'#ff4f6d':f<.45?'#ffc23d':'#35e0c9'; ctx.fillStyle='rgba(8,6,12,.5)'; const ex=s.rv?DR.lines():null; ctx.fillRect(x0-8,y0-13,w+16,(ex?63+19*ex.length:82)+(s.probe===1?19:0)+(s.bag.length||s.box.length?19:0)); ctx.fillStyle='rgba(251,233,208,.18)'; ctx.fillRect(x0,y0+12,w,10); ctx.fillStyle=col; if(f>=.25||T%.7<.45) ctx.fillRect(x0,y0+12,w*f,10); txt('Oxygen '+Math.ceil(s.o2)+'%',x0,y0+5,17,col,'left',1,700); txt(`Field notes ${nGot()} of ${notesAll()}`,x0,y0+42,15,'#5fe0d0','left',1,600); if(ex) ex.forEach((q,i)=>txt(q[0],x0,y0+61+19*i,15,q[1],'left',1,600)); else txt(s.clip?'Clipped in':'Not clipped',x0,y0+61,15,s.clip?'#8fd3ff':'rgba(251,233,208,.6)','left',1,600); if(s.bag.length||s.box.length) txt(`Bag ${inBag()} of ${BAG}`+(s.box.length?`, ${s.box.length} stowed`:''),x0,y0+80,15,ORANGE,'left',1,600); if(s.probe===1) txt('Echo 2 on board',x0,y0+(s.bag.length||s.box.length?99:80),15,'#ffd23d','left',1,600);
+  const x0=SA.l+16, y0=SA.t+18, w=bg?130:160, f=clamp(s.o2/100,0,1), col=f<.25?'#ff4f6d':f<.45?'#ffc23d':'#35e0c9'; ctx.fillStyle='rgba(8,6,12,.5)'; const ex=s.rv?DR.lines():null; ctx.fillRect(x0-8,y0-13,w+16,(ex?63+19*ex.length:82)+(s.probe===1?19:0)+(s.bag.length||s.box.length?19:0)); ctx.fillStyle='rgba(251,233,208,.18)'; ctx.fillRect(x0,y0+12,w,10); ctx.fillStyle=col; if(f>=.25||T%.7<.45) ctx.fillRect(x0,y0+12,w*f,10); txt('Oxygen '+Math.ceil(s.o2)+'%',x0,y0+5,17,col,'left',1,700); txt(notesAll()?`Field notes ${nGot()} of ${notesAll()}`:'Speed test',x0,y0+42,15,'#5fe0d0','left',1,600); if(ex) ex.forEach((q,i)=>txt(q[0],x0,y0+61+19*i,15,q[1],'left',1,600)); else txt(s.clip?'Clipped in':'Not clipped',x0,y0+61,15,s.clip?'#8fd3ff':'rgba(251,233,208,.6)','left',1,600); if(s.bag.length||s.box.length) txt(`Bag ${inBag()} of ${BAG}`+(s.box.length?`, ${s.box.length} stowed`:''),x0,y0+80,15,ORANGE,'left',1,600); if(s.probe===1) txt('Echo 2 on board',x0,y0+(s.bag.length||s.box.length?99:80),15,'#ffd23d','left',1,600);
   if(s.rv){ DR.hud(mark,x0,y0); if(s.mode==='tip') return; } else if(!s.jp&&s.mode!=='ride'&&s.mode!=='work'){ const g=goalPoint(); if(hyp(g.x-s.x,g.z-s.z)>3.5) mark(g,g.h,g.n,'#ffd23d'); if(!s.cell&&!s.power&&hyp(CELL.x-s.x,CELL.z-s.z)<32) mark(CELL,.8,'Battery','#ffd23d',1); for(const n of NOTES) if(!s.got[n.id]&&!n.secret&&hyp(n.x-s.x,n.z-s.z)<30) mark(n,1.35,'','#5fe0d0',1); }
   if(!s.jp&&s.mode==='walk'){ for(const q of s.smp) if(!q.got&&hyp(q.x-s.x,q.z-s.z)<30) mark(q,1.1,'',ORANGE,1); if(s.bag.length&&hyp(CASE.x-s.x,CASE.z-s.z)<60) mark(CASE,.8,'Sample case',ORANGE,1); }
   if(s.wk&&s.mode==='work'){ const w=s.wk, k=w.q.k, bw=bg?230:260, x=W/2-bw/2, y=bg?SA.t+130:SA.t+46; txt(k.n,W/2,y-18,19,'#fbe9d0','center',1,700); ctx.fillStyle='rgba(8,6,12,.7)'; ctx.fillRect(x-4,y-4,bw+8,22); if(k.hits){ const z=HITW[s.dk]; ctx.fillStyle='rgba(93,255,138,.55)'; ctx.fillRect(x+bw*(.5-z),y,bw*z*2,14); ctx.fillStyle='#fff'; ctx.fillRect(x+bw*hitAt(w.t)-2.5,y-5,5,24); for(let i=0;i<k.hits;i++){ ctx.fillStyle=i<w.ok?'#5dff8a':'rgba(251,233,208,.3)'; ctx.beginPath(); ctx.arc(W/2+(i-(k.hits-1)/2)*22,y+36,7,0,TAU); ctx.fill(); } } else { ctx.fillStyle=ORANGE; ctx.fillRect(x,y,bw*clamp(w.t/k.w,0,1),14); } }
@@ -581,7 +583,7 @@ function setTime(v){ const c=K.career(); (c.hn=c.hn||{}).on=+v; K.save(); load()
 const info=()=>times()+(isRv()?DR.info():`<p class="sub" style="font-size:16px">Explore the edge of a real gorge on the Moon, built from NASA's own maps and photos. Bring back the lost probe Echo 2, find field notes about the place, and collect rock samples for the ship.</p><p class="sub" style="font-size:16px">Sample collection: ${KINDS.filter(k=>coll()[k.id]).length} of ${KINDS.length} kinds.</p><p class="sub" style="font-size:16px">There are several ways down, and something green is hidden in the rock.</p><button class="btn" data-act="rvhow">How to play</button>`);
 const facts=()=>isRv()?DR.facts(K.clock(100/DIF[K.dif()].o2/1.5)):`<div><small>Gravity</small><b>${K.g(GR)}</b></div><div><small>Way down</small><b>${K.len(HD.st===2?-Math.round(soil(ECHO.x,ECHO.z)):93)}</b></div><div><small>Oxygen</small><b>${K.clock(100/DIF[K.dif()].o2)}</b></div><div><small>Dangers</small><b>Rolling rocks, loose stones</b></div>`;
 function spray(x,y,z,a,b,c){ const D=GL.clO&&GL.clO.dust; if(!D) return; const j=D.h; D.h=(j+1)%D.n; D.p[j*3]=x; D.p[j*3+1]=y; D.p[j*3+2]=z; D.v[j*3]=a; D.v[j*3+1]=b; D.v[j*3+2]=c; D.l[j]=4; }
-if(window.SLDrive){ const Y={K,THREE,GR,V3,sst,wrap,hyp,fx,fz,HD,EARTH,rockTop,soil,midAt,gy,msg,dust,spray,action,night,S:()=>S,finishRun:finish,openNote,openCard:n=>{ S.card={n,t:0}; S.sk=S.lk=S.jp=S.bt=null; }}; DR=window.SLDrive(Y); Object.assign(Y,{track:DR.track,dirt:DR.dirt,rub:DR.rub,panelAt:DR.panelAt}); Object.assign(HOW,DR.HOW); Object.assign(ICONS,DR.ICONS); }
+if(window.SLDrive){ const Y={K,THREE,GR,V3,sst,wrap,hyp,fx,fz,HD,EARTH,rockTop,soil,midAt,gy,msg,dust,spray,action,night,S:()=>S,finishRun:finish,openNote,openCard:n=>{ S.card={n,t:0}; S.sk=S.lk=S.jp=S.bt=null; }}; ROVE=DR=window.SLDrive(Y); Object.assign(Y,{track:DR.track,dirt:DR.dirt,rub:DR.rub,panelAt:DR.panelAt}); Object.assign(HOW,DR.HOW); Object.assign(ICONS,DR.ICONS); if(window.SLBase) { BASE=window.SLBase(Y,ROVE); Object.assign(HOW,BASE.HOW); } }
 return {drive:DR,setTime,start,step,build,update,hud,down,move,up,letAll,stars,goals,resultHTML,info,facts,HOW,ICONS,load,ready,failed:()=>HD.st===3||isRv()&&DR.failed(),get s(){ return S; },clear(){ S=null; },
   busy:()=>!!S&&(S.st!=='go'||S.intro<5||!!S.help||!!S.card||!!S.jp||S.mode!=='walk'&&!(S.mode==='drive'&&S.t>20)||S.rocks.some(r=>!r.rest)||S.quake>0||S.msgT>0),api:{CASE,strike,hitAt,body,arc,action,under,act,jump,letGo,lip,way,rockTop,soil,NOTES,RINGS,ECHO,RELAY,CELL,PAD,GLASS,closeCard}};
 };
