@@ -390,6 +390,13 @@ function save(){ try{ localStorage.setItem('softlanding.v1', JSON.stringify({cfg
 const cv = $('#cv'), ctx = cv.getContext('2d'), ui = $('#ui');
 const gaugeX=()=>W-SA.r-(H<480?160:18);
 let W=800,H=600,DPR=1,SA={t:0,b:0,l:0,r:0};
+/* In the app, pause when the window grows or shrinks a lot, as when a folding iPhone opens or closes. Turning the phone keeps the area, so play goes on. */
+let foldA=0,foldT=0;
+function foldCheck(){
+  if(!NATIVE) return;
+  const a=W*H; if(foldA&&a&&Math.max(a/foldA,foldA/a)>1.25){ foldA=a; setTimeout(()=>{ if(!G.paused) togglePause(); }); }
+  clearTimeout(foldT); foldT=setTimeout(()=>{ foldA=W*H; },500);
+}
 function resize(){
   DPR = Math.min(window.devicePixelRatio||1, 2.5);
   W = window.innerWidth; H = window.innerHeight;
@@ -400,6 +407,7 @@ function resize(){
   SA = {t:parseFloat(cs.paddingTop)||0, b:parseFloat(cs.paddingBottom)||0, l:parseFloat(cs.paddingLeft)||0, r:parseFloat(cs.paddingRight)||0};
   if(window.SL_INSETS) for(const k in SA) SA[k]=Math.max(SA[k],SL_INSETS[k]||0); // the app measures these itself
   const rs = document.documentElement.style;
+  foldCheck();
   rs.setProperty('--sat',SA.t+'px'); rs.setProperty('--sab',SA.b+'px'); rs.setProperty('--sal',SA.l+'px'); rs.setProperty('--sar',SA.r+'px');
 }
 window.addEventListener('resize', resize);
@@ -3876,6 +3884,7 @@ let HUDP=null;
 function drawPadChevrons(r,P){
   const L=r.L, T=r.T; let near=null, nd=1e9;
   for(const p of r.pads){ const d=Math.abs(dxw(p.x,L.x,T.W)); if(d<nd){ nd=d; near=p; } }
+  const low=side=>H-SA.b-(side?170:222);   // clear of the buttons; the down button on the right stands higher
   const offs=[];
   for(const p of r.pads){
     const dx=dxw(p.x,L.x,T.W), s=P(L.x+dx,p.cy||p.y), col=padColor(r,p), on=s.z<1&&s.x>34&&s.x<W-34;
@@ -3884,12 +3893,12 @@ function drawPadChevrons(r,P){
       { const lb='target · ease in under '+U.spd(r.lim.vy*.7); ctx.font='500 15px '+FONT; const hw=ctx.measureText(lb).width/2+8; txt(lb,clamp(mx,SA.l+hw,W-SA.r-hw),my-12,15,col,'center',.95,500); }
     }
     if(cfg.padind!=='on'||on) continue;
-    offs.push({p,dx,col,left:dx<0,y:clamp(s.y,SA.t+110,H-SA.b-200),al:p===near?1:(GL.real?.92:.6)});
+    offs.push({p,dx,col,left:dx<0,y:clamp(s.y,SA.t+110,Math.min(H-SA.b-200,low(dx<0))),al:p===near?1:(GL.real?.92:.6)});
   }
   for(const side of [true,false]){
     const g=offs.filter(o=>o.left===side).sort((a,b)=>a.y-b.y);
     for(let i=1;i<g.length;i++) if(g[i].y-g[i-1].y<30) g[i].y=g[i-1].y+30;
-    const over=g.length?g[g.length-1].y-(H-SA.b-170):0; if(over>0) g.forEach(o=>o.y-=over);
+    const over=g.length?g[g.length-1].y-low(side):0; if(over>0) g.forEach(o=>o.y-=over);
   }
   for(const o of offs){
     const {p,dx,col,left,y,al}=o, x=left?SA.l+22:W-SA.r-22;
