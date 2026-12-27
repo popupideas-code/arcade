@@ -20,3 +20,7 @@ Used by the ocean test (`soft-landing/dive.js`), the first mission of the second
 Bigger or closer than life so they can be seen: the sea spiders, the comb jellies, the krill, the ice anemones (really under 2.5 cm) and how many animals live in one small place.
 
 To play it alone, open a page that sets `window.SL_ONLY = ['dive']` before the game loads. That page also shows the frame rate.
+
+## Sounds
+
+All made live in code, no recordings. The sonar is one steady 2,600 Hz tone with a long smooth fade, like the 1 to 10 kHz sonar of ships (https://dosits.org/iw2r). The imaging sonar on a real robot this size works at 200 kHz and more, which nobody can hear. The seal call is a run of short falling chirps.
