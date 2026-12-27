@@ -15,7 +15,7 @@ const CH=[
 ];
 const PATH=CH.reduce((a,c)=>a.concat(c.m),[]), chOf=id=>CH.findIndex(c=>c.m.includes(id));
 /* Control's lines. A line gets a voice once its clip voice/s_<key>.mp3 is recorded and its key is listed in CLIPS; until then it is text only. */
-const CLIPS=new Set([]);
+const CLIPS=new Set(['in1','in2','in3','in4','in5','in6','hired','heron','fleet','hadley','house','ch2','rmoon','ch3','ch4','rmars','ch5','ch6','home','rule','last']);
 const LINE={
  in1:'Radio check. Can you hear me? Good.',
  in2:'That ship is all of ExoFall. One ship, one voice on the radio, and as of today, one pilot.',
@@ -54,7 +54,8 @@ const next=()=>PATH.find(id=>!done(id))||null;
 const reached=id=>{ const i=PATH.indexOf(id), n=next(); return i>=0&&(!n||i<=PATH.indexOf(n)); };
 const chNow=()=>{ const n=next(); return n?chOf(n):CH.length-1; }, chName=i=>CH[i].home?'Home':'Chapter '+(i+1);
 const quote=(k,big)=>`<p class="say${big?' big':''}">“${LINE[k]}”</p>`;
-function speak(k){ if(CLIPS.has(k)) X.say(LINE[k],'s_'+k,0,'info'); }
+/* later: let the line that is playing finish first */
+function speak(k,later){ if(CLIPS.has(k)) X.talk('s_'+k,later); else X.hush(); }
 
 /* ---------- where the Story button leads ---------- */
 function tap(){
@@ -79,7 +80,7 @@ const titleHTML=()=>{ const n=next(); return `<button class="btn primary big sto
 /* ---------- results ---------- */
 /* called with the result of a flight. was: the story mission before it */
 function after(w,ok,was){
-  if(was!==w.id||G.chal) return 0; if(!ok||!done(w.id)){ if(!ok) mark('f_'+w.id); return 0; } return 1;
+  if(was!==w.id||G.chal) return 0; if(!ok||!done(w.id)){ if(!ok) mark('f_'+w.id); return 0; } if(AFTER[w.id]) speak(AFTER[w.id],1); return 1;
 }
 const AFTER={moon:'hired'};
 const resHTML=w=>`${w.id==='moon'&&X.logo?`<img class="storylogo" src="${X.logo}" alt="ExoFall">`:''}${AFTER[w.id]?quote(AFTER[w.id]):''}<button class="btn primary big" data-act="story">Continue the story</button>`;
@@ -87,7 +88,7 @@ const lostHTML=w=>w.id===next()&&had('f_'+w.id)>=3?'<button class="btn" data-act
 function skip(){ const n=next(); if(n&&had('f_'+n)>=3){ mark('sk_'+n); tap(); } }
 /* the very first flight is the guided one, and landing it counts */
 function firstLanding(){
-  const c=X.career(); c.stars.moon=(c.stars.moon||0)|1; c.flights++; c.wins++; X.save(); G.mode='results';
+  const c=X.career(); c.stars.moon=(c.stars.moon||0)|1; c.flights++; c.wins++; X.save(); G.mode='results'; speak(AFTER.moon,1);
   X.show(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${WBY.moon.color}"><h2 class="good">Touchdown</h2>${resHTML(WBY.moon)}</div></div>`);
 }
 
@@ -117,12 +118,12 @@ function shot(i){
   if(t) t.innerHTML=quote(s.k,1); const c=el('.cockpit'); if(c) c.className='cockpit'+(i===0?' dark on':''); if(i===0||i===3) X.hiss(i?.05:.09,i?1.2:3); if(i!==5) X.tone(1180,.07,'sine',.05); speak(s.k);
 }
 function endIntro(){
-  const again=sc.again; sc=null; mark('x_intro',1); GL.key=null; if(again){ page(); return; }
+  const again=sc.again; sc=null; X.hush(); mark('x_intro',1); GL.key=null; if(again){ page(); return; }
   if(next()!=='moon'){ tap(); return; } if(!G.seen){ X.tutorial(); return; } G.world=WBY.moon; X.launch();   // no menu: the last words lead straight into the landing
 }
 function act(a){
   if(!sc) return; if(sc.t<.5&&a==='talenext') return;
-  if(sc.kind==='still'){ if(++sc.i<sc.list.length) still(); else { const f=sc.then; sc=null; f(); } return; }
+  if(sc.kind==='still'){ if(++sc.i<sc.list.length) still(); else { const f=sc.then; sc=null; X.hush(); f(); } return; }
   if(a==='taleskip') endIntro(); else shot(sc.i+1);
 }
 function tick(dt){
@@ -202,5 +203,5 @@ function draw(){
   O.ball.userData.u.lit.value=lit; O.ball.userData.u.sun.value.copy(low?O.low:O.sun); GL.dl.intensity=1.05*lit; O.E.eu.sun.value.copy(alone?LONE:O.sun); O.E.eu.t.value=clk*.0002; if(alone) GL.dl.position.set(-.7,.5,-.8); else GL.dl.position.copy(O.sun);
   S.flame.visible=S.nozGlow.visible=thr>0; if(thr){ S.flame.scale.set(1,(4+9*thr)*(.88+Math.random()*.24),1); S.nozGlow.scale.setScalar(6+8*thr); } S.navL.visible=Math.sin(clk*3)>.2; S.navR.visible=Math.sin(clk*3+1.6)>.2; S.strobe.visible=alone?O.L.u.red.value>0:clk%1.3<.12;
 }
-return {CH,PATH,LINE,CLIPS,next,reached,done,had,tap,page,titleHTML,after,resHTML,lostHTML,skip,firstLanding,intro,act,tick,live,busy,build,draw,get key(){ return sc; }};
+return {CH,PATH,LINE,CLIPS,next,reached,done,had,tap,page,titleHTML,after,resHTML,lostHTML,skip,fleet:()=>{ speak('fleet',1); return LINE.fleet; },firstLanding,intro,act,tick,live,busy,build,draw,get key(){ return sc; }};
 };
