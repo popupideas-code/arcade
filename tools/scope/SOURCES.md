@@ -1,0 +1,28 @@
+# Telescope missions: test page
+
+A page to try three parts before any of it goes into the game: save Hubble (seen from outside), real pictures, and the Webb mirror puzzle that leads to Enceladus. It lives in `tools/` so that the app build does not pick it up. Open `index.html` from any web server.
+
+## Pictures
+All are real, only cut and made smaller. Credits must stay on screen with the picture. ESA pictures are CC BY 4.0.
+
+| File | Source id | Credit |
+|---|---|---|
+| h-pillars, pair-h | ESA/Hubble heic1501a | NASA, ESA/Hubble and the Hubble Heritage Team |
+| h-wester | ESA/Hubble heic1509a | NASA, ESA, the Hubble Heritage Team (STScI/AURA), A. Nota (ESA/STScI), and the Westerlund 2 Science Team |
+| h-sombrero | ESA/Hubble opo0328a | NASA/ESA and The Hubble Heritage Team (STScI/AURA) |
+| w-cliffs | ESA/Webb weic2205a | NASA, ESA, CSA, and STScI |
+| w-deep | ESA/Webb weic2209a | NASA, ESA, CSA, and STScI |
+| pair-w | ESA/Webb weic2216b | NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI) |
+| w-enc | ESA/Webb weic2314a | NASA, ESA, CSA, STScI, G. Villanueva (NASA’s Goddard Space Flight Center), A. Pagan (STScI) |
+| c-rings | PIA17144 | NASA/JPL-Caltech/Space Science Institute |
+| c-jets | PIA11688 | NASA/JPL/Space Science Institute |
+| c-moon | PIA06254 (false colour) | NASA/JPL/Space Science Institute |
+
+`pair-h` was turned and scaled to lie over `pair-w`: rotation 37.571 degrees, scale 0.63953, Hubble point (268, 95) on Webb point (295.526, 135.704) in frames 600 px high, then both cut at x 112, y 106, 230 by 298.
+
+## 3D models
+`hubble.bin` and `webb.bin` come from NASA's 3D Resources: "Hubble Space Telescope (A)" and "James Webb Space Telescope (B)". They were changed from GLB to a plain list of points so that no loader is needed. The part `bracket1-sm` of the Hubble model was left out. The soft capture ring at Hubble's back and the player's ship are drawn in `space.js`.
+
+## Facts still to check at the source before the game uses them
+- Webb's mirror work took about three months, and the accuracy is less than the width of a virus.
+- The ages, sizes and star counts in the texts for Westerlund 2 and the Cosmic Cliffs.

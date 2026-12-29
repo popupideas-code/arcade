@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ExoFall telescope missions</title>
+<meta name="claude:search" content="A playable test of two space telescope missions for a phone game. The player flies around the Hubble telescope from an outside view, latches on and pushes it to a higher orbit, takes real Hubble pictures, lines up the mirrors of the Webb telescope in a three part puzzle, and follows a water plume to Enceladus. Dark space scenes with real NASA and ESA pictures.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="dark">
+<style>
+@font-face{font-family:'Big Shoulders Display';font-weight:100 900;font-display:swap;src:url(big-shoulders.woff2) format('woff2')}
+:root{--night:#070912;--ink:#fbe9d0;--dim:rgba(251,233,208,.66);--line:rgba(251,233,208,.24);--teal:#35e0c9;--gold:#ffd23d;--green:#5dff8a;--red:#ff6f7d;--amber:#ff9a3c;--font:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;
+  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:500 18px/1.35 var(--font);overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;pointer-events:none}
+#ui>*{position:absolute;inset:0}
+button{font:700 21px/1.1 var(--font);color:var(--ink);background:rgba(7,9,18,.62);border:2px solid var(--teal);border-radius:12px;padding:14px 18px;min-height:48px;cursor:pointer;pointer-events:auto;touch-action:none}
+button.go{background:var(--teal);color:var(--night);font-size:24px}
+button:active,button.on{background:var(--ink);color:var(--night)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pad{padding:calc(var(--t) + 16px) calc(var(--r) + 18px) calc(var(--b) + 18px) calc(var(--l) + 18px)}
+.sheet{display:flex;flex-direction:column;justify-content:flex-end;gap:12px;pointer-events:auto;overflow:auto;touch-action:pan-y}
+.sheet>*{width:100%;max-width:560px}
+.fade{background:linear-gradient(180deg,rgba(7,9,18,0) 20%,rgba(7,9,18,.86) 62%)}
+.shade{background:rgba(7,9,18,.8);justify-content:center}
+h1{font-size:clamp(44px,13vw,74px);font-weight:900;line-height:.9}
+h2{font-size:36px;font-weight:900;line-height:1}
+.dim{color:var(--dim)}
+.credit{font-size:14px;color:var(--dim);line-height:1.25}
+.list{display:flex;flex-direction:column;gap:9px}
+.list button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;border-color:var(--line);font-size:23px;padding:12px 16px}
+.list button small{font-weight:500;font-size:17px;color:var(--dim);grid-column:1}
+.list button b{grid-row:1/3;grid-column:2;align-self:center;color:var(--gold);font-size:22px;letter-spacing:2px}
+.list button:active small{color:inherit}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:1 1 130px}
+.seg{flex-wrap:nowrap}.row.seg button{flex:1 1 0}.seg button{border-color:var(--line);padding:10px;min-height:44px;font-size:19px}.seg button.on{background:var(--ink);color:var(--night)}
+.how{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:baseline}.how b{color:var(--gold);font-size:20px}
+.hud{pointer-events:none}
+.msg{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--t) + 112px);width:min(88vw,460px);text-align:center;font-size:21px;font-weight:700;color:#ffd98a;text-shadow:0 1px 6px #000}
+.msg span{display:inline-block;padding:4px 12px;border-radius:10px;background:rgba(7,9,18,.78)}
+.goal{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--b) + 10px);background:rgba(7,9,18,.76);color:var(--green);font-weight:700;border-radius:9px;padding:6px 13px;font-size:18px;text-align:center;max-width:94vw;width:max-content}
+.gauges{position:absolute;left:calc(var(--l) + 14px);top:calc(var(--t) + 12px);width:158px;background:rgba(7,9,18,.55);border-radius:10px;padding:8px 10px;font-weight:700;font-size:17px;display:grid;gap:5px}
+.gauges i{display:block;height:6px;background:rgba(251,233,208,.18);border-radius:3px;overflow:hidden}.gauges i::before{content:'';display:block;height:100%;width:var(--v,0%);background:currentColor}
+.quit{position:absolute;right:calc(var(--r) + 12px);top:calc(var(--t) + 12px);padding:8px 13px;min-height:44px;font-size:17px;border-color:var(--line)}
+#stick{position:absolute;left:calc(var(--l) + 20px);bottom:calc(var(--b) + 62px);width:138px;height:138px;border-radius:50%;border:2.5px solid var(--line);background:rgba(7,9,18,.45);pointer-events:auto;touch-action:none}
+#stick span{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(251,233,208,.45)}
+.btns{position:absolute;right:calc(var(--r) + 18px);bottom:calc(var(--b) + 62px);display:grid;gap:10px;width:118px}
+.btns button{padding:0;height:62px}
+.btns .two button{font-size:34px}.btns .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.scope{position:absolute;right:calc(var(--r) + 14px);top:calc(var(--t) + 66px);width:128px;height:150px}
+.point{position:absolute;left:0;top:0;font-weight:700;font-size:16px;color:var(--green);text-align:center;white-space:nowrap;text-shadow:0 1px 4px #000}
+.point::before{content:'';display:block;width:15px;height:15px;border:3px solid currentColor;transform:rotate(45deg);margin:0 auto 5px}
+.latch{position:absolute;left:50%;bottom:calc(var(--b) + 58px);transform:translateX(-50%);display:grid;justify-items:center;gap:12px}
+.latch canvas{width:230px;height:230px}.latch button{width:230px;height:64px}
+#lever{position:absolute;right:calc(var(--r) + 20px);bottom:calc(var(--b) + 62px);width:84px;height:min(44vh,330px);border-radius:16px;border:2.5px solid var(--line);background:rgba(7,9,18,.55);pointer-events:auto;touch-action:none;overflow:hidden}
+#lever::before{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--v,0%);background:linear-gradient(0deg,#ff6a2a,#ffd23d)}
+#lever b{position:absolute;left:0;right:0;bottom:calc(var(--v,0%) - 14px);height:28px;background:var(--ink);border-radius:8px}
+#lever span{position:absolute;top:10px;left:0;right:0;text-align:center;font-weight:700;font-size:17px;text-shadow:0 1px 4px #000}
+.trace{position:absolute;left:calc(var(--l) + 14px);bottom:calc(var(--b) + 62px);width:min(58vw,330px);height:150px;background:rgba(7,9,18,.6);border-radius:12px}
+canvas.full{width:100%;height:100%;display:block}
+.photo{background:#000;pointer-events:auto;touch-action:none;overflow:hidden}
+.photo canvas{position:absolute;inset:0;width:100%;height:100%}
+.cap{position:absolute;inset:auto 0 0 0;padding-top:70px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.86) 45%);display:grid;gap:9px;pointer-events:none}
+.cap>*{max-width:600px}
+.cap button{justify-self:start}
+input[type=range]{width:100%;height:44px;margin:0;pointer-events:auto;touch-action:none;accent-color:var(--gold)}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:var(--night);z-index:5}
+#load i{display:block;width:220px;height:6px;border-radius:3px;background:rgba(251,233,208,.18);overflow:hidden;margin:auto}#load i::before{content:'';display:block;height:100%;width:var(--v,4%);background:var(--teal)}
+@media (orientation:landscape) and (max-height:520px){.shade,.fade{justify-content:flex-start}.fade{background:linear-gradient(90deg,rgba(7,9,18,.88) 45%,rgba(7,9,18,0))}.side .cap{width:42vw;top:0;background:none;display:flex;flex-direction:column;justify-content:center;gap:8px}.side .cap .go{align-self:flex-start}.sheet>*{max-width:min(62vw,560px)}h1{font-size:44px}
+  .msg{top:calc(var(--t) + 14px);width:44vw}.latch{left:auto;right:calc(var(--r) + 20px);transform:none;bottom:calc(var(--b) + 16px)}.latch canvas{width:170px;height:170px}.latch button{width:170px}#stick,.btns,#lever,.trace{bottom:calc(var(--b) + 22px)}.trace{height:110px;left:calc(var(--l) + 14px)}.scope{right:calc(var(--r) + 150px);top:calc(var(--t) + 10px)}#lever{height:56vh}}
+</style>
+</head>
+<body>
+<div id="load"><h2>ExoFall</h2><p class="dim" id="loadt">Loading the telescopes</p><i></i></div>
+<canvas id="gl"></canvas>
+<div id="ui"></div>
+<script src="three.min.js"></script>
+<script src="kit.js"></script>
+<script src="space.js"></script>
+<script src="hubble.js"></script>
+<script src="photos.js"></script>
+<script src="webb.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
