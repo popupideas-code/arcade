@@ -106,8 +106,9 @@ function still(){
 
 /* ---------- the intro ---------- */
 const SHOTS=[{k:'in1',d:5},{k:'in2',d:9},{k:'in3',d:9.5},{k:'in4',d:15},{k:'in5',d:8.5},{k:'in6',d:6}];
-function intro(again){
-  X.leave(); G.mode='tale'; G.story=1; const cut=next()!=='moon'||again; sc={kind:'intro',i:-1,t:0,T:0,again,shots:cut?SHOTS.slice(0,5):SHOTS}; new Image().src='img/st-ridge.webp';
+/* back: where to go afterwards when it was started from the settings */
+function intro(again,back){
+  X.leave(); G.mode='tale'; G.story=1; const cut=next()!=='moon'||again; sc={kind:'intro',i:-1,t:0,T:0,again,back,shots:cut?SHOTS.slice(0,5):SHOTS}; new Image().src='img/st-ridge.webp';
   X.show(`<div class="screen tale" data-act="talenext"><div class="talepic" style="background-image:url(img/st-ridge.webp);opacity:0"></div><div class="cockpit"><svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="ckm" cx=".5" cy="1.5" r="1.2"><stop offset=".84" stop-color="#8d8a84"/><stop offset=".87" stop-color="#2a2a2e"/><stop offset=".9" stop-color="#04050a"/></radialGradient><linearGradient id="ckp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1117"/><stop offset="1" stop-color="#030406"/></linearGradient></defs><path fill="#030407" d="M-600 0H1000V800H-600Z"/>
     <g stroke="#141a22" stroke-width="9" stroke-linejoin="round" fill="url(#ckm)"><path d="M70 170H182V360Z"/><path d="M330 170H218V360Z"/></g><path fill="url(#ckp)" d="M-600 440L60 420H340L1000 440V800H-600Z"/>
     <g fill="none" stroke="#1a232c" stroke-width="2.5"><circle cx="110" cy="520" r="30"/><circle cx="290" cy="520" r="30"/><path d="M110 520L128 503M290 520L275 500M70 580H150M250 580H330"/><path d="M80 600h14v14h-14zM103 600h14v14h-14zM126 600h14v14h-14zM260 600h14v14h-14zM283 600h14v14h-14zM306 600h14v14h-14z"/></g></svg><u></u></div><div class="taleshade"></div><div class="row"><div class="grow"></div><button class="btn small" data-act="taleskip">Skip</button></div><div class="grow"></div><div class="taletext" aria-live="polite"></div></div>`);
@@ -119,7 +120,7 @@ function shot(i){
   if(t) t.innerHTML=quote(s.k,1); const c=el('.cockpit'); if(c) c.className='cockpit'+(i===0?' dark on':''); if(i===0||i===3) X.hiss(i?.05:.09,i?1.2:3); if(i!==5) X.tone(1180,.07,'sine',.05); speak(s.k);
 }
 function endIntro(){
-  const again=sc.again; sc=null; X.hush(); mark('x_intro',1); GL.key=null; if(again){ page(); return; }
+  const again=sc.again, back=sc.back; sc=null; X.hush(); mark('x_intro',1); GL.key=null; if(again){ if(back) back(); else page(); return; }
   if(next()!=='moon'){ tap(); return; } if(!G.seen){ X.tutorial(); return; } G.world=WBY.moon; X.launch();   // no menu: the last words lead straight into the landing
 }
 function act(a){
