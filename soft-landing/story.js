@@ -68,15 +68,23 @@ function open(id){
   if(id==='moon'&&!G.seen){ X.tutorial(); return; }
   G.story=1; X.pick(id);
 }
+/* a finished or skipped mission flown again from the chapters. The story stays where it was, and leaving the mission leads back to its row */
+let from=null;
+function redo(id){ if(!done(id)) return; X.leave(); G.story=1; from=id; X.pick(id); }
+/* the scenes of a chapter that have been seen */
+const seen=i=>CH[i].m.concat(CH[i].home?['end']:[]).reduce((a,id)=>a.concat(BEFORE[id]||[]),[]).filter(s=>had('x_'+s.k));
+function rewatch(i){ const q=CH[i]?seen(i):[]; if(q.length){ X.leave(); scenes(q,page); } }
 function page(){
   X.leave(); G.story=0; G.mode='story'; const n=next(), c=chNow(), over=!n;
   X.show(`<div class="screen"><div class="row"><button class="btn small" data-act="title">Title</button><div class="grow"></div><button class="btn small" data-act="play">All missions</button></div>
     <h2>${over?'The story so far':chName(c)}</h2>${over?'<p class="sub">You have flown it all. Every mission is open to fly again.</p>'+X.more():`<p class="sub">${CH[c].home?'One flight left.':CH[c].n}</p>
     <button class="btn primary big launch" data-act="story">${had('x_intro')?'Next: '+WBY[n].name:'Start the story'}</button>`}
-    ${CH.map((q,i)=>i>c?(q.home?'':`<div class="crow off"><span><b>Chapter ${i+1}</b></span></div>`):`<h3>${q.home?'Home':chName(i)+': '+q.n}</h3><div class="stack">${q.m.map(id=>{ const w=WBY[id], ok=done(id); return `<button class="up storyrow${id===n?' on':''}" ${ok?`data-act="pick" data-id="${id}"`:id===n?'data-act="story"':'disabled'}><span><b style="color:${w.color}">${w.name}</b><small>${flown(id)?'Done':ok?'Skipped. Tap to fly it':id===n?'Next':'Later'}</small></span><span class="px">${flown(id)?X.stars(id):''}</span></button>`; }).join('')}</div>`).join('')}
+    ${CH.map((q,i)=>i>c?(q.home?'':`<div class="crow off"><span><b>Chapter ${i+1}</b></span></div>`):`<div class="row chrow"><h3 class="grow">${q.home?'Home':chName(i)+': '+q.n}<small>${q.m.filter(flown).length} of ${q.m.length} done</small></h3>${seen(i).length?`<button class="btn small" data-act="storyscenes" data-i="${i}" aria-label="Watch the scenes of ${q.home?'Home':chName(i)} again">Scenes</button>`:''}</div><div class="stack">${q.m.map(id=>{ const w=WBY[id], ok=done(id); return `<button class="up storyrow${id===n?' on':''}" ${ok?`data-act="storyredo" data-id="${id}"`:id===n?'data-act="story"':'disabled'}><span><b style="color:${w.color}">${w.name}</b><small>${flown(id)?'Done. Fly again':ok?'Skipped. Fly it now':id===n?'Next':'Later'}</small></span><span class="px">${flown(id)?X.stars(id):''}</span></button>`; }).join('')}</div>`).join('')}
     ${had('x_intro')?'<button class="btn" data-act="intro">Watch the intro again</button>':''}</div>`);
+  if(from){ const b=el(`[data-id="${from}"]`); from=null; if(b) b.scrollIntoView({block:'center'}); }
 }
 const titleHTML=()=>{ const n=next(); return `<button class="btn primary big storybtn" data-act="story">Story<small>${!had('x_intro')&&n==='moon'?'Your first day':n?'Next: '+WBY[n].name:'Complete'}</small></button>`; };
+const begun=()=>!!had('x_intro')||PATH.some(done);
 
 /* ---------- results ---------- */
 /* called with the result of a flight. was: the story mission before it */
@@ -204,5 +212,5 @@ function draw(){
   O.ball.userData.u.lit.value=lit; O.ball.userData.u.sun.value.copy(low?O.low:O.sun); GL.dl.intensity=1.05*lit; O.E.eu.sun.value.copy(alone?LONE:O.sun); O.E.eu.t.value=clk*.0002; if(alone) GL.dl.position.set(-.7,.5,-.8); else GL.dl.position.copy(O.sun);
   S.flame.visible=S.nozGlow.visible=thr>0; if(thr){ S.flame.scale.set(1,(4+9*thr)*(.88+Math.random()*.24),1); S.nozGlow.scale.setScalar(6+8*thr); } S.navL.visible=Math.sin(clk*3)>.2; S.navR.visible=Math.sin(clk*3+1.6)>.2; S.strobe.visible=alone?O.L.u.red.value>0:clk%1.3<.12;
 }
-return {CH,PATH,LINE,CLIPS,next,reached,done,had,tap,page,titleHTML,after,resHTML,lostHTML,skip,fleet:()=>{ speak('fleet',1); return LINE.fleet; },firstLanding,intro,act,tick,live,busy,build,draw,get key(){ return sc; }};
+return {CH,PATH,LINE,CLIPS,next,reached,done,had,tap,page,redo,rewatch,begun,titleHTML,after,resHTML,lostHTML,skip,fleet:()=>{ speak('fleet',1); return LINE.fleet; },firstLanding,intro,act,tick,live,busy,build,draw,get key(){ return sc; }};
 };
