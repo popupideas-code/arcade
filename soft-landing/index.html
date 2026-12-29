@@ -85,6 +85,7 @@ h2{font-size:38px;font-weight:900;line-height:1}
 .set input[type=range]{width:100%;accent-color:var(--teal);touch-action:auto}
 .storybtn small{display:block;font-size:16px;font-weight:600;margin-top:5px;opacity:.75}
 .storyrow:disabled{opacity:.45}.storyrow .stars{font-size:19px}
+.half>.btn{flex:1;min-width:0}.chrow{margin-top:8px}.chrow h3 small{display:block;font-size:16px;font-weight:500;color:var(--dim);margin-top:3px}
 .storylogo{width:100%;max-width:420px;align-self:center}
 .say{font-size:22px;line-height:1.25;font-weight:600;font-style:italic}.say.big{font-size:27px;font-style:normal;text-shadow:0 2px 10px #000,0 0 2px #000;max-width:560px;text-wrap:balance}
 .screen.tale{background:transparent;overflow:hidden;touch-action:manipulation}.tale>.row,.taletext,.talehead{position:relative;z-index:2}
@@ -2178,7 +2179,7 @@ function togglePause(){
       <button class="btn primary big" data-act="resume">Resume</button>
       ${G.tutorial||G.chal||G.mode==='eva'||SEAS[G.world&&G.world.id]?'':'<button class="btn" data-act="newseed">Restart with a new seed</button>'}
       <button class="btn" data-act="settings" data-back="pause">Settings</button>
-      <button class="btn warn" data-act="quit">${G.tutorial?'Skip tutorial':G.story?'Back to the story':'Back to worlds'}</button></div></div>`);
+      <button class="btn warn" data-act="quit">${G.tutorial?'Skip tutorial':G.story?'Back to the chapters':'Back to worlds'}</button></div></div>`);
   } else { showUiScreen(''); if(G.mode==='fly'||G.mode==='ascent') setControls(true); if(G.mode==='dock') setDockCtl(true); if(G.mode==='board') boardPanel(); if(G.mode==='eva') evaUi(); if(G.mode==='mine'&&mine&&mine.phase==='ready') showMineReady(); }
 }
 /* the tutorial goes on by itself after a landing or a crash, but never while the game is paused */
@@ -2291,7 +2292,7 @@ function renderTitle(){   // the logo's size is given so the buttons below don't
   showUiScreen(`<div class="screen clear title"><div style="height:2vh"></div>
     <div class="stack">${BRAND?`<img src="${BRAND.logo}" alt="${BRAND.name}" width="1400" height="363" style="display:block;width:100%;height:auto;max-width:560px">`:'<div class="logo">Soft<br><i>Landing</i></div>'}<p class="sub">Real gravity. One engine. Touch down without breaking anything.</p></div>
     <div class="grow"></div>
-    <div class="stack">${STY?STY.titleHTML()+'<button class="btn" data-act="play">All missions</button>':'<button class="btn primary big" data-act="play">Play</button>'}${ONLY?'':'<button class="btn" data-act="daily">Daily challenge</button>'}<button class="btn" data-act="settings" data-back="title">Settings</button>${NATIVE&&NATIVE.gameCenter?'<button class="btn" data-act="gamecenter">Game Center</button>':''}${verHTML}</div></div>`);
+    <div class="stack">${STY?STY.titleHTML()+(STY.begun()?'<div class="row half"><button class="btn" data-act="storypage">Chapters</button><button class="btn" data-act="play">All missions</button></div>':'<button class="btn" data-act="play">All missions</button>'):'<button class="btn primary big" data-act="play">Play</button>'}${ONLY?'':'<button class="btn" data-act="daily">Daily challenge</button>'}<button class="btn" data-act="settings" data-back="title">Settings</button>${NATIVE&&NATIVE.gameCenter?'<button class="btn" data-act="gamecenter">Game Center</button>':''}${verHTML}</div></div>`);
 }
 function renderDaily(){
   const w=dailyWorld(); G.chal={w}; G.story=0; G.world=w; G.sel={}; G.mode='loadout'; const q=dailyRec(), left=DAILY_TRIES-q.tries;
@@ -2370,7 +2371,7 @@ function renderLoadout(){
   const crashes=G.crashes[w.id+'|'+G.seed]||0;
   const payTxt=w.kind==='mine'?'Rock, metal, rare ore':'x1 to x3 pads';
   showUiScreen(`<div class="screen" style="--c:${w.color}">
-    <div class="row"><button class="btn small" data-act="${G.story?'storypage':'back'}">${G.story?'Story':'Worlds'}</button><div class="grow"></div><span class="chip">${free?'Free play':fmtM(career.budget)}</span></div>
+    <div class="row"><button class="btn small" data-act="${G.story?'storypage':'back'}">${G.story?'Chapters':'Worlds'}</button><div class="grow"></div><span class="chip">${free?'Free play':fmtM(career.budget)}</span></div>
     <h2 style="color:${w.color}">${w.name}</h2>
     <button class="btn primary big launch" data-act="launch" ${can?'':'disabled'}>${can?'Launch'+(free||cost<=0?'':' · '+fmtM(cost)):'Not enough budget'}</button>
     <div class="facts">${w.kind==='rescue'
@@ -2470,7 +2471,7 @@ function showResults(){
     <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">${SEAS[w.id]?'':'Seed '+G.seed}</span></div>
     ${head}${SC&&!G.chal&&!res.story?SC.resHTML(w,res):''}${rewardHTML(w,res)}${res.ok&&!G.chal?flightResHTML(r,res):''}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${res.story?STY.resHTML(w)+retry.replace('primary big',''):retry}${STY&&!res.ok?STY.lostHTML(w):''}
     ${broke?'<button class="btn warn" data-act="bailout2">Request a bailout (+$12.0M, -500 score)</button>':''}
-    <button class="btn" data-act="quit">${G.story?'Back to the story':'Back to worlds'}</button></div></div>`);
+    <button class="btn" data-act="quit">${G.story?'Back to the chapters':'Back to worlds'}</button></div></div>`);
 }
 const THREED=typeof THREE!=='undefined';
 function segHTML(label,key,opts){
@@ -2556,6 +2557,8 @@ function act(a,d){
     case 'title': leave(); renderTitle(); break;
     case 'story': STY.tap(); break;
     case 'storypage': STY.page(); break;
+    case 'storyredo': STY.redo(d.id); break;
+    case 'storyscenes': STY.rewatch(+d.i); break;
     case 'storyskip': STY.skip(); break;
     case 'intro': STY.intro(true,d.from==='settings'?()=>{ G.mode=G.back==='select'?'select':'title'; G.story=0; renderSettings(); }:0); break;
     case 'talenext': case 'taleskip': STY.act(a); break;
