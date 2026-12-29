@@ -30,5 +30,5 @@ All are real, only cut and made smaller. Credits must stay on screen with the pi
 - The Pillars’ distance and the weight of the Sombrero’s black hole.
 
 ## Point Webb: what is real and what is not
-- Real, from STScI's JWST documentation: it turns with reaction wheels. It must look between 85 and 135 degrees away from the Sun, and may go all the way around. Sunlight on the shield fills the wheels with spin, and small thrusters empty them, which uses fuel. The fuel may last more than 20 years.
-- Changed for the game: it turns and fills up in seconds instead of hours, the four places are not at their true positions in the sky, and the mirror's warming is a simple gauge that starts at 45 K.
+- Real, from STScI's JWST documentation: it turns with reaction wheels. It must look between 85 and 135 degrees away from the Sun, and may go all the way around. Sunlight on the shield makes the wheels spin faster, and small thrusters slow them down, which uses fuel. The fuel may last more than 20 years.
+- Changed for the game: it turns and its wheels speed up in seconds instead of hours, the four places are not at their true positions in the sky, and the mirror's warming is a simple gauge that starts at 45 K.
