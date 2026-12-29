@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ExoFall telescope missions</title>
-<meta name="claude:search" content="A playable test of two space telescope missions for a phone game. The player flies around the Hubble telescope from an outside view, latches on and pushes it to a higher orbit, takes real Hubble pictures, lines up the mirrors of the Webb telescope in a three part puzzle, and follows a water plume to Enceladus. Dark space scenes with real NASA and ESA pictures.">
+<meta name="claude:search" content="A playable test of two space telescope missions for a phone game. The player flies around the Hubble telescope from an outside view, latches on and pushes it to a higher orbit, takes real Hubble pictures, lines up the mirrors of the Webb telescope in a three part puzzle, turns it around the sky, and follows a water plume to Enceladus. Dark space scenes with real NASA and ESA pictures.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
 <style>
@@ -60,6 +60,8 @@ h2{font-size:36px;font-weight:900;line-height:1}
 #lever b{position:absolute;left:0;right:0;bottom:calc(var(--v,0%) - 14px);height:28px;background:var(--ink);border-radius:8px}
 #lever span{position:absolute;top:10px;left:0;right:0;text-align:center;font-weight:700;font-size:17px;text-shadow:0 1px 4px #000}
 .trace{position:absolute;left:calc(var(--l) + 14px);bottom:calc(var(--b) + 62px);width:min(58vw,330px);height:150px;background:rgba(7,9,18,.6);border-radius:12px}
+.sky{position:absolute;left:calc(var(--l) + 14px);right:calc(var(--r) + 14px);top:calc(var(--t) + 126px);width:calc(100% - var(--l) - var(--r) - 28px);height:56px;border-radius:9px}
+.msg.low{top:44.5%}
 canvas.full{width:100%;height:100%;display:block}
 .photo{background:#000;pointer-events:auto;touch-action:none;overflow:hidden}
 .photo canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -70,7 +72,7 @@ input[type=range]{width:100%;height:44px;margin:0;pointer-events:auto;touch-acti
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:var(--night);z-index:5}
 #load i{display:block;width:220px;height:6px;border-radius:3px;background:rgba(251,233,208,.18);overflow:hidden;margin:auto}#load i::before{content:'';display:block;height:100%;width:var(--v,4%);background:var(--teal)}
 @media (orientation:landscape) and (max-height:520px){.shade,.fade{justify-content:flex-start}.fade{background:linear-gradient(90deg,rgba(7,9,18,.88) 45%,rgba(7,9,18,0))}.side .cap{width:42vw;top:0;background:none;display:flex;flex-direction:column;justify-content:center;gap:8px}.side .cap .go{align-self:flex-start}.side.scan .cap{justify-content:flex-end}.sheet>*{max-width:min(62vw,560px)}h1{font-size:44px}
-  .msg{top:calc(var(--t) + 14px);width:44vw}.latch{left:auto;right:calc(var(--r) + 20px);transform:none;bottom:calc(var(--b) + 16px)}.latch canvas{width:170px;height:170px}.latch button{width:170px}#stick,.btns,#lever,.trace{bottom:calc(var(--b) + 22px)}.trace{height:110px;left:calc(var(--l) + 14px)}.scope{right:calc(var(--r) + 150px);top:calc(var(--t) + 10px)}#lever{height:56vh}}
+  .msg{top:calc(var(--t) + 14px);width:44vw}.latch{left:auto;right:calc(var(--r) + 20px);transform:none;bottom:calc(var(--b) + 16px)}.latch canvas{width:170px;height:170px}.latch button{width:170px}#stick,.btns,#lever,.trace{bottom:calc(var(--b) + 22px)}.trace{height:110px;left:calc(var(--l) + 14px)}.scope{right:calc(var(--r) + 150px);top:calc(var(--t) + 10px)}#lever{height:56vh}.sky{left:calc(var(--l) + 236px);right:auto;width:calc(100% - 340px - var(--l) - var(--r));top:calc(var(--t) + 12px);height:50px}.msg.low{top:auto;bottom:calc(var(--b) + 56px);width:42vw}}
 </style>
 </head>
 <body>
@@ -81,7 +83,7 @@ input[type=range]{width:100%;height:44px;margin:0;pointer-events:auto;touch-acti
 <script src="kit.js"></script>
 <script src="space.js"></script>
 <script src="hubble.js"></script>
-<script src="photos.js"></script><script src="enceladus.js"></script>
+<script src="photos.js"></script><script src="enceladus.js"></script><script src="point.js"></script>
 <script src="webb.js"></script>
 <script src="main.js"></script>
 </body>

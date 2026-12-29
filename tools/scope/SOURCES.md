@@ -20,9 +20,15 @@ All are real, only cut and made smaller. Credits must stay on screen with the pi
 
 `pair-h` was turned and scaled to lie over `pair-w`: rotation 37.571 degrees, scale 0.63953, Hubble point (268, 95) on Webb point (295.526, 135.704) in frames 600 px high, then both cut at x 112, y 106, 230 by 298.
 
+`c-jets` is turned upside down when it is shown, so that the edge with the jets meets the bottom edge of the moon in `c-moon`.
+
 ## 3D models
 `hubble-model.js` and `webb-model.js` come from NASA's 3D Resources: "Hubble Space Telescope (A)" and "James Webb Space Telescope (B)". They were changed from GLB to a plain list of points so that no loader is needed. The part `bracket1-sm` of the Hubble model was left out. The soft capture ring at Hubble's back and the player's ship are drawn in `space.js`.
 
 ## Facts still to check at the source before the game uses them
 - The age of the Westerlund 2 cluster. NASA gives 1 to 2 million years for its faint young stars.
 - The Pillars’ distance and the weight of the Sombrero’s black hole.
+
+## Point Webb: what is real and what is not
+- Real, from STScI's JWST documentation: it turns with reaction wheels. It must look between 85 and 135 degrees away from the Sun, and may go all the way around. Sunlight on the shield fills the wheels with spin, and small thrusters empty them, which uses fuel. The fuel may last more than 20 years.
+- Changed for the game: it turns and fills up in seconds instead of hours, the four places are not at their true positions in the sky, and the mirror's warming is a simple gauge that starts at 45 K.

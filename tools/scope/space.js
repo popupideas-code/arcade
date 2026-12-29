@@ -5,7 +5,7 @@ window.S3 = (() => {
 const {TAU, clamp, lerp} = X, T = THREE, V = (x=0,y=0,z=0) => new T.Vector3(x,y,z), Y = V(0,1,0);
 const R = new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,powerPreference:'high-performance'}); R.autoClear=false; R.outputEncoding=T.sRGBEncoding; R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.05;
 const cam=new T.PerspectiveCamera(55,1,.1,900), fcam=new T.PerspectiveCamera(55,1,.02,900), near=new T.Scene(), far=new T.Scene(), SUN=V(-.52,.55,.65).normalize();
-const sun=new T.DirectionalLight(0xfff3e0,2.7); sun.position.copy(SUN).multiplyScalar(60); near.add(sun); const hemi=new T.HemisphereLight(0x223044,0x4f87c9,.75); near.add(hemi);
+const sun=new T.DirectionalLight(0xfff3e0,2.7); near.add(sun); const hemi=new T.HemisphereLight(0x223044,0x4f87c9,.75); near.add(hemi); /* the usual light. A part that changes it calls this when it ends */ const light=()=>{ sun.position.copy(SUN).multiplyScalar(60); sun.intensity=2.7; hemi.color.setHex(0x223044); hemi.groundColor.setHex(0x4f87c9); hemi.intensity=.75; }; light();
 const tx=(n,srgb=true) => { const t=new T.Texture(); if(srgb) t.encoding=T.sRGBEncoding; t.anisotropy=8; X.img(n).then(i => { t.image=i; t.needsUpdate=true; }).catch(()=>{}); return t; };
 /* the light that shiny foil reflects: black sky, a hot sun and the blue Earth underneath */
 { const s=new T.Scene(), m=new T.Mesh(new T.SphereGeometry(50,32,20),new T.ShaderMaterial({side:T.BackSide,uniforms:{s:{value:SUN}},vertexShader:'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -66,5 +66,5 @@ let ft=0, fn=0, ls=0; function pace(){ const n=performance.now(), d=n-ls; ls=n; 
 const fov=() => X.W<X.H?66:48;
 function draw(){ pace(); cam.updateProjectionMatrix(); fcam.fov=cam.fov; fcam.quaternion.copy(cam.quaternion); fcam.updateProjectionMatrix(); R.clear(); R.render(far,fcam); R.clearDepth(); R.render(near,cam); }
 const proj=v => { const p=v.clone().project(cam); return {x:(p.x*.5+.5)*X.W,y:(-p.y*.5+.5)*X.H,b:p.z>1}; };
-return {T,V,Y,R,cam,near,far,globe,air,sky,hubble,webb,ship,NOSE,flex,burn,puff,stepFx,hoops,fov,draw,proj,setAlt,sun,hemi,loadHubble,loadWebb,get alt(){ return ALT; }};
+return {T,V,Y,R,cam,near,far,globe,air,sky,hubble,webb,ship,NOSE,flex,burn,puff,stepFx,hoops,fov,draw,proj,setAlt,sun,hemi,light,loadHubble,loadWebb,get alt(){ return ALT; }};
 })();
