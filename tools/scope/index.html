@@ -22,7 +22,7 @@ button.go{background:var(--teal);color:var(--night);font-size:24px}
 button:active,button.on{background:var(--ink);color:var(--night)}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pad{padding:calc(var(--t) + 16px) calc(var(--r) + 18px) calc(var(--b) + 18px) calc(var(--l) + 18px)}
-.sheet{display:flex;flex-direction:column;justify-content:flex-end;gap:12px;pointer-events:auto;overflow:auto;touch-action:pan-y}
+.sheet{display:flex;flex-direction:column;justify-content:safe flex-end;gap:12px;pointer-events:auto;overflow:auto;touch-action:pan-y}
 .sheet>*{width:100%;max-width:560px}
 .fade{background:linear-gradient(180deg,rgba(7,9,18,0) 20%,rgba(7,9,18,.86) 62%)}
 .shade{background:rgba(7,9,18,.8);justify-content:center}
@@ -62,7 +62,7 @@ h2{font-size:36px;font-weight:900;line-height:1}
 .trace{position:absolute;left:calc(var(--l) + 14px);bottom:calc(var(--b) + 62px);width:min(58vw,330px);height:150px;background:rgba(7,9,18,.6);border-radius:12px}
 .sky{position:absolute;left:calc(var(--l) + 14px);right:calc(var(--r) + 14px);top:calc(var(--t) + 126px);width:calc(100% - var(--l) - var(--r) - 28px);height:56px;border-radius:9px}
 .msg.low{top:44.5%}
-.panel{position:absolute;left:calc(var(--l) + 18px);right:calc(var(--r) + 18px);bottom:calc(var(--b) + 16px);display:grid;gap:9px;max-width:560px}.panel .txt{min-height:4.1em}.panel button{touch-action:none}
+.panel{position:absolute;left:calc(var(--l) + 18px);right:calc(var(--r) + 18px);bottom:calc(var(--b) + 16px);display:grid;gap:9px;max-width:560px}.panel .txt{min-height:4.1em}.demo .panel{background:rgba(7,9,18,.62);border-radius:14px;padding:12px;left:calc(var(--l) + 8px);right:calc(var(--r) + 8px);bottom:calc(var(--b) + 8px)}.demo .inset{position:absolute;right:calc(var(--r) + 12px);top:calc(var(--t) + 66px);width:132px;height:132px;padding:0;background:none;border-color:var(--line);display:flex;align-items:flex-end;justify-content:center}.inset span{font-size:14px;padding:3px 6px;text-shadow:0 1px 4px #000}.axes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;font-weight:700;font-size:16px}.axes>div>div{display:grid;grid-template-columns:1fr 1fr;gap:5px}.axes button{padding:0;font-size:20px}.three{flex-wrap:nowrap}.row.three button{flex:1 1 0;padding:8px 4px;font-size:17px}.panel button{touch-action:none}
 canvas.full{width:100%;height:100%;display:block}
 .photo{background:#000;pointer-events:auto;touch-action:none;overflow:hidden}
 .photo canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -72,8 +72,9 @@ canvas.full{width:100%;height:100%;display:block}
 input[type=range]{width:100%;height:44px;margin:0;pointer-events:auto;touch-action:none;accent-color:var(--gold)}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:var(--night);z-index:5}
 #load i{display:block;width:220px;height:6px;border-radius:3px;background:rgba(251,233,208,.18);overflow:hidden;margin:auto}#load i::before{content:'';display:block;height:100%;width:var(--v,4%);background:var(--teal)}
+@media (max-height:720px){.list{gap:6px}.list button{padding:7px 14px;font-size:21px}.list button small{font-size:16px}h1{font-size:44px}}
 @media (orientation:landscape) and (max-height:520px){.shade,.fade{justify-content:flex-start}.fade{background:linear-gradient(90deg,rgba(7,9,18,.88) 45%,rgba(7,9,18,0))}.side .cap{width:42vw;top:0;background:none;display:flex;flex-direction:column;justify-content:center;gap:8px}.side .cap .go{align-self:flex-start}.side.scan .cap{justify-content:flex-end}.sheet>*{max-width:min(62vw,560px)}h1{font-size:44px}
-  .msg{top:calc(var(--t) + 14px);width:44vw}.latch{left:auto;right:calc(var(--r) + 20px);transform:none;bottom:calc(var(--b) + 16px)}.latch canvas{width:170px;height:170px}.latch button{width:170px}#stick,.btns,#lever,.trace{bottom:calc(var(--b) + 22px)}.trace{height:110px;left:calc(var(--l) + 14px)}.scope{right:calc(var(--r) + 150px);top:calc(var(--t) + 10px)}#lever{height:56vh}.sky{left:calc(var(--l) + 236px);right:auto;width:calc(100% - 340px - var(--l) - var(--r));top:calc(var(--t) + 12px);height:50px}.panel{right:auto;width:40vw;top:0;bottom:0;align-content:center;gap:7px}.panel h2{font-size:28px}.msg.low{top:auto;bottom:calc(var(--b) + 56px);width:42vw}}
+  .msg{top:calc(var(--t) + 14px);width:44vw}.latch{left:auto;right:calc(var(--r) + 20px);transform:none;bottom:calc(var(--b) + 16px)}.latch canvas{width:170px;height:170px}.latch button{width:170px}#stick,.btns,#lever,.trace{bottom:calc(var(--b) + 22px)}.trace{height:110px;left:calc(var(--l) + 14px)}.scope{right:calc(var(--r) + 150px);top:calc(var(--t) + 10px)}#lever{height:56vh}.sky{left:calc(var(--l) + 236px);right:auto;width:calc(100% - 340px - var(--l) - var(--r));top:calc(var(--t) + 12px);height:50px}.panel{right:auto;width:40vw;top:0;bottom:0;align-content:center;gap:7px}.panel h2{font-size:28px}.demo .panel{right:auto;top:8px;bottom:8px;width:42vw}.demo .gauges{left:calc(42vw + 24px + var(--l));top:calc(var(--t) + 8px);width:118px;font-size:14px;gap:2px;padding:6px 8px}.demo .gauges i{height:4px}.demo .panel .row button,.demo .panel button{min-height:44px;padding-top:6px;padding-bottom:6px;font-size:17px}.demo .panel .txt{font-size:17px}.msg.low{top:auto;bottom:calc(var(--b) + 56px);width:42vw}}
 </style>
 </head>
 <body>

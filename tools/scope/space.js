@@ -41,7 +41,9 @@ async function loadHubble(){ const m=await model('hubble',13.24,(p,i) => { const
   // the docking ring that astronauts fitted under Hubble in 2009, with its three guide petals
   const w=std(0xe8eaee,.5,.2), k=std(0x2a2d35,.5,.4), gd=std(0xffc23d,.4,.3,{emissive:0x553300}); add(hubble,cyl(1.15,1.3,.16,48),w,0,-6.62,0); add(hubble,cyl(.92,.92,.34,48,true),k,0,-6.82,0).material.side=T.DoubleSide; add(hubble,new T.TorusGeometry(.93,.07,12,56),w,0,-6.98,0,Math.PI/2);
   for(let i=0;i<3;i++){ const a=i*TAU/3, g=new T.Group(); g.rotation.y=-a; add(g,new T.BoxGeometry(.12,.42,.5),gd,.78,-7.08,0,0,0,.42); add(g,new T.BoxGeometry(.5,.05,.12),w,1.2,-6.72,0); hubble.add(g); } }
-const loadWebb=()=>model('webb',21,p => { const gold=/TopReflector|gold/i.test(p.name), foil=/Foil|mirror|silver/i.test(p.name); return std(new T.Color('#'+p.color).convertSRGBToLinear().multiplyScalar(gold?1.5:1.2),gold?.12:foil?.28:.6,gold?1:foil?.75:.2,{side:T.DoubleSide,envMapIntensity:1.4}); }).then(m => { webb.add(m); });
+/* xray 1 makes the box under Webb's shield see-through, by leaving its walls out */
+const xray={value:0}, glass=m=>{ m.onBeforeCompile=s=>{ s.uniforms.xr=xray; s.vertexShader='varying vec3 vL;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vL=position*10.5;'); s.fragmentShader='uniform float xr; varying vec3 vL;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n if(xr>.5&&vL.y<-3.3&&vL.y>-5.12&&abs(vL.x)<1.75&&vL.z>-1.75&&vL.z<1.6) discard;'); }; return m; };
+const loadWebb=()=>model('webb',21,p => { const gold=/TopReflector|gold/i.test(p.name), foil=/Foil|mirror|silver/i.test(p.name), wall=/^JWST-Foil/.test(p.name)?q=>q:glass; return wall(std(new T.Color('#'+p.color).convertSRGBToLinear().multiplyScalar(gold?1.5:1.2),gold?.12:foil?.28:.6,gold?1:foil?.75:.2,{side:T.DoubleSide,envMapIntensity:1.4})); }).then(m => { webb.add(m); });
 /* ---------- the player's ship: nose, with its latches, along +z ---------- */
 const ship=new T.Group(), NOSE=2.55; near.add(ship);
 { const c=document.createElement('canvas'); c.width=512; c.height=256; const g=c.getContext('2d'); g.fillStyle='#dfe2e8'; g.fillRect(0,0,512,256); g.strokeStyle='rgba(40,46,60,.55)'; g.lineWidth=2; for(let x=0;x<512;x+=64) g.strokeRect(x+.5,-2,64,260); for(const y of [70,150,210]){ g.beginPath(); g.moveTo(0,y); g.lineTo(512,y); g.stroke(); } g.fillStyle='rgba(40,46,60,.35)'; for(let i=0;i<120;i++) g.fillRect(Math.random()*512,Math.random()*256,3,3); g.fillStyle='#17a493'; g.fillRect(0,96,512,26); const t=new T.CanvasTexture(c); t.encoding=T.sRGBEncoding; t.wrapS=T.RepeatWrapping;
@@ -66,5 +68,5 @@ let ft=0, fn=0, ls=0; function pace(){ const n=performance.now(), d=n-ls; ls=n; 
 const fov=() => X.W<X.H?66:48;
 function draw(){ pace(); cam.updateProjectionMatrix(); fcam.fov=cam.fov; fcam.quaternion.copy(cam.quaternion); fcam.updateProjectionMatrix(); R.clear(); R.render(far,fcam); R.clearDepth(); R.render(near,cam); }
 const proj=v => { const p=v.clone().project(cam); return {x:(p.x*.5+.5)*X.W,y:(-p.y*.5+.5)*X.H,b:p.z>1}; };
-return {T,V,Y,R,cam,near,far,globe,air,sky,hubble,webb,ship,NOSE,flex,burn,puff,stepFx,hoops,fov,draw,proj,setAlt,sun,hemi,light,loadHubble,loadWebb,get alt(){ return ALT; }};
+return {T,V,Y,R,cam,near,far,globe,air,sky,hubble,webb,ship,NOSE,flex,burn,puff,stepFx,hoops,fov,draw,proj,setAlt,sun,hemi,light,xray,loadHubble,loadWebb,get alt(){ return ALT; }};
 })();
