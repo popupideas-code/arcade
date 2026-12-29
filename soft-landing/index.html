@@ -119,6 +119,7 @@ h2{font-size:38px;font-weight:900;line-height:1}
 .ctl.thrust{width:108px;height:108px;border-color:var(--amber)}
 .ctl.thrust.on{background:rgba(255,154,60,.35)}
 .ctl svg{pointer-events:none}
+.ctl.cue{border-color:var(--gold);box-shadow:0 0 0 5px rgba(255,210,61,.35),0 0 26px rgba(255,210,61,.75)}
 #toast{position:fixed;left:50%;bottom:calc(var(--sab) + 140px);transform:translateX(-50%);background:rgba(18,9,31,.92);border:1.5px solid var(--coral);
   border-radius:10px;padding:9px 14px;font-weight:700;font-size:18px;pointer-events:none;opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
@@ -1054,6 +1055,49 @@ const windAt = r => r.windA*(.6*Math.sin(.35*r.t+r.wp1)+.4*Math.sin(.9*r.t+r.wp2
 const footW = (L,lx,ly) => { const c=Math.cos(L.th), s=Math.sin(L.th); return {x:L.x+lx*c+ly*s, y:L.y-lx*s+ly*c}; };
 const altOf = r => r.pb?r.pb.alt:Math.max(0, r.L.y-6-groundAt(r.T,r.L.x));
 
+/* ---- landing assist ----
+   Offered after two failed landings in a row at a place, and it stays on there until the player turns it off. The player still flies.
+   It says when to hold the engine and which way to lean, keeps the ship from tipping far over, levels it when rotate is let go,
+   takes out sideways drift over a pad, softens the engine close to the ground, shows the pad guide and hazard scanner, and forgives a touchdown 25% harder. It never fires the engine.
+   career.lost counts the failed landings in a row, career.aid holds the places where it is on. */
+const AID_TXT='You still fly. It shows when to hold thrust and which way to lean, levels the ship when you let go, and slows sideways drift over the pad.';
+const canAid=w=>!G.chal&&(w.kind==='land'||w.kind==='mine'||w.kind==='rescue');
+const aidOn=w=>canAid(w)&&!!(career.aid||{})[w.id];
+const aidDue=w=>canAid(w)&&!aidOn(w)&&((career.lost||{})[w.id]||0)>=2;
+function setAid(w,on){ (career.aid=career.aid||{})[w.id]=on?1:0; (career.lost=career.lost||{})[w.id]=0; save(); }
+function landTry(r,ok){ if(r.mode!=='fly'||!canAid(r.world)) return; const q=career.lost=career.lost||{}; q[r.world.id]=ok?0:(q[r.world.id]||0)+1; save(); }
+function aidFit(r){ if(!aidOn(r.world)||r.con==='hands') return; r.aid={cue:'',t:0,lean:0,lt:0,pow:1}; r.up.guide=r.up.scan=true; r.lim={vy:r.lim.vy*1.25,vx:r.lim.vx*1.25,an:r.lim.an*1.25}; }   // that contract is flown without any help
+// the pad it helps with: the widest one, unless the player is already over another
+function aidPad(r){ const o=r.pads.find(p=>Math.abs(dxw(p.x,r.L.x,r.T.W))<p.w); return o||r.pads[0]; }
+/* What to press now. lean is the side to lean to, cue is 'hold', 'down' or nothing.
+   Hold thrust once the ship falls faster than it can comfortably stop, or too fast to reach the pad in time. Let go when it is well below that. */
+function aidCue(r,dt){
+  const L=r.L, q=r.aid, g=r.world.g, v=-L.vy, p=aidPad(r), dx=dxw(p.x,L.x,r.T.W), ad=Math.abs(dx), far=ad>p.w*.35, low=g<.5, a=Math.max(.3,r.thrust-g), side=.3*Math.min(r.thrust,g*1.4+1);
+  let gy=p.cy||p.y; if(ad>p.w*.5) for(let i=0;i<=8;i++) gy=Math.max(gy,groundAt(r.T,L.x+dx*i/8)+(i<8?6:0));   // clear the hills on the way
+  const h=Math.max(0,L.y-6-gy-Math.max(0,v)*.45), vt=r.lim.vy*.6, go=clamp(Math.min(Math.sqrt(side*ad),ad*.16),1.2,low?2.4:16), top=Math.min(Math.sqrt(vt*vt+.5*a*h),far?Math.max(ad>p.w*.5?0:vt*.5,h/(ad/go+2)):99);
+  const e=(far?Math.sign(dx)*go:0)-L.vx, lim=far?Math.max(low?.5:1,go*.2):low?1:2, on=q.lean&&Math.sign(e)===q.lean?lim*.3:lim, lean=Math.abs(e)>on&&(h>5||ad>p.w*.5)&&!(low&&v<-1.5)?Math.sign(e):0;
+  const push=lean&&L.th*lean>.12&&v>(low?-1.5:Math.min(top*.5,.4)), vp=v+(q.cue==='hold'?-(q.pow<1?3:a):g)*.3;   // people need a moment to react, so judge the speed that moment later
+  const c=push||vp>(q.cue==='hold'?top*.55:top)?'hold':!lean&&(v<-.4||low&&v<Math.min(top*.3,.5))?'down':'';
+  q.pow=h<40&&v<top*1.3?clamp((g+3)/r.thrust,.3,1):1;   // close to the ground the engine pushes more gently, so a late release doesn't throw the ship back up
+  q.lt+=dt; if(lean!==q.lean&&q.lt>.2){ q.lean=lean; q.lt=0; }
+  q.t+=dt; if(c!==q.cue&&(q.t>.25||c==='hold')){ if(c==='hold'&&q.t>1.5){ tone(880,.09,'triangle',.08); buzz(25); } q.cue=c; q.t=0; }
+}
+function aidSteer(r,dt){
+  const L=r.L, p=aidPad(r); if(Math.abs(L.th)>.5) L.th=approach(L.th,Math.sign(L.th)*.5,dt*2.6);
+  if(!(cfg.controls==='tilt'&&tilt.ok)){ if(inp.left||inp.right) return; L.th*=Math.exp(-1.8*dt); }
+  if(Math.abs(L.th)<.25&&Math.abs(dxw(p.x,L.x,r.T.W))<p.w*.6) L.vx=approach(L.vx,0,r.thrust*.1*dt);
+}
+function aidButtons(){
+  const q=G.mode==='fly'&&!G.paused&&run&&run.state==='fly'&&run.mode==='fly'?run.aid:null, c=q?q.cue:'', l=q?q.lean:0;
+  for(const [b,on] of [['#bT',c==='hold'],['#bD',c==='down'&&run.world.g<.5],['#bL',l<0],['#bR',l>0]]) $(b).classList.toggle('cue',on);
+}
+function drawAid(r){
+  if(!r.aid||r.state!=='fly'||r.mode!=='fly') return; const c=r.aid.cue, thr=inp.thrust, l=r.aid.lean, m=c==='hold'?'Hold thrust':c==='down'&&r.world.g<.5&&!thr?'Push down':thr?'Let go':'Wait';
+  const y=H*(G.tutorial&&H>W?.44:.2), side=l?'ean '+(l<0?'left':'right'):'';
+  if(m==='Wait'&&l) txt('L'+side,W/2,y,34,'#ffd23d','center',1);
+  else { txt(m,W/2,y,m==='Wait'?24:34,c==='hold'?'#ffd23d':m==='Wait'?'#fbe9d0':'#35e0c9','center',m==='Wait'?.6:1); if(l) txt('and l'+side,W/2,y+28,22,'#ffd23d','center',.95); }
+}
+const aidRow=w=>aidOn(w)||aidDue(w)?`<button class="up ${aidOn(w)?'on':''}" data-act="aid" data-v="${aidOn(w)?0:1}" aria-pressed="${aidOn(w)}"><span><b>Landing assist</b><small>${AID_TXT}</small></span><span class="px">${aidOn(w)?'On':'Off'}</span></button>`:'';
 function stepFlight(dt){
   const r=run;
   if(!r||r.state!=='fly') return;
@@ -1068,7 +1112,8 @@ function stepFlight(dt){
     L.om=approach(L.om,dir*1.75*(r.gy===dir&&dir?.5:1),dt*9); L.th=clamp(L.th+L.om*dt,-2.3,2.3);
     if(dir===0&&r.level) L.th*=Math.exp(-r.level*.45*dt);
   }
-  const want=(inp.thrust&&r.fuel>0)?1:0, wantD=(inp.down&&r.fuel>0&&!want&&r.mode!=='ascent')?1:0;
+  if(r.aid&&r.mode==='fly'){ aidSteer(r,dt); aidCue(r,dt); }
+  const want=(inp.thrust&&r.fuel>0)?(r.aid&&r.mode==='fly'?r.aid.pow:1):0, wantD=(inp.down&&r.fuel>0&&!want&&r.mode!=='ascent')?1:0;
   L.thr=approach(L.thr,want,dt*7); L.dthr=approach(L.dthr,wantD,dt*9);
   if(L.thr>0){ r.fuel=Math.max(0,r.fuel-2*r.burn*L.thr*dt); r.thrTime+=L.thr*dt; }
   if(L.dthr>0) r.fuel=Math.max(0,r.fuel-1.2*r.burn*r.vent*L.dthr*dt);
@@ -1111,7 +1156,7 @@ function contact(r,hullHit,fp){
   if(Math.abs(L.vx)>lim.vx){ doCrash(r,'Sliding sideways: '+U.spd(Math.abs(L.vx))+' (limit '+U.spd(lim.vx)+')'); return; }
   if(Math.abs(L.th)>lim.an){ doCrash(r,'Landed tilted: '+Math.round(Math.abs(L.th)*57.3)+'° (limit '+Math.round(lim.an*57.3)+'°)'); return; }
   const ymin=Math.min(fp[0].y,fp[1].y); L.y+=pad.y-ymin;
-  r.vyIn=vyd; L.vx=0; L.vy=0; L.om=0; L.thr=0; r.state='landed'; r.padHit=pad;
+  landTry(r,true); r.vyIn=vyd; L.vx=0; L.vy=0; L.om=0; L.thr=0; r.state='landed'; r.padHit=pad;
   tone(660,.15,'triangle',.1); setTimeout(()=>tone(880,.25,'triangle',.1),130); buzz(40);
   say(r.world.kind==='mine'?'On the ore patch. Stand by to drill.':(r.world.kind==='rescue'?'Touchdown at the crew site. Boarding is go.':'Touchdown. Nice flying.'),r.world.kind==='mine'?'tdm':(r.world.kind==='rescue'?'tdr':'td'),0,'crit');
   if(r.world.kind==='rescue'){ r.patch=pad; r.endT=.9; r.after='board'; return; }
@@ -1123,7 +1168,7 @@ function contact(r,hullHit,fp){
 }
 function doCrash(r,reason){
   if(r.state==='crashed') return;
-  if(r.mode==='ascent') reason+=' All survivors were lost.';
+  landTry(r,false); if(r.mode==='ascent') reason+=' All survivors were lost.';
   const L=r.L; r.state='crashed'; L.thr=0; setControls(false); $('#pausebtn').hidden=true;
   for(let i=0;i<16;i++){ const a=Math.random()*TAU, sp=2+Math.random()*9; r.particles.push({x:L.x,y:L.y,vx:Math.cos(a)*sp,vy:Math.abs(Math.sin(a))*sp+2,a:Math.random()*TAU,va:(Math.random()-.5)*8,l:1.2+Math.random()*2.4,life:2.2}); }
   r.flash=.5; crashAudio(Math.min(1.6,.7+Math.abs(L.vy)/12)); buzz(220); say('Impact detected.','crash',0,'crit'); setTimeout(()=>say('Structural failure.','sf',0,'crit'),1700); r.slow=1.6; r.sz=Math.min(2.2,.6+Math.abs(L.vy)/8);
@@ -1523,11 +1568,17 @@ let tutStep=0, tutSeen=0;
 function startTutorial(){
   G.chal=null;
   G.tutorial=true; G.world=WBY.moon; G.seed='TUTOR';
-  run=newRun(G.world,'TUTOR',{guide:true},{diff:'easy',tutorial:true});
+  run=newRun(G.world,'TUTOR',{guide:true},{diff:'easy',tutorial:true}); aidFit(run);
   tutStep=0; tutSeen=0; startFlightUi();
 }
 function endTutorial(){
   const s=G.story; G.tutorial=false; G.seen=true; save(); $('#banner').hidden=true; run=null; if(s) STY.tap(); else goSelect();
+}
+// the first lesson has no results screen, so the offer gets its own
+function showAidOffer(r){
+  G.mode='results'; setControls(false); $('#pausebtn').hidden=true; $('#banner').hidden=true;
+  showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${r.world.color}"><h2>Landing takes practice</h2><p>${r.result.reason}</p>
+    <p class="sub"><b class="gold">Landing assist.</b> ${AID_TXT}</p><button class="btn primary big" data-act="aidgo">Try again with assist</button><button class="btn" data-act="aidno">Try again without it</button><button class="btn" data-act="skiptut">Skip tutorial</button></div></div>`);
 }
 function updateTutorial(){
   if(!G.tutorial||!run) return;
@@ -1536,9 +1587,10 @@ function updateTutorial(){
   if(tutStep===0){ msg='Hold the big thrust button to slow your fall. The small arrow pushes you toward the ground.'; if(run.thrTime>1.2||alt<120) tutStep=1; }
   else if(tutStep===1){ msg='Tilt with the arrows. Thrust pushes you the way you lean. Head for the green pad.'; if(Math.abs(run.L.th)>.15) tutSeen=1; if((tutSeen&&run.t>8)||alt<110) tutStep=2; }
   else { msg='Land flat and slow on the pad. Keep the vertical speed green.'; }
+  if(run.aid) msg='Hold the buttons that glow, and let go when they stop.';
   if(run.state==='crashed') msg='Crashed. Restarting the lesson.'; else if(run.state==='landed') msg='Touchdown. Nicely done.';
   const html=msg+'<br><button class="btn small" data-act="skiptut">Skip tutorial</button>';
-  if(b.dataset.m!==msg){ b.dataset.m=msg; b.innerHTML=html; say(msg,'tut'+tutStep+(run.state==='crashed'?'c':(run.state==='landed'?'l':'')),0,'info'); }
+  if(b.dataset.m!==msg){ b.dataset.m=msg; b.innerHTML=html; say(msg,'tut'+(run.aid?'a':tutStep)+(run.state==='crashed'?'c':(run.state==='landed'?'l':'')),0,'info'); }
   b.hidden=false;
 }
 
@@ -2114,7 +2166,7 @@ function launch(){
   const up={}; for(const k of Object.keys(G.sel)) if(G.sel[k]) up[k]=true;
   if(up.heat && !w.heat) delete up.heat;
   if(hl('scan')) up.scan=true; if(hl('guide')) up.guide=true;
-  run=newRun(w,G.seed,up); if(w.kind==='rescue'){ run.pads=run.pads.slice(0,1); run.crew=makeCrew(run); } G.tutorial=false; if(w.kind==='probe') pbInit(run); condApply(run); startFlightUi(); if(run.pb) pbIntro();
+  run=newRun(w,G.seed,up); if(w.kind==='rescue'){ run.pads=run.pads.slice(0,1); run.crew=makeCrew(run); } G.tutorial=false; if(w.kind==='probe') pbInit(run); condApply(run); aidFit(run); startFlightUi(); if(run.pb) pbIntro();
 }
 function togglePause(){
   if(G.mode!=='fly'&&G.mode!=='mine'&&G.mode!=='dock'&&G.mode!=='ascent'&&G.mode!=='board'&&G.mode!=='eva'&&G.mode!=='rover'&&G.mode!=='bennu'&&G.mode!=='climb'&&G.mode!=='titan') return; if(G.mode==='climb'){ if(!CL.s||CL.s.st!=='go') return; CL.letAll(); } if(G.mode==='titan'&&tt){ if(tt.st!=='go') return; tt.sk=tt.lk=tt.bt=null; } if(G.mode==='bennu'&&bn){ if(bn.st!=='go') return; bn.sk=bn.bt=null; } if(G.mode==='eva'&&eva&&eva.st!=='fly') return; if(G.mode==='rover'&&rv){ if(rv.st!=='go') return; rv.sk=rv.lk=rv.bt=null; }
@@ -2139,6 +2191,7 @@ function finish(){
   if(r.tutorial){
     if(res.ok&&STY&&G.story){ G.seen=true; G.tutorial=false; $('#banner').hidden=true; setControls(false); $('#pausebtn').hidden=true; STY.firstLanding(); return; }
     if(res.ok){ G.seen=true; save(); toast('Tutorial complete'); tutNext(r,700,endTutorial); }
+    else if(aidDue(r.world)) showAidOffer(r);
     else { tutNext(r,900,startTutorial); }
     return;
   }
@@ -2351,6 +2404,7 @@ function renderLoadout(){
     ${w.coast?`<p class="sub" style="font-size:16px">x1 is a landing pad and x2 is a drone ship at sea. For x3, lower the booster between the tower’s arms and they catch it. No legs needed.</p>`:''}
     ${career.damage>0?`<p class="sub" style="color:var(--coral)">Hull damage ${career.damage}%. Repair it in the hangar.</p>`:''}
     ${crashes?`<p class="sub">Same seed, crash ${crashes}. Upgrades cost ${Math.round(crashes*25)}% more.</p>`:''}
+    ${aidRow(w)}
     <div class="stack">${keys.map(k=>`<button class="up ${G.sel[k]?'on':''}" data-act="upg" data-k="${k}"><span><b>${UPG[k].name}</b><small>${UPG[k].desc}</small></span><span class="px">${free?'Free':fmtM(upCost(k,w))}</span></button>`).join('')}</div>
   </div>`);
 }
@@ -2410,7 +2464,8 @@ function showResults(){
     body=`<p>${res.reason}</p>${SEAS[w.id]&&CLK.test&&res.fps?`<p class="sub" style="font-size:16px">Speed test: ${res.fps} pictures a second, ${res.lo} in the slowest moments.</p>`:''}<div class="stats"><div><small>${w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Mission cost':'Repair cost'}</small><b class="bad">${free?'Free play':'-'+fmtM(res.cost)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>
       <p class="sub">${w.kind==='probe'?'Trying again keeps the same gorge. Slow down before each bend.':w.kind==='eva'?'Clip in at the blue rings, and save full-power launches for rails you are sure of.':w.kind==='titan'?'Trying again keeps the same land and the same sites.':w.kind==='bennu'?'Trying again keeps the same sites.':w.id==='dark'?'The next try starts at the part you were in.':w.id==='dive'?'Trying again keeps the same ice. Slow down near walls, and switch the lights off to save power.':w.kind==='climb'?'Walking uses little oxygen. Falls use the most, so clip in at every blue ring.':w.kind==='rover'?'Trying again keeps this terrain and the same dig sites.':'Retry keeps this terrain, so you can learn it.'}</p>`;
   }
-  const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='probe'||w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })();
+  const aid=!res.ok&&(free||selectedCost()<=career.budget+1e-9)&&aidDue(w)&&!(r.con==='hands'), offer=aid?`<p class="sub"><b class="gold">Landing assist.</b> ${AID_TXT}</p><button class="btn primary big" data-act="aidgo">Try again with assist</button>`:!res.ok&&r.aid?`<button class="btn" data-act="aid" data-v="0">Turn off landing assist</button>`:'';
+  const retry0=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='probe'||w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })(), retry=aid?offer+retry0.replace('primary big',''):retry0+offer;
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
     <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">${SEAS[w.id]?'':'Seed '+G.seed}</span></div>
     ${head}${SC&&!G.chal&&!res.story?SC.resHTML(w,res):''}${rewardHTML(w,res)}${res.ok&&!G.chal?flightResHTML(r,res):''}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${res.story?STY.resHTML(w)+retry.replace('primary big',''):retry}${STY&&!res.ok?STY.lostHTML(w):''}
@@ -2547,6 +2602,9 @@ function act(a,d){
     case 'skiptut': endTutorial(); break;
     case 'again': newWorldSeed(); G.sel={}; G.mode='loadout'; renderLoadout(); break;
     case 'retrynow': launch(); break;
+    case 'aidgo': setAid(G.world,true); if(G.tutorial) startTutorial(); else launch(); break;
+    case 'aidno': (career.lost=career.lost||{})[G.world.id]=0; save(); startTutorial(); break;
+    case 'aid': { setAid(G.world,d.v==='1'); if(G.mode==='results'){ const b=ui.querySelector('[data-act=aid]'); if(b) b.remove(); toast('Landing assist is off'); break; } const s=ui.querySelector('.screen'), y=s?s.scrollTop:0; renderLoadout(); const t=ui.querySelector('.screen'); if(t) t.scrollTop=y; break; }
     case 'retry': G.mode='loadout'; renderLoadout(); break;
     case 'liftoff': startLiftoff(); break;
     case 'deeper': startDeeper(); break;
@@ -2668,7 +2726,7 @@ function drawFlight(r){
   drawHUD(r,lsx,lsy);
 }
 function drawHUD(r,lsx,lsy){
-  if(G.mode==='results') return;
+  if(G.mode==='results') return; drawAid(r);
   const L=r.L, w=r.world, lim=r.lim;
   if(r.pb&&r.state==='done'){ const ok=r.result&&r.result.ok; txt(ok?'Echo secured':'Signal lost',W/2,H*.2,44,ok?'#5dff8a':'#ff4f6d','center'); if(!ok) txtWrap(r.result.reason,W/2,H*.2+30,19,'#fbe9d0',W-60,'center',.95,500); return; }
   if((r.state==='landed'||r.state==='done')&&G.mode!=='board'){ if(r.mode==='ascent'){ const st=resc&&resc.asc?resc.asc.stars:0; txt('Orbit achieved',W/2,H*.2,44,'#5dff8a','center'); txt('★'.repeat(st)+'☆'.repeat(3-st),W/2,H*.2+40,34,'#ffd23d','center'); } else txt(r.caught?(GL.catch&&!GL.catch.hit?'Arms closing':'Caught'):r.mode==='liftoff'?'Ore secured':(r.world.kind==='mine'?'On the ore patch':'Touchdown'),W/2,H*.2,44,'#5dff8a','center'); }
@@ -3668,7 +3726,7 @@ function stepCatch(r,dt){
   if(Math.abs(dxw(L.x,p.x+p.tw*24,r.T.W))<7.5&&L.y-6<p.y+86){ doCrash(r,'Hit the tower'); return true; }
   if(Math.abs(dx)>p.tol||py<0||foot>0) return false;
   if(-L.vy>lim.vy||Math.abs(L.vx)>lim.vx||Math.abs(L.th)>lim.an){ if(!r.missT||r.t-r.missT>2){ r.missT=r.t; r.missMsg=-L.vy>lim.vy?'Too fast to catch':(Math.abs(L.vx)>lim.vx?'Sliding too much to catch':'Too tilted to catch'); say('Missed the catch. Climb and try again.','cmiss',4,'crit'); buzz(60); } return false; }
-  const vyd=Math.max(0,-L.vy); r.vyIn=vyd; r.caught=p; r.cX=dx; L.vx=0; L.vy=0; L.om=0; L.thr=0; L.dthr=0; L.y=p.cy+6; r.state='landed'; r.padHit=p; if(G.mode==='fly') setControls(false);
+  const vyd=Math.max(0,-L.vy); landTry(r,true); r.vyIn=vyd; r.caught=p; r.cX=dx; L.vx=0; L.vy=0; L.om=0; L.thr=0; L.dthr=0; L.y=p.cy+6; r.state='landed'; r.padHit=p; if(G.mode==='fly') setControls(false);
   tone(196,.25,'square',.06); setTimeout(()=>tone(660,.15,'triangle',.1),260); setTimeout(()=>tone(880,.3,'triangle',.1),400); buzz([40,60,80]); say('The tower has you. Great catch.','caught',0,'crit');
   const soft=1-clamp(vyd/lim.vy,0,1), pay=r.world.pay*p.m*(.7+.3*soft)*(.9+.2*r.fuel/r.fuelMax)*r.d.pay;
   r.result={ok:true,payout:round1(pay),vy:vyd,vx:0,an:Math.abs(L.th),fuelLeft:r.fuel,mult:p.m,kind:'land',caught:true,raw:pay}; r.endT=4.2; r.after='results'; return true;
@@ -6490,7 +6548,7 @@ function update(dt){
   if(run&&run.pb&&run.state!=='fly'&&!G.paused) pbFall(run,dt);
   if(G.mode==='fly'&&run){
     if(!G.paused){ acc+=dt; let n=0; while(acc>=1/120&&n<20){ stepFlight(1/120); acc-=1/120; n++; } if(n>=20) acc=0; }
-    if(G.tutorial) updateTutorial();
+    if(G.tutorial) updateTutorial(); aidButtons();
     if(thrGain&&AC) thrGain.gain.value=(cfg.sound==='on'&&run.state==='fly'&&!G.paused)?run.L.thr*.12:0;
     const L=run.L, alt=altOf(run), t=clamp((alt-30)/190,0,1); let zt=(run.mode==='ascent'&&run.asc)?lerp(2.2,.4,clamp((L.y-6-run.asc.y0)/(run.asc.Hend*.8),0,1)):lerp(3,.85,Math.pow(t,.7));
     if(run.pb) zt=run.pb.st===2&&run.state==='fly'?2.2:run.pb.st<2&&pbOver(run)?2.8:lerp(2.25,1.15,clamp((L.y-6-run.T.surf(L.x)+25)/80,0,1));
