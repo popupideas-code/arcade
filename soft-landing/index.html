@@ -2774,8 +2774,9 @@ const GL={ok:typeof THREE!=='undefined',renderer:null,scene:null,camera:null,on:
 const pr3 = () => cfg.gfx==='high' ? Math.min(window.devicePixelRatio||1,2)*(GL.res||1) : 1;
 function resStep(v){ GL.res=v; const r=GL.renderer; r.setPixelRatio(pr3()); r.setSize(W,H,false); }
 function holdFps(){ // app only. Averages 80 frames; one step down when slow, back up if it made no difference
-  if(!NATIVE||FX.lock||!GL.dt||GL.dt>=.05) return; const q=GL.gv||(GL.gv={n:0,t:0,last:0,off:0}); q.n++; q.t+=GL.dt; if(q.n<80) return; const a=q.t/q.n; q.n=0; q.t=0;
-  if(q.last){ if(a>q.last*.94){ resStep(Math.min(1,(GL.res||1)/.84)); q.off=1; } q.last=0; return; } if(!q.off&&a>.0195&&(GL.res||1)>.66){ q.last=a; resStep((GL.res||1)*.84); } }
+  const rich=G.mode==='climb'&&G.world&&SEAS[G.world.id]&&CLK.fxOn(), f=rich?.78:.84;   // the oceans' rich light costs time for each pixel: draw fewer pixels, sooner, before FX.slow turns it off
+  if(!(NATIVE||CLK.test)||FX.lock||!GL.dt||GL.dt>=(rich?.12:.05)) return; const q=GL.gv||(GL.gv={n:0,t:0,last:0,off:0}); q.n++; q.t+=GL.dt; if(q.n<(rich?30:80)) return; const a=q.t/q.n; q.n=0; q.t=0;
+  if(q.last){ if(a>q.last*.94){ resStep(Math.min(1,(GL.res||1)/f)); q.off=1; } q.last=0; if(rich){ GL.rr=GL.res; FX.slow=0; } return; } if(!q.off&&a>(rich?.0225:.0195)&&(GL.res||1)>(rich?.5:.66)){ q.last=a; resStep((GL.res||1)*f); if(rich) FX.slow=0; } }
 const PLANETS={enceladus:{c:'#ffd9a0',r:620,fx:-.5,fy:.5,ring:1},moon:{c:'#6fb7ff',r:300,fx:-.5,fy:.55},europa:{c:'#ffb36b',r:1100,fx:-.7,fy:.3},titan:{c:'#ffd9a0',r:620,fx:-.5,fy:.5,ring:1},mars:{c:'#cfc4b4',r:130,fx:-.55,fy:.6},
   mercury:{c:'#ffd23d',r:520,fx:-.55,fy:.5},venus:{c:'#ffe49c',r:400,fx:-.45,fy:.6},earth:{c:'#cfd8ff',r:260,fx:-.5,fy:.55},phobos:{c:'#ff4f6d',r:1500,fx:-.5,fy:.1},
   vesta:{c:'#ffe49c',r:180,fx:-.5,fy:.6},ceres:{c:'#ffe49c',r:180,fx:-.5,fy:.6}};
@@ -2928,7 +2929,7 @@ function clearScene(){ if(GL.scene) GL.scene.traverse(o=>{ if(o.isSkinnedMesh) o
   if(GL.camGrp){ GL.camera.remove(GL.camGrp); disposeGroup(GL.camGrp); GL.camGrp=null; }
   GL.P=null; GL.air=null; GL.debris=null; GL.shock=null; GL.sky=null; GL.planet=null; GL.pads=[]; GL.lander=null; GL.dockObj=null; if(GL.hemi){ GL.hemi.intensity=.95; GL.hemi.color.setHex(0xbfd8ff); GL.hemi.groundColor.setHex(0x241238); GL.dl.intensity=.85; GL.dl.position.set(.4,.9,1); } GL.real=null; GL.catch=null; GL.pb=null; GL.evaO=null; GL.jetO=null; GL.rvO=null; GL.bnO=null; GL.ttO=null; GL.dust=null; GL.rig=null; GL.sunV=null; HDU.eng.value.w=0; HDU.lp.value.y=-9e3; if(GL.scene) GL.scene.fog=null;
 }
-function ensureScene(key,build){ if(GL.key===key) return; GL.key=key; if(GL.res&&GL.res<1) resStep(1); GL.gv=null; build(); dressScene(); FX.slow=0; }
+function ensureScene(key,build){ if(GL.key===key) return; GL.key=key; const rr=G.mode==='climb'&&G.world&&SEAS[G.world.id]&&CLK.fxOn()&&GL.rr||1; if((GL.res||1)!==rr) resStep(rr); GL.gv=null; build(); dressScene(); FX.slow=0; }
 function makeSky(cg,c0,c1,c2){
   const geo=new THREE.PlaneGeometry(2,2,1,2), rows=[new THREE.Color(c0),new THREE.Color(c1),new THREE.Color(c2)], arr=[];
   for(let i=0;i<3;i++) for(let j=0;j<2;j++){ const c=rows[i]; arr.push(c.r,c.g,c.b); }

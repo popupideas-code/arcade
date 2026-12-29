@@ -575,7 +575,7 @@ function cardHUD(){
   const X=side?ix+iw+18:ix+2, Y=side?iy+22:iy+ih+28; txt(L.n,X,Y,23,'#8fe9ff'); let yy=Y+24; if(c.k){ txt(starRow(c.q),X,yy,18,'#ffd23d'); if(c.nw) txt('New in your photo log',X+66,yy,15,'#5dff8a'); } else if(c.core) txt(Math.round(c.core*100)+'% clean',X,yy,16,'#ffd23d'); else txt('From '+K.len(Math.round(-wy()))+' down',X,yy,16,'#ffd23d'); txtWrap(L.f,X,yy+24,fs,'#fbe9d0',tw,'left',1,600); txt('Tap to go on',x+w/2,y+h-14,15,'#9fc4d0','center',.6+.4*Math.sin(c.t*4));
 }
 /* test pages only: the speed in pictures a second, always on screen, on the left below the gauges */
-function speedTag(s){ if(!K.test) return; const x=K.SA.l+8, y=K.H*(K.H>K.W?.30:.52), v=Math.round(s.fps||0); ctx.globalAlpha=1; ctx.fillStyle='rgba(3,12,22,.75)'; ctx.fillRect(x,y,v?92:150,30); txt(v?'Speed '+v:'Speed: measuring',x+8,y+21,v?20:16,v>=50?'#5dff8a':v>=30?'#ffd23d':v?'#ff9a3c':'#fbe9d0'); }
+function speedTag(s){ if(!K.test) return; const x=K.SA.l+8, y=K.H*(K.H>K.W?.30:.52), v=Math.round(s.fps||0); const q=v?'Speed '+v+(HI?' rich':' plain')+' '+Math.round((GL.res||1)*100)+'%':'Speed: measuring'; ctx.globalAlpha=1; ctx.fillStyle='rgba(3,12,22,.75)'; ctx.fillRect(x,y,162,30); txt(q,x+8,y+21,17,v>=50?'#5dff8a':v>=30?'#ffd23d':v?'#ff9a3c':'#fbe9d0'); }
 function hud(){
   const s=S, W=K.W, H=K.H, SA=K.SA, bg=big(); if(s.snap){ s.snap=0; if(s.cam&&s.st==='go'&&!s.card) shoot(); } if(G.mode==='results') return;
   if(s.red>0){ const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.65); g.addColorStop(0,'rgba(255,60,80,0)'); g.addColorStop(1,'rgba(255,60,80,'+.5*s.red+')'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); }
