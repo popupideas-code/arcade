@@ -12,7 +12,9 @@
 <script src="base.js"></script>
 <script src="sky.js"></script>
 <script src="climb.js"></script>
+<script src="sub.js"></script>
 <script src="dive.js"></script>
+<script src="dark.js"></script>
 <script src="second.js"></script>
 <script src="story.js"></script>
 <style>
@@ -284,9 +286,10 @@ const WORLDS = [
 // the Moon base is still a speed test: it exists only in a page that asks for it with SL_ONLY
 if(ONLY&&ONLY.includes('mbase')) WORLDS.push({id:'mbase',name:'Moon Base Speed Test',kind:'climb',g:1.62,atmo:'None',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#9fd8ff',glow:'159,216,255',diff:'Easy',pay:0,crash:0,cost:0});
 // Under the Ice belongs to the second career. It stays out of WORLDS so the first career never lists or counts it
-const DIVE={id:'dive',name:'Under the Ice',kind:'climb',g:9.81,atmo:'Sea water',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#5fd0ff',glow:'95,208,255',diff:'Medium',pay:0,crash:7,cost:1};
-if(ONLY&&ONLY.includes('dive')) WORLDS.push(DIVE);   // a page for testing it alone
-const WBY = Object.fromEntries(WORLDS.concat(DIVE).map(w=>[w.id,w]));
+const DIVE={id:'dive',name:'Under the Ice',kind:'climb',g:9.81,atmo:'Sea water',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#5fd0ff',glow:'95,208,255',diff:'Medium',pay:0,crash:7,cost:1},
+ DARK=Object.assign({},DIVE,{id:'dark',name:'The Dark Ocean',g:.113,atmo:'Vapor plumes',color:'#9fe0ff',glow:'159,224,255',diff:'Hard',crash:9,cost:1.4}), SEAS={dive:1,dark:1};   // the second career's missions so far
+for(const w of [DIVE,DARK]) if(ONLY&&ONLY.includes(w.id)) WORLDS.push(w);   // a page for testing them alone
+const WBY = Object.fromEntries(WORLDS.concat(DIVE,DARK).map(w=>[w.id,w]));
 const RESCUE=[
  {base:'moon',   crew:6,cap:4,oxy:75,R:1737,vorb:1680,vesc:2380,alt:100, hmin:15, haz:'dust', hs:0,    k:0,    mf:1.25,pp:[.001,.2,.4,1.5]},
  {base:'europa', crew:6,cap:4,oxy:60,R:1561,vorb:1430,vesc:2030,alt:100, hmin:10, haz:'rad',  hs:0,    k:0,surf:80,mf:1.25,pp:[.001,.1,.4,1.5]},
@@ -341,7 +344,7 @@ const LANE_F=[440,523.25,587.33,659.25];
 const PAD_COL = {1:'#5dff8a',2:'#ffd23d',3:'#ff4f6d'};
 
 /* stars needed to open each world */
-const NEED={dive:0,hclimb:0,hrover:0,moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,hadley:3,enceladus:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
+const NEED={dive:0,dark:0,hclimb:0,hrover:0,moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,hadley:3,enceladus:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
 // the app tells a story (story.js), so its big missions open one by one
 if(NATIVE) Object.assign(NEED,{rover:5,bennu:8,jezero:11}); // the Titan lake has no star count there: only the story opens it
 const DOCKLIMR={tol:1.2,vc:.35,vl:.25,sway:1.2};   // rescue return: tired crew, gentler limits
@@ -2196,6 +2199,7 @@ function planetSvg(w){
   if(w.kind==='bennu') return '<svg '+a+'><path d="M32 30 L52 40 L54 48 L38 60 H26 L10 48 L12 40 Z M22 44 L26 41 M38 50 L43 47 M30 54 H33 M32 30 V18 M26 8 H38 V18 H26 Z M26 13 H10 M38 13 H54 M10 9 V17 M54 9 V17"/></svg>';
   if(w.kind==='rover') return '<svg '+a+'><circle cx="13" cy="49" r="6"/><circle cx="32" cy="49" r="6"/><circle cx="51" cy="49" r="6"/><path d="M10 28 H50 V38 H10 Z M13 43 L22 38 M32 43 L24 38 M51 43 L42 38 M20 28 V14 M14 8 H27 V14 H14 Z M50 31 L59 26 L61 35"/></svg>';
   if(w.id==='hrover') return '<svg '+a+'><circle cx="16" cy="46" r="8"/><circle cx="48" cy="46" r="8"/><path d="M6 36 H58 M22 36 V26 H32 V36 M44 36 V18"/><path d="M36 12 A9 9 0 0 0 52 12 Z"/></svg>';
+  if(w.id==='dark') return '<svg '+a+'><path d="M4 18 H24 L28 40 M60 18 H38 L34 40"/><path d="M31 4 V44"/><ellipse cx="31" cy="50" rx="5" ry="9"/><path d="M10 8 L12 13 M50 6 L48 13 M20 6 V12"/></svg>';
   if(w.id==='dive') return '<svg '+a+'><path d="M4 14 H26 M38 14 H60"/><path d="M16 38 Q16 30 26 30 H44 Q54 30 54 38 Q54 46 44 46 H26 Q16 46 16 38 Z M30 30 V24 H38 V30 M16 38 L8 32 V44 Z"/><circle cx="44" cy="38" r="3"/></svg>';
   if(w.kind==='climb') return '<svg '+a+'><path d="M6 14 H24 V58 M24 34 H34 M58 58 V30 H46"/><circle cx="38" cy="14" r="5"/><path d="M38 19 L34 31 L40 38 L37 47 M34 31 L29 42 M37 23 L28 20 M38 23 L46 27"/></svg>';
   if(w.kind==='jet') return '<svg '+a+'><circle cx="32" cy="32" r="5"/><path d="M4 26 H22 V38 H4 Z M42 26 H60 V38 H42 Z M22 32 H27 M37 32 H42 M13 26 V38 M51 26 V38 M32 27 V14 M27 14 H37"/><path d="M14 50 Q32 60 50 50 M46 47 L51 50 L48 55"/></svg>';
@@ -2284,7 +2288,7 @@ function renderSelect(){
   </div>`);
 }
 function renderLoadout(){
-  if(G.world.kind==='bennu') bnLoad(); if(G.world.kind==='climb'){ if(G.world.id!=='dive') emuLoad(); CL&&CL.load(); } if(G.world.kind==='titan') ttLoad(); if(G.world.kind==='rover') rvLoad(); if(G.world.id==='jezero') jzLoad();
+  if(G.world.kind==='bennu') bnLoad(); if(G.world.kind==='climb'){ if(!SEAS[G.world.id]) emuLoad(); CL&&CL.load(); } if(G.world.kind==='titan') ttLoad(); if(G.world.kind==='rover') rvLoad(); if(G.world.id==='jezero') jzLoad();
   if(G.world.kind==='dock'||G.world.kind==='eva') issLoad(); if(G.world.kind==='eva') emuLoad();
   const w=G.world, d=DIFF[dif()], lim=limitsFor(w,{},dif()), free=cfg.budget!=='on';
   const keys=upKeys(w);
@@ -2312,7 +2316,7 @@ function renderLoadout(){
       ? `<div><small>Gravity</small><b>Weightless</b></div><div><small>Start range</small><b>${U.len(85)}</b></div><div><small>Safe contact</small><b>${U.spd(DOCKLIM[dif()].vc)}</b></div><div><small>Payout</small><b>Docking + cargo</b></div>`
       : `<div><small>Gravity</small><b>${U.g(w.g)}</b></div><div><small>Atmosphere</small><b>${w.atmo}</b></div><div><small>Safe touchdown</small><b>${U.spd(lim.vy)} down</b></div><div><small>Payout</small><b>${payTxt}</b></div>`}
     </div>
-    ${w.id==='dive'?'':`<div class="seedrow"><span class="sub">Seed</span><input id="seedin" value="${G.seed}" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Seed">
+    ${SEAS[w.id]?'':`<div class="seedrow"><span class="sub">Seed</span><input id="seedin" value="${G.seed}" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Seed">
       <button class="btn small" data-act="seedrand">New</button></div>`}
     ${goalsHTML(w,career.stars[w.id]||0)}${w.kind==='dock'?`<p class="sub" style="font-size:16px">Range rate is your closing speed. The corridor is the safe path in, marked by lights. Line up the white cross with the cross behind it.</p>${issWant()?'<button class="btn" data-act="tour">Explore the space station</button>':''}`:''}
     ${w.kind==='probe'?`<p class="sub" style="font-size:16px">${PB[w.id].how}</p>${pbHowHTML(w)}`:''}
@@ -2383,7 +2387,7 @@ function showResults(){
   } else {
     head='<h2 class="bad">Mission lost</h2>';
     body=`<p>${res.reason}</p><div class="stats"><div><small>${w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Mission cost':'Repair cost'}</small><b class="bad">${free?'Free play':'-'+fmtM(res.cost)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>
-      <p class="sub">${w.kind==='probe'?'Trying again keeps the same gorge. Slow down before each bend.':w.kind==='eva'?'Clip in at the blue rings, and save full-power launches for rails you are sure of.':w.kind==='titan'?'Trying again keeps the same land and the same sites.':w.kind==='bennu'?'Trying again keeps the same sites.':w.id==='dive'?'Trying again keeps the same ice. Slow down near walls, and switch the lights off to save power.':w.kind==='climb'?'Walking uses little oxygen. Falls use the most, so clip in at every blue ring.':w.kind==='rover'?'Trying again keeps this terrain and the same dig sites.':'Retry keeps this terrain, so you can learn it.'}</p>`;
+      <p class="sub">${w.kind==='probe'?'Trying again keeps the same gorge. Slow down before each bend.':w.kind==='eva'?'Clip in at the blue rings, and save full-power launches for rails you are sure of.':w.kind==='titan'?'Trying again keeps the same land and the same sites.':w.kind==='bennu'?'Trying again keeps the same sites.':w.id==='dark'?'The next try starts at the part you were in.':w.id==='dive'?'Trying again keeps the same ice. Slow down near walls, and switch the lights off to save power.':w.kind==='climb'?'Walking uses little oxygen. Falls use the most, so clip in at every blue ring.':w.kind==='rover'?'Trying again keeps this terrain and the same dig sites.':'Retry keeps this terrain, so you can learn it.'}</p>`;
   }
   const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='probe'||w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })();
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
@@ -2805,7 +2809,7 @@ function initGL(){
 const BUMP='vec3 bmp(vec3 vp,vec3 n,float h,float k){ if(k<=0.) return n; vec3 sx=dFdx(-vp), sy=dFdy(-vp), a=cross(sy,n), b=cross(n,sx); float d=dot(sx,a); return normalize(abs(d)*n-k*sign(d)*(dFdx(h)*a+dFdy(h)*b)); }';
 const FX={on:false,bad:false,lv:1,slow:0,lock:false,w:0,h:0};
 // per world: e exposure, b glow strength, t where glow starts, s saturation, r rim strength
-const FXD={e:1,b:.5,t:.86,s:1.06,r:.5}, FXW={hclimb:{e:1.06,b:.4,r:.4},hrover:{e:1.06,b:.4,r:.4},mbase:{e:1.06,b:.4,r:.4},dive:{e:1.12,b:.5,t:.8,s:1.12},moon:{e:1.06},europa:{e:.9,t:.97,b:.38},titan:{t:.95,b:.35},mars:{e:1.02,t:.95,b:.35},mercury:{e:1.06},venus:{e:.96,t:.97,b:.3},earth:{e:1,t:.97,b:.32,s:1.1},vesta:{e:1.08},ceres:{e:1.1},rover:{e:1.02,t:.95,b:.35,r:.35},jezero:{e:1.02,t:.95,b:.35,r:.35},bennu:{e:.98,t:.95,b:.4,r:.45},tshore:{e:1.02,b:.5,t:.93,s:1.05,r:.35},station:{b:.5,t:.9},eva:{t:.96,b:.38,r:.4},eva2:{t:.96,b:.38,r:.4},eva3:{t:.96,b:.38,r:.4},hangar:{b:.45}};
+const FXD={e:1,b:.5,t:.86,s:1.06,r:.5}, FXW={hclimb:{e:1.06,b:.4,r:.4},hrover:{e:1.06,b:.4,r:.4},mbase:{e:1.06,b:.4,r:.4},dive:{e:1.12,b:.5,t:.8,s:1.12},dark:{e:1.12,b:.5,t:.85,s:1.05},moon:{e:1.06},europa:{e:.9,t:.97,b:.38},titan:{t:.95,b:.35},mars:{e:1.02,t:.95,b:.35},mercury:{e:1.06},venus:{e:.96,t:.97,b:.3},earth:{e:1,t:.97,b:.32,s:1.1},vesta:{e:1.08},ceres:{e:1.1},rover:{e:1.02,t:.95,b:.35,r:.35},jezero:{e:1.02,t:.95,b:.35,r:.35},bennu:{e:.98,t:.95,b:.4,r:.45},tshore:{e:1.02,b:.5,t:.93,s:1.05,r:.35},station:{b:.5,t:.9},eva:{t:.96,b:.38,r:.4},eva2:{t:.96,b:.38,r:.4},eva3:{t:.96,b:.38,r:.4},hangar:{b:.45}};
 function fxInit(){
   const rr=GL.renderer, gl=rr.getContext(); FX.r=rr; if(!rr.capabilities.isWebGL2){ FX.bad=true; return; } FX.hf=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));
   FX.cam=new THREE.Camera(); FX.sc=new THREE.Scene(); FX.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2)); FX.q.frustumCulled=false; FX.sc.add(FX.q);
@@ -5201,7 +5205,7 @@ function rvHelpHUD(r){
   ctx.fillStyle='#35e0c9'; ctx.fillRect(x+16,y+hh-56,w-32,42); ctx.font='700 17px '+FONT; ctx.textAlign='center'; ctx.fillStyle='#0d0714'; ctx.fillText('Got it',W/2,y+hh-29);
 }
 function renderHow(){
-  G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div></div><h2>How to play</h2><div class="stack">${(G.world.id==='eva3'?['c_scan','c_valve','c_bleed']:G.world.kind==='titan'?['t_drop','t_fly2','t_land','t_laser'].concat((career.finds||{}).t_lamp?['t_simon']:[]):G.world.kind==='climb'?[G.world.id==='dive'?'h_dive':G.world.id==='mbase'?'h_base':G.world.id==='hrover'?'h_rove':'h_climb']:G.world.kind==='bennu'?['b_scout','b_fall','b_grab','b_flee','b_stow']:['drive','drone','laser','drill','scope']).map(k=>`<div class="panel"><h3 style="color:#8fe9ff">${RHOW[k].t}</h3><p class="sub" style="font-size:16px">${RHOW[k].s}</p>${RHOW[k].r.map(q=>`<div class="row" style="gap:12px;margin-top:8px;align-items:center;flex-wrap:nowrap"><canvas data-ic="${q[0]}" width="132" height="132" style="position:static;inset:auto;width:44px;height:44px;flex:none"></canvas><span style="font-size:16px">${q[1]}</span></div>`).join('')}${k==='scope'?'<p class="sub" style="font-size:16px;margin-top:10px">'+(shyMars()?'Only science cores can hold fossils. Try salty water, ice, organic molecules, leopard spots, clay and carbonate. Clean the bit before you drill them.</p>':'Only science cores can hold life. Try salty water and ice for microbes, and organic molecules, leopard spots, clay and carbonate for fossils. Clean the bit before you drill them.</p>'):''}</div>`).join('')}</div></div>`);
+  G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div></div><h2>How to play</h2><div class="stack">${(G.world.id==='eva3'?['c_scan','c_valve','c_bleed']:G.world.kind==='titan'?['t_drop','t_fly2','t_land','t_laser'].concat((career.finds||{}).t_lamp?['t_simon']:[]):G.world.kind==='climb'?G.world.id==='dark'?['h_dkland','h_dkcrack','h_dksea']:[G.world.id==='dive'?'h_dive':G.world.id==='mbase'?'h_base':G.world.id==='hrover'?'h_rove':'h_climb']:G.world.kind==='bennu'?['b_scout','b_fall','b_grab','b_flee','b_stow']:['drive','drone','laser','drill','scope']).map(k=>`<div class="panel"><h3 style="color:#8fe9ff">${RHOW[k].t}</h3><p class="sub" style="font-size:16px">${RHOW[k].s}</p>${RHOW[k].r.map(q=>`<div class="row" style="gap:12px;margin-top:8px;align-items:center;flex-wrap:nowrap"><canvas data-ic="${q[0]}" width="132" height="132" style="position:static;inset:auto;width:44px;height:44px;flex:none"></canvas><span style="font-size:16px">${q[1]}</span></div>`).join('')}${k==='scope'?'<p class="sub" style="font-size:16px;margin-top:10px">'+(shyMars()?'Only science cores can hold fossils. Try salty water, ice, organic molecules, leopard spots, clay and carbonate. Clean the bit before you drill them.</p>':'Only science cores can hold life. Try salty water and ice for microbes, and organic molecules, leopard spots, clay and carbonate for fossils. Clean the bit before you drill them.</p>'):''}</div>`).join('')}</div></div>`);
   document.querySelectorAll('canvas[data-ic]').forEach(c=>{ const x=c.getContext('2d'); x.scale(3,3); rvIcon(c.dataset.ic,x,22,22,20,.7); });
 }
 /* ---- map ---- */
@@ -6433,17 +6437,17 @@ Object.assign(BNI,{
  clfrost:(c,x,y,s,T,L,D,B)=>{ D('#0b1a26',0,0,.8); for(let i=0;i<6;i++){ const a=i/6*TAU; L('#dff4ff',2.5,[Math.cos(a)*.8,Math.sin(a)*.8],[Math.cos(a)*.25,Math.sin(a)*.25]); L('#dff4ff',2,[Math.cos(a)*.5,Math.sin(a)*.5],[Math.cos(a+.5)*.65,Math.sin(a+.5)*.65]); } }
 });
 /* ---------- Hadley Rille on foot: the level itself is in climb.js ---------- */
-const CLK={test:!!(ONLY&&ONLY.includes('dive')),audio:()=>AC?{AC,out:ACO,noise:noiseBuf,on:cfg.sound==='on'}:null,fxOn:()=>!!FX.lv&&!FX.bad&&cfg.gfx==='high'&&cfg.fx!=='off',THREE:THREED?THREE:null,G,cfg,ctx,cv,GL,clamp,lerp,TAU,mulberry,hashStr,txt,txtWrap,tone,buzz,FONT,proj,updateSky,makeSky,clearScene,struts,earthTex,loadImg,save,
+const CLK={test:!!(ONLY&&(ONLY.includes('dive')||ONLY.includes('dark'))),audio:()=>AC?{AC,out:ACO,noise:noiseBuf,on:cfg.sound==='on'}:null,fxOn:()=>!!FX.lv&&!FX.bad&&cfg.gfx==='high'&&cfg.fx!=='off',THREE:THREED?THREE:null,G,cfg,ctx,cv,GL,clamp,lerp,TAU,mulberry,hashStr,txt,txtWrap,tone,buzz,FONT,proj,updateSky,makeSky,clearScene,struts,earthTex,loadImg,save,
   get W(){ return W; },get H(){ return H; },get SA(){ return SA; },dif,diff:k=>DIFF[k],career:()=>career,clock:clockStr,clock0:()=>clock,len:U.len,g:U.g,kg:U.kg,far:m=>imp()?(m/1609.34).toFixed(1)+' miles':(m/1000).toFixed(1)+' kilometers',kmh:k=>imp()?(k*.62137).toFixed(1)+' miles an hour':k+' kilometers an hour',speed:v=>imp()?[(v*2.2369).toFixed(1),'mph']:[(v*3.6).toFixed(1),'km/h'],glow:mkGlow,rockMat:bnRockMat,rocks:bnRocks,rockGeo:rvRockGeo,
-  lander:g=>buildLanderReal(g,shipVis()),suit:buildSuit,reach,helpAt:rvHelpAt,helpHUD:rvHelpHUD,probe:typeof pbProbeModel==='function'?pbProbeModel:null,
+  lander:g=>buildLanderReal(g,shipVis()),suit:buildSuit,reach,helpAt:rvHelpAt,saturn:g=>buildSaturn(g,310,REAL.enceladus),tnt:TNT,helpHUD:rvHelpHUD,probe:typeof pbProbeModel==='function'?pbProbeModel:null,
   begin(mode,d){ ensureAudio(); run={world:G.world,state:'fly',result:null,particles:[],L:{x:0,y:0,th:0,thr:0,vx:0,vy:0},mode,tutorial:false,T:null,d,endT:0,after:''}; G.tutorial=false; G.paused=false; mine=null; dock=null; eva=null; rv=null; bn=null; tt=null; setControls(false); setDockCtl(false); $('#pausebtn').hidden=false; $('#banner').hidden=true; showUiScreen(''); },
   fleet:()=>!!STY&&STY.next()==='hrover'&&STY.fleet(),
-  end(res,wait){ $('#pausebtn').hidden=true; run.result=res; run.endT=wait; run.after='results'; }}, CLM=window.SLClimb?SLClimb(CLK):null, DV=window.SLDive?SLDive(CLK):null;
-/* the walking missions and the dive answer the same calls. CL is whichever one the chosen world needs */
-const CL=CLM?new Proxy({},{get:(_,k)=>k==='clear'?()=>{ CLM.clear(); if(DV) DV.clear(); }:(DV&&G.world&&G.world.id==='dive'?DV:CLM)[k]}):null;
-for(const q of [CLM,DV]) if(q){ Object.assign(RHOW,q.HOW); Object.assign(BNI,q.ICONS); }
+  end(res,wait){ $('#pausebtn').hidden=true; run.result=res; run.endT=wait; run.after='results'; }}, CLM=window.SLClimb?SLClimb(CLK):null, DV=window.SLDive?SLDive(CLK):null, DKO=DV&&window.SLDark?SLDark(CLK,DV.kit):null;
+/* the walking missions, the dive and the dark ocean answer the same calls. CL is whichever one the chosen world needs */
+const CL=CLM?new Proxy({},{get:(_,k)=>k==='clear'?()=>{ CLM.clear(); if(DV) DV.clear(); if(DKO) DKO.clear(); }:(DV&&G.world&&G.world.id==='dive'?DV:DKO&&G.world&&G.world.id==='dark'?DKO:CLM)[k]}):null;
+for(const q of [CLM,DV,DKO]) if(q){ Object.assign(RHOW,q.HOW); Object.assign(BNI,q.ICONS); }
 function climbGate(){
-  if(!CL||!GL.on){ toast('This mission needs 3D graphics.'); return; } if(G.world.id==='dive'){ CL.start(); return; } emuLoad(); CL.load(); const ok=()=>EMU.st===2&&CL.ready(), bad=()=>EMU.st===3||CL.failed(); if(ok()){ CL.start(); return; } if(climbGate.w) return; climbGate.w=true; toast('Suiting up'); const t0=performance.now(), mode=G.mode;
+  if(!CL||!GL.on){ toast('This mission needs 3D graphics.'); return; } if(SEAS[G.world.id]){ CL.start(); return; } emuLoad(); CL.load(); const ok=()=>EMU.st===2&&CL.ready(), bad=()=>EMU.st===3||CL.failed(); if(ok()){ CL.start(); return; } if(climbGate.w) return; climbGate.w=true; toast('Suiting up'); const t0=performance.now(), mode=G.mode;
   const tick=()=>{ if(ok()||bad()||performance.now()-t0>20000){ climbGate.w=false; if(G.mode!==mode) return; if(ok()) CL.start(); else toast('The gorge could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
 }
 /* ---------- the second career, after the ending: all of it is in second.js ---------- */

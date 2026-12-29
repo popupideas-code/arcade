@@ -9,7 +9,7 @@ const {G} = K, car = () => K.career();
 /* go: the world this mission starts. A mission without one is still being built */
 const LIST = [
   {go:'dive', n:'Under the Ice', w:'Antarctica, Earth', s:'Test Minnow, your new submarine, under real sea ice.'},
-  {n:'The Dark Ocean', w:'Enceladus, moon of Saturn', s:'Land by a jet, go down a crack and explore the sea nobody has seen.'},
+  {go:'dark', n:'The Dark Ocean', w:'Enceladus, moon of Saturn', s:'Land by a jet, go down a crack and explore the sea nobody has seen.'},
   {n:'Catch an Asteroid', w:'Near Earth', s:'Match its spin, stop it and bring it home.'},
   {n:'Mars Station', w:'Mars', s:'Dock supplies in orbit, then land and build.'}
 ];

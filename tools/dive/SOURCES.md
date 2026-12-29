@@ -24,3 +24,19 @@ To play it alone, open a page that sets `window.SL_ONLY = ['dive']` before the g
 ## Sounds
 
 All made live in code, no recordings. The sonar is one steady 2,600 Hz tone with a long smooth fade, like the 1 to 10 kHz sonar of ships (https://dosits.org/iw2r). The imaging sonar on a real robot this size works at 200 kHz and more, which nobody can hear. The seal call is a run of short falling chirps.
+
+## The Dark Ocean (Enceladus)
+
+Real:
+- Jets of water vapor and ice grains leave long cracks at the south pole, and an ocean lies under the ice. The ice is thinnest there, only a few kilometers (Cadek and others, 2016, https://doi.org/10.1002/2016GL068634).
+- The spray holds hydrogen, which points to hot water reacting with rock (Waite and others, 2017, https://doi.org/10.1126/science.aai8703), and tiny grains of silica that form in water of about 90 °C (Hsu and others, 2015, https://doi.org/10.1038/nature14262).
+- Gravity is 0.113 m/s². Water open to a vacuum boils and freezes at the same time.
+- The pale towers follow the Lost City vents in the Atlantic, which grow where water reacts with rock.
+
+Made up: a crack wide enough for a sub, a trip of minutes instead of days, the depth of the ice and the sea, the shape of the sea floor, water this clear, and the four notes. The mission text says so.
+
+The sub is called Pike. Its shape is NASA's Titan submarine, a NIAC study by the COMPASS team at NASA Glenn: https://science.nasa.gov/3d-resources/niac-titan-sub/ . NASA's 3D models are generally free of copyright in the United States; the game must not use the NASA logo or suggest that NASA endorses it (https://www.nasa.gov/nasa-brand-center/images-and-media/). `sub.py` turns the two files into `soft-landing/sub.js`. The lamps, rails, side thrusters and colors are ours.
+
+## The rich picture
+
+With graphics on high, the sea scenes follow light rays through the real height map of the place: shadows from the lamps, round shadows of animals and loose ice, light spreading inside the ice, beams in the water and reflections on the hull. It is not hardware ray tracing. If the phone can't keep up, the game goes back to the plain picture by itself.
