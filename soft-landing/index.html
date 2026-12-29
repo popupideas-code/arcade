@@ -585,7 +585,8 @@ function nag(text,key,urgent,lvl){
   if(!due&&(now-q.since[key]<.35||now-q.any<(q.all>2?8:4)||ago<[3,9,16,25][Math.min(n,3)])) return;   // a wobble you fix at once needs no words
   if(urgent) q.urg[key]=now; if(lvl!=='info'){ q.any=now; q.all++; } q.n[key]=ago>45?1:n+1; say(text,key,0,lvl||'warn');
 }
-/* ---- the app's story: small lines from mission control. Clips are voice/s_<name>.mp3, texts are the fallback ---- */
+/* ---- the app's story: small lines during a mission. Clips are voice/s_<name>.mp3, texts are the fallback.
+   Lines that teach a fact are spoken by the scientist, the others by Control ---- */
 const STORY={
  moon_a:"No air out here, so nothing slows you but that engine. Burn early, not late.",
  moon_b:"Quiet, isn't it? You are still speeding up.",
