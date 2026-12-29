@@ -9,6 +9,7 @@ const {G} = K, car = () => K.career();
 /* go: the world this mission starts. A mission without one is still being built */
 const LIST = [
   {go:'dive', n:'Under the Ice', w:'Antarctica, Earth', s:'Test Minnow, your new submarine, under real sea ice.'},
+  {tel:1},   // the space telescopes, when telescope.js puts them in this career
   {go:'dark', n:'The Dark Ocean', w:'Enceladus, moon of Saturn', s:'Land by a jet, go down a crack and explore the sea nobody has seen.'},
   {n:'Catch an Asteroid', w:'Near Earth', s:'Match its spin, stop it and bring it home.'},
   {n:'Mars Station', w:'Mars', s:'Dock supplies in orbit, then land and build.'}
@@ -41,7 +42,7 @@ function selHTML() {
 }
 /* stands in for the world list while the second career is on */
 function listHTML() {
-  return `<p class="sub">New places, in search of water and whatever lives in it.</p><div class="stack">${LIST.map(m => { const w = m.go && K.world(m.go);
+  return `<p class="sub">New places, in search of water and whatever lives in it.</p><div class="stack">${LIST.map(m => { if (m.tel) return K.scope && K.scope.at('second') ? K.scope.rowHTML() : ''; const w = m.go && K.world(m.go);
     return w ? `<button class="up" style="border-color:${w.color}" data-act="pick" data-id="${m.go}"><span><b style="color:${w.color}">${m.n}</b><small>${m.w}. ${m.s}</small></span><span class="px">${K.starStr((car().stars || {})[m.go] || 0)}</span></button>`
       : `<div class="crow off"><span><b>${m.n}</b><small>${m.w}. ${m.s}</small></span><span class="px">In the works</span></div>`; }).join('')}</div>
     <div class="row"><button class="btn grow" data-act="two">Read the intro again</button><button class="btn grow" data-act="hangar">Hangar</button></div>`;

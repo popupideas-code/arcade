@@ -68,5 +68,5 @@ let ft=0, fn=0, ls=0; function pace(){ const n=performance.now(), d=n-ls; ls=n; 
 const fov=() => X.W<X.H?66:48;
 function draw(){ pace(); cam.updateProjectionMatrix(); fcam.fov=cam.fov; fcam.quaternion.copy(cam.quaternion); fcam.updateProjectionMatrix(); R.clear(); R.render(far,fcam); R.clearDepth(); R.render(near,cam); }
 const proj=v => { const p=v.clone().project(cam); return {x:(p.x*.5+.5)*X.W,y:(-p.y*.5+.5)*X.H,b:p.z>1}; };
-return {T,V,Y,R,cam,near,far,globe,air,sky,hubble,webb,ship,NOSE,flex,burn,puff,stepFx,hoops,fov,draw,proj,setAlt,sun,hemi,light,xray,loadHubble,loadWebb,get alt(){ return ALT; }};
+return {T,V,Y,R,cam,near,far,globe,air,sky,hubble,webb,ship,NOSE,flex,burn,puff,stepFx,hoops,fov,draw,proj,setAlt,sun,hemi,light,xray,loadHubble,loadWebb,free(){ R.dispose(); R.forceContextLoss(); },get alt(){ return ALT; }};
 })();

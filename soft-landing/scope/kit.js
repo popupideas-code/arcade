@@ -8,11 +8,16 @@ const X = {TAU, clamp, lerp, sst, $, ui, W:0, H:0, part:null, level:'normal', t:
 X.show = (cls, html, acts={}) => { const d=document.createElement('div'); d.className=cls; d.innerHTML=html; ui.replaceChildren(d);
   d.addEventListener('click', e => { const b=e.target.closest('[data-a]'); if(b&&acts[b.dataset.a]){ X.wake(); X.tone(520,.05,'triangle',.05); acts[b.dataset.a](b); } }); return d; };
 X.stars = n => '★'.repeat(n)+'☆'.repeat(3-n);
-/* saved on this device only */
-let mem={}; try{ mem=JSON.parse(localStorage.getItem('exofall-scope')||'{}'); }catch(e){}
-X.get = k => mem[k]; X.set = (k,v) => { mem[k]=v; try{ localStorage.setItem('exofall-scope',JSON.stringify(mem)); }catch(e){} };
+/* inside the game (see telescope.js) stars and pictures go into the player's career, and level and sound come from the game's settings.
+   Opened alone, as a test page, everything is saved on this device */
+let host=null; try{ if(parent!==window) host=parent.SL_SCOPE||null; }catch(e){}
+X.host=host;
+let mem={}; if(host){ mem=host.data; mem.mute=host.mute; X.level=host.level; } else try{ mem=JSON.parse(localStorage.getItem('exofall-scope')||'{}'); }catch(e){}
+if(host){ host.edges(); try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+  for(const n of ['error','unhandledrejection']) addEventListener(n,e=>parent.console.error('telescopes: '+(e.message||e.reason||((e.target&&e.target.src)||'')+' did not load')),true); }
+X.get = k => mem[k]; X.set = (k,v) => { mem[k]=v; if(host){ host.save({[k]:v}); return; } try{ localStorage.setItem('exofall-scope',JSON.stringify(mem)); }catch(e){} };
 X.best = (k,n) => X.set(k,Math.max(mem[k]||0,n));
-if(mem.level) X.level=mem.level;
+if(!host&&mem.level) X.level=mem.level;
 /* sound, made here and started by the first touch */
 let ac=null, out=null, jet=null;
 X.wake = () => { if(!ac){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return; try{ ac=new A(); }catch(e){ return; } out=ac.createGain(); out.gain.value=mem.mute?0:.9; out.connect(ac.destination);
@@ -25,7 +30,7 @@ X.hiss = (v,f=500) => { if(jet){ jet.g.gain.setTargetAtTime(v,ac.currentTime,.05
 X.clunk = () => { X.tone(150,.22,'square',.07,60); X.tone(420,.09,'triangle',.09,200); X.buzz(35); };
 X.chime = () => [523,659,784,1047].forEach((f,i) => setTimeout(() => X.tone(f,.5,'sine',.09),i*110));
 X.bad = () => { X.tone(150,.3,'sawtooth',.07,80); X.buzz([40,40,40]); };
-X.buzz = p => { try{ navigator.vibrate&&navigator.vibrate(p); }catch(e){} };
+X.buzz = p => { if(host){ host.buzz(p); return; } try{ navigator.vibrate&&navigator.vibrate(p); }catch(e){} };
 /* a button that counts while it is held */
 X.hold = (b,cb) => { const set=v => e => { if(e) e.preventDefault(); X.wake(); b.classList.toggle('on',v); cb(v); };
   b.addEventListener('pointerdown', e => { try{ b.setPointerCapture(e.pointerId); }catch(_){} set(true)(e); }); for(const k of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(k,set(false)); b.addEventListener('contextmenu',e=>e.preventDefault()); };

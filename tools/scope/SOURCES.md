@@ -1,6 +1,6 @@
-# Telescope missions: test page
+# Telescope missions: sources
 
-A page to try three parts before any of it goes into the game: save Hubble (seen from outside), real pictures, and the Webb mirror puzzle that leads to Enceladus. It lives in `tools/` so that the app build does not pick it up. Open `index.html` from any web server.
+The missions are in `soft-landing/scope/`, a page of its own that the game shows in a frame (see `soft-landing/telescope.js`). Opened alone from a web server that serves `soft-landing/`, `scope/index.html` is still a test page with its own save.
 
 ## Pictures
 All are real, only cut and made smaller. Credits must stay on screen with the picture. ESA pictures are CC BY 4.0.
@@ -25,9 +25,10 @@ All are real, only cut and made smaller. Credits must stay on screen with the pi
 ## 3D models
 `hubble-model.js` and `webb-model.js` come from NASA's 3D Resources: "Hubble Space Telescope (A)" and "James Webb Space Telescope (B)". They were changed from GLB to a plain list of points so that no loader is needed. The part `bracket1-sm` of the Hubble model was left out. The soft capture ring at Hubble's back and the player's ship are drawn in `space.js`.
 
-## Facts still to check at the source before the game uses them
-- The age of the Westerlund 2 cluster. NASA gives 1 to 2 million years for its faint young stars.
-- The Pillars’ distance and the weight of the Sombrero’s black hole.
+## Facts in the picture texts, checked against NASA pages
+- Westerlund 2: about 3,000 stars, about 2 million years old.
+- Pillars of Creation: about 6,500 light-years away and about 5 light-years tall (Hubble release for the 2014 picture). NASA's page on the whole nebula says 7,000.
+- Sombrero's black hole: NASA pages give 1 billion Suns, and 9 billion in a 2025 text. The game says "at least a billion".
 
 ## Point Webb: what is real and what is not
 - Real, from STScI's JWST documentation: it turns with reaction wheels. It must look between 85 and 135 degrees away from the Sun, and may go all the way around. Sunlight on the shield makes the wheels spin faster, and small thrusters slow them down, which uses fuel. The fuel may last more than 20 years.

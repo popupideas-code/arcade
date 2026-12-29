@@ -15,6 +15,7 @@
 <script src="sub.js"></script>
 <script src="dive.js"></script>
 <script src="dark.js"></script>
+<script src="telescope.js"></script>
 <script src="second.js"></script>
 <script src="story.js"></script>
 <style>
@@ -357,7 +358,7 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem('softlanding.v1')) || {}; } catch(e) { saved = {}; }
 let cfg = Object.assign({}, DEFAULT_CFG, saved.cfg||{}); if(!saved.v7) cfg.look='real';
 if(!saved.v6&&cfg.voice==='full') cfg.voice='normal';
-let SC=null;   // the second career (second.js), set up once the rest is ready
+let SC=null, TL=null;   // the second career (second.js) and the telescope missions (telescope.js), set up once the rest is ready
 let career = saved.career || {budget: DIFF[cfg.difficulty].budget, score:0};
 let best = saved.best || {};
 career.hangar = career.hangar || {}; career.damage = career.damage || 0; career.medals = career.medals || {}; career.look = career.look || {paint:'teal',trail:'amber'};
@@ -775,7 +776,7 @@ function tuneName(){
   if(m==='titan'||m==='results'&&run&&run.mode==='titan'){ const c=scoreCue(); return c?'t'+c:''; }
   if(m==='mine') return mine&&mine.useAC?'':'drill';
   if(m==='fly'||m==='board'||m==='ascent') return w&&w.kind==='rescue'?'rescue':'land';
-  return {dock:'dock',eva:'walk',jet:'walk',tour:'walk',bennu:'walk',climb:'walk',rover:'rover'}[m]||'title';
+  return {dock:'dock',eva:'walk',jet:'walk',tour:'walk',bennu:'walk',climb:'walk',scope:'walk',rover:'rover'}[m]||'title';
 }
 function tuneSend(name,level,fade,at){
   if(NATIVE&&NATIVE.music){ NATIVE.music(name,level,fade,at); return; }
@@ -2278,6 +2279,7 @@ function renderCareer(){
     ${NATIVE?`<button class="up" data-act="patches" style="flex:none"><span><b>Mission patches</b><small>One for every mission, and gold for a perfect flight</small></span><span class="px">${patchCount()[0]} of ${WORLDS.length}</span></button>`:''}
     <h3>Rescue medals</h3><div class="stack">${Object.keys(MEDALS).map(m=>{ const n=career.medals[m]||0; return `<div class="crow ${n?'':'off'}"><span><b>${m}</b><small>${MEDALS[m]}</small></span><span class="px">${n?'x'+n:'Not yet'}</span></div>`; }).join('')}</div>
     ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='land'&&(w.kind==='probe'||w.kind==='climb'))||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
+    ${TL?TL.careerHTML():''}
   </div>`);
 }
 function bestFor(w){ if(w.kind==='jet') return ((career.seen||[]).length)+' of '+ISSM.length+' found'; return best[w.id]?best[w.id].toLocaleString()+' pts':'Not flown'; }
@@ -2292,6 +2294,7 @@ function renderSelect(){
     <div class="row"><button class="btn grow" data-act="hangar">Hangar</button><button class="btn grow" data-act="career">Career ${totalStars()} ★</button></div>
     ${ONLY?'<p class="sub">Test build with '+list.length+' missions.</p>':`<div class="tabs"><button class="${G.tab==='land'?'on':''}" data-act="tab" data-v="land">Explore</button><button class="${G.tab==='mine'?'on':''}" data-act="tab" data-v="mine">Mine</button><button class="${G.tab==='dock'?'on':''}" data-act="tab" data-v="dock">Station</button><button class="${G.tab==='rescue'?'on':''}" data-act="tab" data-v="rescue">Rescue</button></div>
     ${G.tab==='mine'?'<p class="sub">Explore Mars with a rover and drone, fly a drone across Titan, grab a piece of asteroid Bennu, or land on an asteroid and '+(boreOn()?'drill a core':'play the drill rhythm')+'.</p>':(G.tab==='rescue'?'<p class="sub">Land at a crew site, board survivors before their oxygen runs out, then fly them to orbit. More crew means more fuel.</p>':G.tab==='dock'?(issWant()?'<p class="sub">Dock with the space station, put on a suit and step outside, or just fly around it.</p>':'<p class="sub">Fly up to the station and dock gently. Line up the ring, then close slowly.</p>'):'<p class="sub">Every world uses its real surface gravity.</p>')}`}
+    ${TL&&TL.at('main')&&G.tab==='dock'?TL.rowHTML():''}
     <div class="grid">${list.map(w=>!isOpen(w)?`<button class="card lock" style="--c:${w.color}" data-act="locked" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${lockTxt(w)}</span><span>${lake(w)?'':'You have '+totalStars()}</span></button>`:`<button class="card" style="--c:${w.color}" data-act="pick" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${w.diff} ${starStr(career.stars[w.id]||0)}</span><span>${bestFor(w)}</span></button>`).join('')}</div>`}
     ${broke?'<button class="btn warn" data-act="bailout">Request a bailout (+$12.0M, -500 score)</button>':''}
   </div>`);
@@ -2543,7 +2546,7 @@ function act(a,d){
     case 'sndtest': sndTest(+d.n); break;
     case 'link': if(NATIVE&&NATIVE.open) NATIVE.open(d.k); break;
     case 'resetcareer': if(!(G.rst>performance.now())){ G.rst=performance.now()+4000; toast('Tap again to erase your career'); break; } G.rst=0; career={budget:DIFF[dif()].budget,score:0,hangar:{},look:{paint:'teal',trail:'amber'},damage:0,medals:{},reset:Date.now()}; best={}; fixCareer(); save(); toast('Career reset'); break;
-    default: if(SC) SC.act(a,d);
+    default: if(TL&&TL.act(a)) break; if(SC) SC.act(a,d);
   }
 }
 $('#pausebtn').addEventListener('click',()=>{ ensureAudio(); togglePause(); });
@@ -6462,7 +6465,8 @@ function climbGate(){
   const tick=()=>{ if(ok()||bad()||performance.now()-t0>20000){ climbGate.w=false; if(G.mode!==mode) return; if(ok()) CL.start(); else toast('The gorge could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
 }
 /* ---------- the second career, after the ending: all of it is in second.js ---------- */
-SC=NATIVE&&window.SLSecond&&THREED&&!ONLY?SLSecond({G,save,chime,starStr,native:NATIVE,world:k=>WBY[k],career:()=>career,screen:showUiScreen,select:goSelect}):null;
+TL=NATIVE&&window.SLScope&&THREED&&!ONLY?SLScope({G,cfg,save,dif,toast,buzz,leave,world:k=>WBY[k],need:k=>NEED[k],open:isOpen,free:()=>cfg.budget!=='on',career:()=>career,SA:()=>SA,screen:showUiScreen,select:goSelect,pick:id=>act('pick',{id})}):null;
+SC=NATIVE&&window.SLSecond&&THREED&&!ONLY?SLSecond({G,scope:TL,save,chime,starStr,native:NATIVE,world:k=>WBY[k],career:()=>career,screen:showUiScreen,select:goSelect}):null;
 /* ---------- main loop ---------- */
 let acc=0,last=performance.now(),clock=0;
 function update(dt){
@@ -6509,6 +6513,7 @@ function update(dt){
 }
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(TL&&TL.on){ tuneTick(dt); requestAnimationFrame(frame); return; }   // the telescopes draw their own picture
   update(dt); render(); requestAnimationFrame(frame);
 }
 
