@@ -69,7 +69,7 @@ canvas.full{width:100%;height:100%;display:block}
 input[type=range]{width:100%;height:44px;margin:0;pointer-events:auto;touch-action:none;accent-color:var(--gold)}
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:var(--night);z-index:5}
 #load i{display:block;width:220px;height:6px;border-radius:3px;background:rgba(251,233,208,.18);overflow:hidden;margin:auto}#load i::before{content:'';display:block;height:100%;width:var(--v,4%);background:var(--teal)}
-@media (orientation:landscape) and (max-height:520px){.shade,.fade{justify-content:flex-start}.fade{background:linear-gradient(90deg,rgba(7,9,18,.88) 45%,rgba(7,9,18,0))}.side .cap{width:42vw;top:0;background:none;display:flex;flex-direction:column;justify-content:center;gap:8px}.side .cap .go{align-self:flex-start}.sheet>*{max-width:min(62vw,560px)}h1{font-size:44px}
+@media (orientation:landscape) and (max-height:520px){.shade,.fade{justify-content:flex-start}.fade{background:linear-gradient(90deg,rgba(7,9,18,.88) 45%,rgba(7,9,18,0))}.side .cap{width:42vw;top:0;background:none;display:flex;flex-direction:column;justify-content:center;gap:8px}.side .cap .go{align-self:flex-start}.side.scan .cap{justify-content:flex-end}.sheet>*{max-width:min(62vw,560px)}h1{font-size:44px}
   .msg{top:calc(var(--t) + 14px);width:44vw}.latch{left:auto;right:calc(var(--r) + 20px);transform:none;bottom:calc(var(--b) + 16px)}.latch canvas{width:170px;height:170px}.latch button{width:170px}#stick,.btns,#lever,.trace{bottom:calc(var(--b) + 22px)}.trace{height:110px;left:calc(var(--l) + 14px)}.scope{right:calc(var(--r) + 150px);top:calc(var(--t) + 10px)}#lever{height:56vh}}
 </style>
 </head>
@@ -81,7 +81,7 @@ input[type=range]{width:100%;height:44px;margin:0;pointer-events:auto;touch-acti
 <script src="kit.js"></script>
 <script src="space.js"></script>
 <script src="hubble.js"></script>
-<script src="photos.js"></script>
+<script src="photos.js"></script><script src="enceladus.js"></script>
 <script src="webb.js"></script>
 <script src="main.js"></script>
 </body>

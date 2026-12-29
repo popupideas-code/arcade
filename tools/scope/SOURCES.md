@@ -13,7 +13,7 @@ All are real, only cut and made smaller. Credits must stay on screen with the pi
 | w-cliffs | ESA/Webb weic2205a | NASA, ESA, CSA, and STScI |
 | w-deep | ESA/Webb weic2209a | NASA, ESA, CSA, and STScI |
 | pair-w | ESA/Webb weic2216b | NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan (STScI) |
-| w-enc | ESA/Webb weic2314a | NASA, ESA, CSA, STScI, G. Villanueva (NASA’s Goddard Space Flight Center), A. Pagan (STScI) |
+| the squares in `enceladus.js` | ESA/Webb weic2314a, colours read square by square, box and labels left out | NASA, ESA, CSA, STScI, G. Villanueva (NASA’s Goddard Space Flight Center), A. Pagan (STScI) |
 | c-rings | PIA17144 | NASA/JPL-Caltech/Space Science Institute |
 | c-jets | PIA11688 | NASA/JPL/Space Science Institute |
 | c-moon | PIA06254 (false colour) | NASA/JPL/Space Science Institute |
