@@ -2123,7 +2123,7 @@ function togglePause(){
   if(G.paused){ setControls(false); setDockCtl(false); inp.left=inp.right=inp.thrust=inp.down=false;
     showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel"><h2>Paused</h2>${G.mode==='mine'&&mine?(mine.bore?boreKeyHTML():oreKeyHTML(mine.o.col)):''}
       <button class="btn primary big" data-act="resume">Resume</button>
-      ${G.tutorial||G.chal||G.mode==='eva'?'':'<button class="btn" data-act="newseed">Restart with a new seed</button>'}
+      ${G.tutorial||G.chal||G.mode==='eva'||SEAS[G.world&&G.world.id]?'':'<button class="btn" data-act="newseed">Restart with a new seed</button>'}
       <button class="btn" data-act="settings" data-back="pause">Settings</button>
       <button class="btn warn" data-act="quit">${G.tutorial?'Skip tutorial':G.story?'Back to the story':'Back to worlds'}</button></div></div>`);
   } else { showUiScreen(''); if(G.mode==='fly'||G.mode==='ascent') setControls(true); if(G.mode==='dock') setDockCtl(true); if(G.mode==='board') boardPanel(); if(G.mode==='eva') evaUi(); if(G.mode==='mine'&&mine&&mine.phase==='ready') showMineReady(); }
@@ -2395,12 +2395,12 @@ function showResults(){
       <div><small>Fuel left</small><b>${U.kg(res.fuelLeft)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>`;
   } else {
     head='<h2 class="bad">Mission lost</h2>';
-    body=`<p>${res.reason}</p><div class="stats"><div><small>${w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Mission cost':'Repair cost'}</small><b class="bad">${free?'Free play':'-'+fmtM(res.cost)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>
+    body=`<p>${res.reason}</p>${SEAS[w.id]&&CLK.test&&res.fps?`<p class="sub" style="font-size:16px">Speed test: ${res.fps} pictures a second, ${res.lo} in the slowest moments.</p>`:''}<div class="stats"><div><small>${w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Mission cost':'Repair cost'}</small><b class="bad">${free?'Free play':'-'+fmtM(res.cost)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>
       <p class="sub">${w.kind==='probe'?'Trying again keeps the same gorge. Slow down before each bend.':w.kind==='eva'?'Clip in at the blue rings, and save full-power launches for rails you are sure of.':w.kind==='titan'?'Trying again keeps the same land and the same sites.':w.kind==='bennu'?'Trying again keeps the same sites.':w.id==='dark'?'The next try starts at the part you were in.':w.id==='dive'?'Trying again keeps the same ice. Slow down near walls, and switch the lights off to save power.':w.kind==='climb'?'Walking uses little oxygen. Falls use the most, so clip in at every blue ring.':w.kind==='rover'?'Trying again keeps this terrain and the same dig sites.':'Retry keeps this terrain, so you can learn it.'}</p>`;
   }
   const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='probe'||w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })();
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
-    <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">Seed ${G.seed}</span></div>
+    <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">${SEAS[w.id]?'':'Seed '+G.seed}</span></div>
     ${head}${SC&&!G.chal&&!res.story?SC.resHTML(w,res):''}${rewardHTML(w,res)}${res.ok&&!G.chal?flightResHTML(r,res):''}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${res.story?STY.resHTML(w)+retry.replace('primary big',''):retry}${STY&&!res.ok?STY.lostHTML(w):''}
     ${broke?'<button class="btn warn" data-act="bailout2">Request a bailout (+$12.0M, -500 score)</button>':''}
     <button class="btn" data-act="quit">${G.story?'Back to the story':'Back to worlds'}</button></div></div>`);

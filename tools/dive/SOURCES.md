@@ -33,7 +33,7 @@ Real:
 - Gravity is 0.113 m/s². Water open to a vacuum boils and freezes at the same time.
 - The pale towers follow the Lost City vents in the Atlantic, which grow where water reacts with rock.
 
-Made up: a crack wide enough for a sub, a trip of minutes instead of days, the depth of the ice and the sea, the shape of the sea floor, water this clear, and the four notes. The mission text says so.
+Made up: the thin side cracks near the landing site, side vents in the walls of the crack and their timing, a crack wide enough for a sub, a trip of minutes instead of days, the depth of the ice and the sea, the shape of the sea floor, water this clear, and the four notes. The mission text says so.
 
 The sub is called Pike. Its shape is NASA's Titan submarine, a NIAC study by the COMPASS team at NASA Glenn: https://science.nasa.gov/3d-resources/niac-titan-sub/ . NASA's 3D models are generally free of copyright in the United States; the game must not use the NASA logo or suggest that NASA endorses it (https://www.nasa.gov/nasa-brand-center/images-and-media/). `sub.py` turns the two files into `soft-landing/sub.js`. The lamps, rails, side thrusters and colors are ours.
 
