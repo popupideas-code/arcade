@@ -6,7 +6,7 @@
 window.SLScope = K => {
 'use strict';
 /* where the missions are listed: 'main' is the Station tab of the first career, 'second' is the second career's list */
-const PLACE = 'main';
+const PLACE = 'second';
 const {G} = K, tel = () => K.career().tel || {};
 let box = null, H = null;
 const at = p => p === PLACE;
