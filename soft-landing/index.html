@@ -65,11 +65,20 @@ h2{font-size:38px;font-weight:900;line-height:1}
 .tabs{display:flex;gap:8px}
 .tabs button{flex:1;font:700 20px/1 var(--font);color:var(--dim);background:transparent;border:0;border-bottom:3px solid var(--line);padding:10px 4px}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--teal)}
+.tabs small,.ctabs small{display:block;font-size:14px;font-weight:600;margin-top:4px;opacity:.8;white-space:nowrap}
+.seg.ctabs{flex:none}.seg.ctabs button{padding:9px 4px 8px}.seg.ctabs button:not(.on){color:var(--ink)}
+.up.goal{flex:none;border:2px solid var(--teal);background:rgba(53,224,201,.1)}.up.goal .px{color:var(--night);background:var(--teal);border-radius:8px;padding:7px 14px}
+.tools{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:10px;flex:none}
+.tool{display:grid;grid-template-columns:32px 1fr;align-items:center;gap:7px 10px;text-align:left;font-family:var(--font);color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;touch-action:manipulation}
+.tool svg{width:32px;height:32px;color:var(--teal)}.tool b{display:block;font-size:20px;line-height:1.05}.tool small{color:var(--dim);font-size:15px;font-weight:500;white-space:nowrap}
+.tbar{grid-column:1/-1;height:5px;border-radius:3px;background:rgba(251,233,208,.18);overflow:hidden}.tbar i{display:block;height:100%;background:var(--teal)}
+.warn{color:var(--coral)}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;font-family:var(--font);color:var(--ink);
   background:rgba(251,233,208,.04);border:2px solid var(--c);border-radius:12px;padding:10px 12px 11px}
 .card b{font-size:25px;font-weight:900;line-height:1}
 .card span{font-size:16px;color:var(--dim);font-weight:500}
+.card{position:relative}.card em{position:absolute;top:10px;right:10px;font:700 15px/1 var(--font);color:var(--night);background:var(--teal);border-radius:6px;padding:5px 8px}
 .card .tag{color:var(--c);font-weight:700}
 .facts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px}
 .facts div{border-top:1.5px solid var(--line);padding-top:6px}
@@ -297,7 +306,9 @@ if(ONLY&&ONLY.includes('mbase')) WORLDS.push({id:'mbase',name:'Moon Base Speed T
 const DIVE={id:'dive',name:'Under the Ice',kind:'climb',g:9.81,atmo:'Sea water',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#5fd0ff',glow:'95,208,255',diff:'Medium',pay:0,crash:7,cost:1},
  DARK=Object.assign({},DIVE,{id:'dark',name:'The Dark Ocean',g:.113,atmo:'Vapor plumes',color:'#9fe0ff',glow:'159,224,255',diff:'Hard',crash:9,cost:1.4}), SEAS={dive:1,dark:1};   // the second career's missions so far
 for(const w of [DIVE,DARK]) if(ONLY&&ONLY.includes(w.id)) WORLDS.push(w);   // a page for testing them alone
-const WBY = Object.fromEntries(WORLDS.concat(DIVE,DARK).map(w=>[w.id,w]));
+// Vesta the way the whole game looked before it went 3D: flat lines and the rhythm drill. An extra, so it stays out of WORLDS too and no count of stars or patches includes it
+const RETRO=Object.assign({},WORLDS.find(w=>w.id==='vesta'),{id:'retro',base:'vesta',name:'Retro Vesta',flat:true,diff:'Relaxed',alt:60,ore:.6,color:'#ff7ad9',glow:'255,122,217'});
+const WBY = Object.fromEntries(WORLDS.concat(DIVE,DARK,RETRO).map(w=>[w.id,w]));
 const RESCUE=[
  {base:'moon',   crew:6,cap:4,oxy:75,R:1737,vorb:1680,vesc:2380,alt:100, hmin:15, haz:'dust', hs:0,    k:0,    mf:1.25,pp:[.001,.2,.4,1.5]},
  {base:'europa', crew:6,cap:4,oxy:60,R:1561,vorb:1430,vesc:2030,alt:100, hmin:10, haz:'rad',  hs:0,    k:0,surf:80,mf:1.25,pp:[.001,.1,.4,1.5]},
@@ -352,7 +363,7 @@ const LANE_F=[440,523.25,587.33,659.25];
 const PAD_COL = {1:'#5dff8a',2:'#ffd23d',3:'#ff4f6d'};
 
 /* stars needed to open each world */
-const NEED={dive:0,dark:0,hclimb:0,hrover:0,moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,hadley:3,enceladus:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
+const NEED={dive:0,dark:0,hclimb:0,hrover:0,moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,retro:0,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,hadley:3,enceladus:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
 // the app tells a story (story.js), so its big missions open one by one
 if(NATIVE) Object.assign(NEED,{rover:5,bennu:8,jezero:11}); // the Titan lake has no star count there: only the story opens it
 const DOCKLIMR={tol:1.2,vc:.35,vl:.25,sway:1.2};   // rescue return: tired crew, gentler limits
@@ -1330,7 +1341,7 @@ function practiceChart(m){
 }
 /* ---------- asteroid drilling in the app: the rover's drill, bolted to the lander ----------
    The web version keeps the rhythm game. The app uses weight on bit, rotation, snags and jams, with rules shared with rvBore. */
-const boreOn=()=>!!NATIVE;
+const boreOn=()=>!!NATIVE&&!(G.world&&G.world.flat);
 const BORE={
   rock: {mt:'sol', y:9, fuss:.8,ly:[.3,.5,.4,.62],n:'Mostly dark rock and dust. A steady push works.'},
   metal:{mt:'bas', y:14,fuss:1, ly:[.35,.6,.75,.55,.8],n:'Iron and nickel. Push hard, spin slowly and watch the heat.'},
@@ -1434,7 +1445,8 @@ function buildBoreRig(r){
   const gl=mkGlow(0xff7a30,0,2.6); g.add(gl); g.position.set(r.L.x,r.patch.y,4.7); GL.grp.add(g); GL.rig={g,hd,au,an,bit,gl,sp:0,ow:g};
 }
 function poseBore(r){
-  const m=mine, dt=GL.dt; if(!GL.rig||GL.rig.ow.parent!==GL.grp) buildBoreRig(r); const G3=GL.rig, R=m.R, q=R.drill, u=m.phase==='ready'?0:m.phase==='arm'?m.u:1, on=m.phase==='run'&&!q.car, c=GL.camera, gy=r.patch.y;
+  const m=mine, dt=GL.dt; if(!GL.rig||GL.rig.ow.parent!==GL.grp) buildBoreRig(r); for(const q of GL.pads) for(const l of q.g.userData.lights||[]) l.visible=false;   // up close the site's lights would glare
+  const G3=GL.rig, R=m.R, q=R.drill, u=m.phase==='ready'?0:m.phase==='arm'?m.u:1, on=m.phase==='run'&&!q.car, c=GL.camera, gy=r.patch.y;
   G3.sp+=((on?1.5+q.w*17:m.phase==='arm'?3:0)-G3.sp)*Math.min(1,dt*6); G3.au.rotation.y-=G3.sp*dt; G3.an.forEach((a,i)=>{ a.position.y=lerp(2.6,-.55,sst(.02+i*.05,.2+i*.05,u)); a.visible=u>0; });
   const dep=m.deeper?1:0; G3.hd.position.y=lerp(7.15,6.3,sst(.3,1,u))-(m.phase==='choice'?1:q.dep)*4.6+(on&&q.ham>0?Math.sin(clock*90)*.06:0); const ht=clamp(q.heat*1.25-.25,0,1)+(q.ham>0?.35:0); G3.bit.emissive.setRGB(.9*ht,.25*ht,.05*ht); G3.gl.position.set(0,.3,.3); G3.gl.material.opacity=ht*.8;
   HDU.eng.value.set(r.L.x,gy+1,5.6,ht*1.2);
@@ -2158,6 +2170,7 @@ function setControls(on){
 }
 function startFlightUi(){
   if(Music.on||Music.timer) stopMineAudio();
+  if(G.world&&G.world.flat){ GL.off=true; applyGfx(); }
   G.mode='fly'; G.paused=false; dock=null; setDockCtl(false); showUiScreen(''); setControls(true); $('#pausebtn').hidden=false; $('#banner').hidden=!G.tutorial; $('#banner').dataset.m='';
   mine=null; inp.left=inp.right=inp.thrust=false; acc=0;
 }
@@ -2168,7 +2181,7 @@ function goSelect(){
 /* put away whatever was being played */
 function leave(){
   if(CT) CT.free();
-  if(MG) MG.free(); PKO=null;
+  if(MG) MG.free(); PKO=null; if(GL.off){ GL.off=false; GL.e0=0; applyGfx(); }
   G.chal=null; G.story=0; G.tutorial=false;
   stopMineAudio(); G.paused=false; run=null; mine=null; dock=null; resc=null; asc=null; eva=null; rv=null; bn=null; tt=null; if(CL) CL.clear(); setDockCtl(false); setControls(false); $('#pausebtn').hidden=true; $('#banner').hidden=true;
 }
@@ -2368,23 +2381,53 @@ function renderCareer(){
     <h3>Rescue medals</h3><div class="stack">${Object.keys(MEDALS).map(m=>{ const n=career.medals[m]||0; return `<div class="crow ${n?'':'off'}"><span><b>${m}</b><small>${MEDALS[m]}</small></span><span class="px">${n?'x'+n:'Not yet'}</span></div>`; }).join('')}</div>
     ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='land'&&(w.kind==='probe'||w.kind==='climb'))||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
     ${TL?TL.careerHTML():''}
+    ${SC&&SC.both()?`<h3>Second career</h3><div class="stack">${SC.items().map(q=>`<div class="crow"><span><b>${q.n}</b><small>${q.s}</small></span><span class="px">${q.got} of ${q.max} ★</span></div>`).join('')}</div>`:''}
   </div>`);
 }
 function bestFor(w){ if(w.kind==='jet') return ((career.seen||[]).length)+' of '+ISSM.length+' found'; return best[w.id]?best[w.id].toLocaleString()+' pts':'Not flown'; }
+/* ---------- the Worlds screen, the same for both careers ---------- */
+const TABS=[['land','Explore'],['mine','Mine'],['dock','Station'],['rescue','Rescue']], tabOf=w=>w.kind==='probe'||w.kind==='climb'?'land':w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'mine':w.kind==='eva'||w.kind==='jet'?'dock':w.kind;
+/* missions that exist only in 3D stay in the list when 3D is off, and say what they need */
+const need3=w=>w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?!can3D():w.kind==='eva'||w.kind==='jet'||w.kind==='climb'?!issWant():false;
+const need3Txt=()=>can3D()?'Needs the Realistic look':'Needs 3D graphics';
+const starSum=()=>[totalStars(),WORLDS.length*3];
+/* what to do next: the story's mission, then a place never flown, then the one with the most stars left */
+function nextGoal(two){
+  if(two) return SC.goal();
+  const L=WORLDS.filter(w=>isOpen(w)&&!need3(w)&&!(w.kind==='climb'&&!CL)).sort((a,b)=>NEED[a.id]-NEED[b.id]), sid=STY&&STY.next(), sw=sid&&L.find(w=>w.id===sid), w=sw&&!starsOf(sid)?sw:L.find(w=>!starsOf(w.id))||L.slice().sort((a,b)=>starsOf(a.id)-starsOf(b.id)).find(w=>starsOf(w.id)<3);
+  if(!w) return null; const lk=WORLDS.filter(q=>!isOpen(q)&&!lake(q)).sort((a,b)=>NEED[a.id]-NEED[b.id])[0], n=lk?NEED[lk.id]-totalStars():0, k=starsOf(w.id);
+  return {id:w.id,act:'pick',n:w.name,s:n>0?`${n} more ${n===1?'star opens':'stars open'} ${lk.name}`:k?`${3-k} ${k===2?'star':'stars'} left to earn here`:'Not flown yet'};
+}
+function careerTabs(two){
+  const duo=SC&&SC.both(), one=(t,q,on,a)=>`<button class="${on?'on':''}" ${a}>${t}<small>★ ${q[0]} of ${q[1]}</small></button>`;
+  if(!duo) return ONLY?'':`<div class="seg ctabs">${one('Career',starSum(),0,'data-act="career"')}</div>`;
+  return `<div class="seg ctabs">${one('First career',starSum(),!two,two?'data-act="twoset" data-v="0"':'data-act="career"')}${one('Second career',SC.sum(),two,two?'data-act="career"':'data-act="twoset" data-v="1"')}</div>`;
+}
+const TOOLI={hangar:'<path d="M4 28 V15 L16 6 L28 15 V28 M9 28 V18 H23 V28 M9 23 H23"/>',cat:'<path d="M9 5 L22 4 L29 14 L24 27 L10 28 L3 17 Z M9 5 L14 15 L3 17 M14 15 L29 14 M14 15 L10 28"/>'};
+function toolsHTML(){
+  const tool=(a,n,i,x,q,s)=>`<button class="tool" data-act="${a}" ${x}><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${i}</svg><span><b>${n}</b><small>${s||q[0]+' of '+q[1]}</small></span><i class="tbar"><i style="width:${100*q[0]/Math.max(1,q[1])}%"></i></i></button>`;
+  const h=[HANGAR.reduce((t,q)=>t+hl(q.k),0),HANGAR.reduce((t,q)=>t+q.max,0)], c=CT&&CT.count(), hurt=career.damage>0;
+  return `<div class="tools">${tool('hangar','Hangar',TOOLI.hangar,'',h,hurt?`<span class="warn">Hull damage ${career.damage}%</span>`:'')}${c?tool('cat','Catalog',TOOLI.cat,'data-from="select"',[c.a,c.b],c.nw?`${c.a} of ${c.b} <span class="gold">${c.nw} new</span>`:''):''}</div>`;
+}
+function worldCard(w,nx,o){
+  o=o||{}; const n=o.n||w.name, sub=o.w||(w.g===0?'Zero gravity':U.g(w.g)), tag=nx?'<em>Next</em>':'';
+  if(!isOpen(w)) return `<button class="card lock" style="--c:${w.color}" data-act="locked" data-id="${w.id}">${planetSvg(w)}<b>${n}</b><span>${sub}</span><span class="tag">${lockTxt(w)}</span><span>${lake(w)?'':'You have '+totalStars()}</span></button>`;
+  const no=need3(w); return `<button class="card${no?' lock':''}${nx?' next':''}" style="--c:${w.color}" data-act="${no?'need3':'pick'}" data-id="${w.id}">${tag}${planetSvg(w)}<b>${n}</b><span>${sub}</span><span class="tag">${w.diff} ${starStr(career.stars[w.id]||0)}</span><span>${no?need3Txt():bestFor(w)}</span></button>`;
+}
 function renderSelect(){
-  const bud=cfg.budget==='on'?fmtM(career.budget):'Free play';
-  const list=WORLDS.filter(w=>ONLY?ONLY.includes(w.id):w.kind===G.tab||(G.tab==='land'&&(w.kind==='probe'||w.kind==='climb'&&CL&&issWant()))||(G.tab==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&GL.on)||(G.tab==='dock'&&(w.kind==='eva'||w.kind==='jet')&&issWant())).sort((a,b)=>NEED[a.id]-NEED[b.id]||((b.kind==='rover')*3+(b.kind==='titan')*2+(b.kind==='bennu'))-((a.kind==='rover')*3+(a.kind==='titan')*2+(a.kind==='bennu'))), dw=dailyWorld(), dq=dailyRec();
-  const broke=cfg.budget==='on'&&career.budget<5;
+  const bud=cfg.budget==='on'?fmtM(career.budget):'Free play', two=!!SC&&SC.two(), rk=w=>(w.kind==='rover')*3+(w.kind==='titan')*2+(w.kind==='bennu');
+  const list=WORLDS.concat(RETRO).filter(w=>ONLY?ONLY.includes(w.id):tabOf(w)===G.tab&&!(w.kind==='climb'&&!CL)).sort((a,b)=>!isOpen(a)-!isOpen(b)||!!a.flat-!!b.flat||NEED[a.id]-NEED[b.id]||rk(b)-rk(a)), dw=dailyWorld(), dq=dailyRec(), left=DAILY_TRIES-dq.tries, nx=ONLY?null:nextGoal(two);
+  const broke=cfg.budget==='on'&&career.budget<5, tabSum=k=>{ const L=WORLDS.filter(w=>tabOf(w)===k); return L.reduce((t,w)=>t+starsOf(w.id),0)+' of '+L.length*3; };
+  const info=G.tab==='mine'?'Explore Mars with a rover and drone, fly a drone across Titan, grab a piece of asteroid Bennu, or land on an asteroid and '+(boreOn()?'drill a core':'play the drill rhythm')+'.':G.tab==='rescue'?'Land at a crew site, board survivors before their oxygen runs out, then fly them to orbit. More crew means more fuel.':G.tab==='dock'?'Dock with the space station, put on a suit and step outside, or just fly around it.':'Every world uses its real surface gravity.';
   showUiScreen(`<div class="screen">
     <div class="row"><h2 class="grow">Worlds</h2><span class="chip">${bud}</span><button class="btn small" data-act="settings" data-back="select" aria-label="Settings">Settings</button></div>
-    ${SC?SC.selHTML():''}
-    ${SC&&SC.two()?SC.listHTML():`${ONLY?'':`<button class="up daily" data-act="daily"><span><b>Daily challenge: ${dw.name}</b><small>${dq.best?'Your best '+dq.best.toLocaleString():'Same mission for everyone today'}</small></span><span class="px">${DAILY_TRIES-dq.tries>0?(DAILY_TRIES-dq.tries)+(DAILY_TRIES-dq.tries===1?' try':' tries'):'Done'}</span></button>`}
-    <div class="row"><button class="btn grow" data-act="hangar">Hangar</button><button class="btn grow" data-act="career">Career ${totalStars()} ★</button></div>
-    ${CT?(c=>`<button class="up daily" data-act="cat" data-from="select"><span><b>Samples catalog</b><small>${c.nw?`<span class="gold">${c.nw} new to look at</span>`:'Everything you have brought home, in 3D'}</small></span><span class="px">${c.a} of ${c.b}</span></button>`)(CT.count()):''}
-    ${ONLY?'<p class="sub">Test build with '+list.length+' missions.</p>':`<div class="tabs"><button class="${G.tab==='land'?'on':''}" data-act="tab" data-v="land">Explore</button><button class="${G.tab==='mine'?'on':''}" data-act="tab" data-v="mine">Mine</button><button class="${G.tab==='dock'?'on':''}" data-act="tab" data-v="dock">Station</button><button class="${G.tab==='rescue'?'on':''}" data-act="tab" data-v="rescue">Rescue</button></div>
-    ${G.tab==='mine'?'<p class="sub">Explore Mars with a rover and drone, fly a drone across Titan, grab a piece of asteroid Bennu, or land on an asteroid and '+(boreOn()?'drill a core':'play the drill rhythm')+'.</p>':(G.tab==='rescue'?'<p class="sub">Land at a crew site, board survivors before their oxygen runs out, then fly them to orbit. More crew means more fuel.</p>':G.tab==='dock'?(issWant()?'<p class="sub">Dock with the space station, put on a suit and step outside, or just fly around it.</p>':'<p class="sub">Fly up to the station and dock gently. Line up the ring, then close slowly.</p>'):'<p class="sub">Every world uses its real surface gravity.</p>')}`}
+    ${careerTabs(two)}${SC?SC.selHTML():''}
+    ${nx?`<button class="up goal" data-act="${nx.act}" ${nx.id?`data-id="${nx.id}"`:''}><span><b>Next: ${nx.n}</b><small>${nx.s}</small></span><span class="px">Go</span></button>`:''}
+    ${toolsHTML()}
+    ${ONLY?'<p class="sub">Test build with '+list.length+' missions.</p>':`<button class="up daily" data-act="daily"><span><b>Daily challenge: ${dw.name}</b><small>${dq.best?'Your best '+dq.best.toLocaleString():'Same mission for everyone today'}</small></span><span class="px">${left>0?left+(left===1?' try':' tries'):'Done'}</span></button>`}
+    ${two?SC.listHTML(nx):`${ONLY?'':`<div class="tabs">${TABS.map(t=>`<button class="${G.tab===t[0]?'on':''}" data-act="tab" data-v="${t[0]}">${t[1]}<small>${tabSum(t[0])}</small></button>`).join('')}</div><p class="sub">${info}</p>`}
     ${TL&&TL.at('main')&&G.tab==='dock'?TL.rowHTML():''}
-    <div class="grid">${list.map(w=>!isOpen(w)?`<button class="card lock" style="--c:${w.color}" data-act="locked" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${lockTxt(w)}</span><span>${lake(w)?'':'You have '+totalStars()}</span></button>`:`<button class="card" style="--c:${w.color}" data-act="pick" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${w.diff} ${starStr(career.stars[w.id]||0)}</span><span>${bestFor(w)}</span></button>`).join('')}</div>`}
+    <div class="grid">${list.map(w=>worldCard(w,nx&&nx.id===w.id)).join('')}</div>`}
     ${broke?'<button class="btn warn" data-act="bailout">Request a bailout (+$12.0M, -500 score)</button>':''}
   </div>`);
 }
@@ -2521,7 +2564,7 @@ function renderSettings(){
     ${segHTML('Difficulty','difficulty',[['easy','Easy'],['realistic','Realistic'],['hard','Hard']])}
     ${segHTML('Controls','controls',[['buttons','Buttons'],['tilt','Tilt']])}
     ${cfg.controls==='tilt'?`<div class="set"><div class="lbl">Tilt sensitivity</div><input type="range" min=".5" max="1.8" step=".1" value="${cfg.tiltSens}" data-k="tiltSens"></div>`:''}
-    ${THREED?segHTML('Look','look',[['real','Realistic'],['arcade','Arcade']]):''}
+    ${THREED?segHTML('Look','look',[['real','Realistic'],['arcade','Arcade']])+glLogHTML():''}
     ${THREED&&cfg.gfx==='high'?segHTML('Glow and film color','fx',[['on','On'],['off','Off']]):''}
     ${THREED?segHTML('Spacewalk grab','grab',[['two','Button'],['one','Tap anywhere']])+(cfg.grab!=='one'?segHTML('Grab button side','grabside',[['left','Left'],['right','Right']]):''):''}
     ${segHTML('Heads-up display','hud',[['full','Full'],['minimal','Minimal'],['off','Off']])}
@@ -2582,6 +2625,7 @@ function act(a,d){
     case 'career': renderCareer(); break;
     case 'patches': renderPatches(); break;
     case 'patch': renderPatch(WBY[d.id]); break;
+    case 'need3': toast(need3Txt()+(GL.ok?'. You can change it in Settings.':'.')); break;
     case 'locked': { if(lake(WBY[d.id])){ toast('The story leads here'); break; } const n=NEED[d.id]-totalStars(); toast(n+(n===1?' more star opens ':' more stars open ')+WBY[d.id].name); break; }
     case 'redock': { const q=dock.rescue; q.tries=(q.tries||0)+1; startDock({rescue:q}); break; }
     case 'abandon': run.result.redock=false; run.result.reason+=' The survivors were lost.'; finish(); break;
@@ -2915,13 +2959,14 @@ function initGL(){
   if(!GL.ok) return false;
   if(GL.renderer) return true;
   try{
+    if(GL.used){ const o=$('#gl'), c=o.cloneNode(false); o.replaceWith(c); GL.vis=null; } GL.used=true;   // a canvas that lost its graphics may never get them back, so take a new one
     const rr=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:cfg.gfx==='high',alpha:false,powerPreference:'high-performance'});
     rr.setPixelRatio(pr3()); rr.setSize(W,H,false); rr.setClearColor(0x0d0722,1);
-    GL.renderer=rr; GL.scene=new THREE.Scene(); GL.camera=new THREE.PerspectiveCamera(50,W/H,.5,7000); GL.scene.add(GL.camera);
+    GL.renderer=rr; GL.simT=undefined; FX.bad=false; fxDrop(); $('#gl').addEventListener('webglcontextlost',e=>{ e.preventDefault(); if(GL.renderer===rr) glLost(); }); $('#gl').addEventListener('webglcontextrestored',()=>{ if(GL.renderer===rr) glBack(); });
+    if(GL.scene){ GL.camera.aspect=W/H; GL.camera.updateProjectionMatrix(); rr.shadowMap.enabled=true; rr.shadowMap.type=THREE.PCFSoftShadowMap; return true; }
+    GL.scene=new THREE.Scene(); GL.camera=new THREE.PerspectiveCamera(50,W/H,.5,7000); GL.scene.add(GL.camera);
     GL.ptex=glowTexture(); GL.v=new THREE.Vector3();
     GL.hemi=new THREE.HemisphereLight(0xbfd8ff,0x241238,.95); GL.scene.add(GL.hemi); const dl=GL.dl=new THREE.DirectionalLight(0xfff0dd,.85); dl.position.set(.4,.9,1); GL.scene.add(dl); rr.shadowMap.enabled=true; rr.shadowMap.type=THREE.PCFSoftShadowMap;
-    $('#gl').addEventListener('webglcontextlost',e=>{ e.preventDefault(); glLost(); });
-    $('#gl').addEventListener('webglcontextrestored',()=>{ GL.lost=false; GL.key=null; FX.rt=null; FX.dn=FX.up=FX.rays=null; FX.w=0; FX.ck=0; });
     return true;
   }catch(e){ GL.renderer=null; return false; }
 }
@@ -3027,7 +3072,7 @@ function dressScene(){
 function setGLVis(v){ if(GL.vis!==v){ GL.vis=v; $('#gl').style.visibility=v?'visible':'hidden'; } }
 function applyGfx(){
   let want=cfg.gfx!=='classic';
-  if(want&&!initGL()) want=false;
+  if(want&&!initGL()) want=false; if(GL.off&&G.world&&G.world.flat) want=false;   // Retro Vesta
   GL.on=want; $('#vig').hidden=!want;
   if(GL.renderer){ GL.renderer.setPixelRatio(pr3()); GL.renderer.setSize(W,H,false); GL.camera.aspect=W/H; GL.camera.updateProjectionMatrix(); }
   GL.key=null; if(!want) setGLVis(false);
@@ -3689,20 +3734,31 @@ function stepGear(r,S,dt){
   if(r.state==='fly') q=r.gear=null; const w=S.gx||0; if(q&&dt>0){ const st=r.world.g*.02; for(let i=0;i<4;i++){ const h=dt/4; q.v+=(-90*(q.x-st)-7.5*q.v)*h; q.x=clamp(q.x+q.v*h,-.1,.75); } } S.gx=q?q.x:Math.max(0,w-dt); const c=S.gx;
   S.yaw.position.y=-c; S.legs.forEach(l=>{ if(l.position) l.position.y=c; if(l.rotation&&l.userData){ if(l.userData.rz==null) l.userData.rz=l.scale.x; } });
 }
+/* makes a landing site easy to spot from far away: walls of light around it and a tall beam in the middle, in the color of the site */
+function padLight(p,c,pg,hz){
+  const fade=mkTex('padfade',4,128,x=>{ const g=x.createLinearGradient(0,0,0,128); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.55,'rgba(255,255,255,.16)'); g.addColorStop(1,'rgba(255,255,255,.8)'); x.fillStyle=g; x.fillRect(0,0,4,128); }), col=c.clone().lerp(new THREE.Color(0xffffff),.12);
+  const wall=(w,h,x,z,ry,op)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:fade,color:col,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,fog:false})); m.position.set(x,h/2+.1,z); m.rotation.y=ry; pg.add(m); (pg.userData.lights=pg.userData.lights||[]).push(m); };
+  wall(p.w,5.5,0,-hz,0,.85); wall(p.w,2.6,0,hz,0,.5); for(const s of [-1,1]) wall(hz*2,5.5,s*p.w/2,0,Math.PI/2,.8); wall(1.5,85,0,-hz,0,.6);
+}
+/* the deck: dark, with a wide painted border, a target and landing stripes, so it reads against any ground */
+const padDeck=(p,c)=>mkTex('paddeck'+c.getHexString()+Math.round(p.w),1024,Math.round(1024*20/p.w),(x,q)=>{ const W=1024, H=x.canvas.height, u=W/p.w, col='#'+c.getHexString(); x.fillStyle='#2a2d34'; x.fillRect(0,0,W,H); for(let i=0;i<700;i++){ const v=36+q()*34; x.fillStyle='rgba('+v+','+v+','+(v+6)+',.5)'; x.fillRect(q()*W,q()*H,8,4); }
+  x.strokeStyle=x.fillStyle=col; x.lineWidth=u*2; x.strokeRect(u*1.4,u*1.4,W-u*2.8,H-u*2.8); x.lineWidth=u*1.1; x.beginPath(); x.arc(W/2,H/2,u*6,0,TAU); x.stroke(); x.beginPath(); x.arc(W/2,H/2,u*2,0,TAU); x.fill();
+  for(const s of [-1,1]) for(let i=0;i<3;i++){ const a=W/2+s*u*(8.6+i*3.1); if(Math.abs(a-W/2)>W/2-u*4) break; x.beginPath(); x.moveTo(a+s*u*1.6,H/2-u*4); x.lineTo(a,H/2); x.lineTo(a+s*u*1.6,H/2+u*4); x.stroke(); } });
 function orePatch(r,p,c,pg){
+  if(p.k==='rock') c=new THREE.Color(0xffc46b);   // gray rock on gray ground needs a color of its own
   const q=mulberry(hashStr(r.seed+p.k)), o=new THREE.Object3D(), n=p.k==='rock'?90:130, ge=p.k==='rock'?new THREE.DodecahedronGeometry(1,0):p.k==='metal'?new THREE.OctahedronGeometry(1,0):new THREE.ConeGeometry(.5,2.4,6), m=new THREE.InstancedMesh(ge,new THREE.MeshPhongMaterial({color:p.k==='rock'?0x8d8378:p.k==='metal'?0xc9a24a:0x3fd6c2,flatShading:true,shininess:p.k==='rock'?8:95,specular:p.k==='rock'?0x222222:0xffffff,emissive:p.k==='rare'?0x0a4a42:p.k==='metal'?0x1d1405:0}),n);
   for(let i=0;i<n;i++){ const b=q()<.72, z=b?-3-Math.pow(q(),1.5)*8:7.4+q()*3, x=(q()-.5)*p.w*1.02, s=(.3+Math.pow(q(),3)*1.25)*(b?1:.55); o.position.set(x,s*.12,z); o.rotation.set((q()-.5)*1.1,q()*TAU,(q()-.5)*1.1); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i,o.matrix); } m.frustumCulled=false; pg.add(m);
   for(const s of [-1,1]) for(const z of [-9,9]){ const po=new THREE.Mesh(new THREE.CylinderGeometry(.1,.16,2.4,8),new THREE.MeshPhongMaterial({color:0xc4c8d0,shininess:60})); po.position.set(s*p.w/2,1.1,z); const l=mkGlow(c,.95,4); l.position.set(s*p.w/2,2.5,z); pg.add(po,l); }
-  const eb=new THREE.MeshPhongMaterial({color:c,emissive:c.clone().multiplyScalar(.6)}); for(const z of [-9.6,9.6]){ const e=new THREE.Mesh(new THREE.BoxGeometry(p.w,.14,.35),eb); e.position.set(0,.14,z); pg.add(e); }
-  const ring=new THREE.Mesh(new THREE.RingGeometry(.9,1,64),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.6,depthWrite:false})); ring.rotation.x=-Math.PI/2; ring.scale.set(Math.min(p.w*.4,8),8,1); ring.position.y=.2; const rg=new THREE.Group(); rg.add(ring); rg.material=ring.material; pg.add(rg); GL.pads.push({g:pg,ring:rg});
+  const eb=new THREE.MeshPhongMaterial({color:c,emissive:c.clone().multiplyScalar(.6)}); for(const z of [-9.6,9.6]){ const e=new THREE.Mesh(new THREE.BoxGeometry(p.w,.2,1.1),eb); e.position.set(0,.14,z); pg.add(e); }
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.9,1,64),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.6,depthWrite:false})); ring.rotation.x=-Math.PI/2; ring.scale.set(Math.min(p.w*.4,8),8,1); ring.position.y=.2; const rg=new THREE.Group(); rg.add(ring); rg.material=ring.material; pg.add(rg); padLight(p,c,pg,9.6); GL.pads.push({g:pg,ring:rg});
 }
 function buildPadsReal(r,g){
   GL.pads=[]; const con=mkTex('padcon',256,128,(x,q)=>{ x.fillStyle='#8b8d92'; x.fillRect(0,0,256,128); for(let i=0;i<900;i++){ const v=110+q()*60; x.fillStyle='rgba('+v+','+v+','+v+',.35)'; x.fillRect(q()*256,q()*128,3,2); } x.strokeStyle='rgba(40,42,48,.6)'; for(let i=0;i<=4;i++){ x.strokeRect(i*64,0,64,128); } });
   for(const p of r.pads){ const c=new THREE.Color(padColor(r,p)), pg=new THREE.Group(), P4=THREE.MeshPhongMaterial; if(r.world.kind==='mine'&&hdOn()){ orePatch(r,p,c,pg); g.add(pg); continue; }
-    const slab=new THREE.Mesh(new THREE.BoxGeometry(p.w,1.4,20),new P4({map:con,shininess:12})); slab.position.y=-.64; pg.add(slab);
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(p.w,1.4,20),new P4({map:con,shininess:12})); slab.position.y=-.64; pg.add(slab); const dk=new THREE.Mesh(new THREE.PlaneGeometry(p.w,20),new P4({map:padDeck(p,c),emissive:0xffffff,emissiveMap:padDeck(p,c),emissiveIntensity:.55,shininess:10})); dk.rotation.x=-Math.PI/2; dk.position.y=.09; pg.add(dk); padLight(p,c,pg,9.4);
     const edge=new P4({color:c,emissive:c.clone().multiplyScalar(.45)}); for(const z of [-9.4,9.4]){ const b=new THREE.Mesh(new THREE.BoxGeometry(p.w,.12,.8),edge); b.position.set(0,.1,z); pg.add(b); }
     for(const s of [-1,1]){ const b=new THREE.Mesh(new THREE.BoxGeometry(.8,.12,19),edge); b.position.set(s*(p.w/2-.4),.1,0); pg.add(b); for(const z of [-9,9]){ const po=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2.2,8),new P4({color:0x9a9da6})); po.position.set(s*p.w/2,1,z); pg.add(po); const gl=mkGlow(c,.95,4.5); gl.position.set(s*p.w/2,2.3,z); pg.add(gl); } }
-    const ring=new THREE.Mesh(new THREE.RingGeometry(.86,1,48),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.6,depthWrite:false})); ring.rotation.x=-Math.PI/2; const rg=new THREE.Group(); ring.scale.set(Math.min(p.w*.4,8),8,1); ring.position.y=.16; rg.add(ring); rg.material=ring.material; pg.add(rg);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.8,1,48),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.6,depthWrite:false})); ring.rotation.x=-Math.PI/2; const rg=new THREE.Group(); ring.scale.set(Math.min(p.w*.4,8),8,1); ring.position.y=.16; rg.add(ring); rg.material=ring.material; pg.add(rg);
     const bp=[0,0,0,0,60,0], bc=[c.r*.5,c.g*.5,c.b*.5,0,0,0]; pg.add(mkLines(bp,bc,.8));
     g.add(pg); GL.pads.push({g:pg,ring:rg}); }
 }
@@ -4169,7 +4225,8 @@ const ISS={st:0,geos:null,tex:null};
 const IPORT=[{n:'the front port',s:'Front port',v:'fwd',o:[-.105,-1.968,56.27],q:0},{n:'the top port',s:'Top port',v:'top',o:[1.968,12.655,43.505],q:1}];
 const issMode=k=>!!(k&&k.iss);
 const portName=k=>k.iss?IPORT[k.ip].n:'port '+PORTS[k.tp].n;
-const issWant=()=>cfg.look==='real'&&GL.on&&cfg.gfx!=='classic';
+const can3D=()=>GL.ok&&cfg.gfx!=='classic';   // stays true while the graphics are gone for a moment, so no mission drops out of the lists
+const issWant=()=>cfg.look==='real'&&can3D();
 async function issLoad(){
   if(ISS.st||!issWant()||location.protocol==='file:') return; ISS.st=1;
   try{
@@ -5014,17 +5071,37 @@ function render2D(){
   }
   else drawPreview(clock);
 }
-function glLost(){ if(GL.lost) return; GL.lost=true; if(!G.paused) togglePause(); }   // pause, so nobody crashes while the picture is gone
+/* why 3D stopped, for Settings: the last five, kept on this device only */
+const GLOG='softlanding.gfx', glLog=()=>{ try{ return JSON.parse(localStorage.getItem(GLOG))||[]; }catch(e){ return []; } };
+function glNote(why,e){ GL.wn=1; const m=G.mode, L=glLog(); L.unshift({t:Date.now(),why,at:m==='select'||m==='title'?'the menu':m==='cat'?'the catalog':(MG&&MG.on?{drill:'the drill',pack:'packing',pipes:'the pipes'}[MG.id]+' on ':'')+((G.world||{}).name||m),e:e?String(e).slice(0,140):'',up:Math.round(performance.now()/60000)}); try{ localStorage.setItem(GLOG,JSON.stringify(L.slice(0,5))); }catch(x){} }
+function glBackNote(){ if(!GL.wn) return; GL.wn=0; const L=glLog(); if(L[0]&&!L[0].ok){ L[0].ok=Math.max(1,Math.round((Date.now()-L[0].t)/1000)); try{ localStorage.setItem(GLOG,JSON.stringify(L)); }catch(x){} } }
+const glLogHTML=()=>{ const q=glLog()[0]; return q?`<p class="sub" style="font-size:16px">3D last stopped on ${new Date(q.t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}, in ${esc3(q.at)}, ${q.up} min after the start. ${esc3(q.why)}${q.e?': '+esc3(q.e):''}. ${q.ok?'Back after '+q.ok+' s.':'It did not come back by itself.'}</p>`:''; }, esc3=s=>String(s).replace(/[<>&"]/g,'');
+function glLost(){ if(GL.lost) return; GL.lost=true; glNote('The phone took the graphics away'); GL.lt=performance.now(); GL.lw=900; if(!G.paused) togglePause(); }   // pause, so nobody crashes while the picture is gone
+const fxDrop=()=>{ FX.rt=null; FX.dn=FX.up=FX.rays=null; FX.w=0; FX.ck=0; };
+function glBack(){ glBackNote(); GL.lost=false; GL.key=null; fxDrop(); }
+/* The phone can take the 3D graphics away (memory, another app, a graphics crash) and not give them back. Without this the game stayed in its flat fallback look until a restart.
+   Ask for new graphics after a second, then less and less often. Also when there were none at the start */
+function glCare(now){
+  if(!GL.ok||cfg.gfx==='classic'||document.hidden) return; if(GL.renderer&&!GL.lost){ if(now-(GL.lc||0)>500){ GL.lc=now; if(GL.renderer.getContext().isContextLost()) glLost(); else if(GL.wn&&GL.on&&now-(GL.ef||0)>1500) glBackNote(); } return; }
+  if(!GL.lt){ GL.lt=now; GL.lw=1500; glNote('No graphics at the start'); } if(now-GL.lt<GL.lw) return; GL.lt=now; GL.lw=Math.min(20000,GL.lw*1.8);
+  const old=GL.renderer; GL.renderer=null; if(old) try{ old.dispose(); }catch(e){} GL.lost=false; if(initGL()){ GL.lt=0; glBackNote(); applyGfx(); if(G.mode==='select') renderSelect(); } else if(old){ GL.renderer=old; GL.lost=true; }
+}
+/* A mistake while drawing: build the place again, then ask for new graphics, and only then draw this mission flat. The next one starts in 3D again */
+function glFail(e){
+  if(GL.et!==String(e)){ GL.et=String(e); console.error(e); glNote('A drawing error',e); } const now=GL.ef=performance.now(); if(!GL.e0||now-GL.e0>30000){ GL.e0=now; GL.en=0; } GL.en++; GL.key=null;
+  if(GL.en<3) return; if(GL.en===3){ const old=GL.renderer; GL.renderer=null; try{ old.dispose(); }catch(x){} if(initGL()){ applyGfx(); return; } GL.renderer=old; }
+  if(GL.en<6) return; GL.on=false; GL.off=true; setGLVis(false); $('#vig').hidden=true; toast('3D stopped. This mission goes on in the classic view.'); ctx.clearRect(0,0,W,H);
+}
 function render(){
   // iOS can wipe the canvas state under memory pressure, or change the window size without telling the page. Either one drew the overlay tiny in a corner
   if(window.innerWidth!==W||window.innerHeight!==H||cv.width!==Math.round(W*DPR)) resize(); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.globalAlpha=1;
-  ctx.clearRect(0,0,W,H);
+  ctx.clearRect(0,0,W,H); glCare(performance.now());
   if(GL.on&&GL.renderer&&!GL.lost){
     try{ if(render3D()) return; }
     catch(e){
       // The phone can take the graphics away for a moment, and three.js then fails before the event arrives. Wait for it to come back.
       if(GL.renderer.getContext().isContextLost()){ glLost(); setGLVis(false); render2D(); return; }
-      console.error(e); GL.on=false; setGLVis(false); $('#vig').hidden=true; toast('3D unavailable. Using the classic view.'); ctx.clearRect(0,0,W,H); }
+      glFail(e); if(GL.on) return; }
   } else setGLVis(false);
   render2D();
 }
@@ -6585,7 +6662,7 @@ function climbGate(){
 }
 /* ---------- the second career, after the ending: all of it is in second.js ---------- */
 TL=NATIVE&&window.SLScope&&THREED&&!ONLY?SLScope({G,cfg,save,dif,toast,buzz,leave,world:k=>WBY[k],need:k=>NEED[k],open:isOpen,free:()=>cfg.budget!=='on',career:()=>career,SA:()=>SA,screen:showUiScreen,select:goSelect,pick:id=>act('pick',{id})}):null;
-SC=NATIVE&&window.SLSecond&&THREED&&!ONLY?SLSecond({G,scope:TL,save,chime,starStr,native:NATIVE,world:k=>WBY[k],career:()=>career,screen:showUiScreen,select:goSelect}):null;
+SC=NATIVE&&window.SLSecond&&THREED&&!ONLY?SLSecond({G,card:worldCard,starsOf:id=>starsOf(id),scope:TL,save,chime,starStr,native:NATIVE,world:k=>WBY[k],career:()=>career,screen:showUiScreen,select:goSelect}):null;
 /* ---------- the minigames: drill, packing and pipes are in mini.js ---------- */
 MG=window.SLMini?SLMini({G,cv,font:FONT,buzz,wake:ensureAudio,imp,audio:CLK.audio,SA:()=>SA}):null;
 /* Pack the case before you fly home: your own samples plus a few common rocks. Skipping costs nothing, a tight case pays up to 20% more */
@@ -6652,7 +6729,7 @@ function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now;
   requestAnimationFrame(frame);   // first, so one mistake in update can't freeze the whole game
   if(TL&&TL.on){ tuneTick(dt); return; }   // the telescopes draw their own picture
-  if(MG&&MG.on){ if(!run) MG.close(); else { if(thrGain&&AC) thrGain.gain.value=0; if(NATIVE) NATIVE.engine(!G.paused&&cfg.haptics==='on'&&MG.id==='drill'?clamp(MG.Drill.g.spd*.22,0,.25):0); if(!G.paused){ try{ MG.tick(dt); }catch(e){ if(frame.err!==String(e)){ frame.err=String(e); console.error(e&&e.stack||e); } } } if(MG.on){ tuneTick(dt); return; } } }
+  if(MG&&MG.on){ glCare(now); if(!run) MG.close(); else { if(thrGain&&AC) thrGain.gain.value=0; if(NATIVE) NATIVE.engine(!G.paused&&cfg.haptics==='on'&&MG.id==='drill'?clamp(MG.Drill.g.spd*.22,0,.25):0); if(!G.paused){ try{ MG.tick(dt); }catch(e){ if(frame.err!==String(e)){ frame.err=String(e); console.error(e&&e.stack||e); } } } if(MG.on){ tuneTick(dt); return; } } }
   try{ update(dt); } catch(e){ if(frame.err!==String(e)){ frame.err=String(e); console.error(e&&e.stack||e); } }
   render();
 }
