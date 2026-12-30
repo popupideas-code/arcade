@@ -241,7 +241,7 @@ h3{font-size:22px;margin-top:8px}
 (() => {
 'use strict';
 /* ---------- app hooks (set by the iOS app, absent on the web) ----------
-   SLNative.engine(0..1) drives the engine rumble. SL_ONLY limits the game to a list of world ids for test builds.
+   SLNative.engine(0..1) drives the engine rumble. SL_ONLY limits the game to a list of world ids for test builds; add 'cat' to it to keep the samples catalog.
    SL_BRAND {name, logo} replaces the title. SL_OPEN opens every world without stars (test builds). */
 const NATIVE = window.SLNative||null, ONLY = window.SL_ONLY||null, BRAND = window.SL_BRAND||null;
 
@@ -6594,7 +6594,7 @@ const packPay=(raw,p)=>p?raw*.2*clamp(p.f,0,1):0, packRow=res=>res.packPay>0?`<d
 function pipesOpen(lv,seed,o){ const dk=dif(); return !!MG&&MG.open('pipes',lv,seed,{title:o.title,quit:o.quit,time:(dk==='easy'?1.45:dk==='hard'?.85:1)*(o.time||1),one:dk==='easy'&&o.one,done:r=>(r.ok?o.win:o.fail)(r)}); }
 CLK.pipes=pipesOpen; CLK.packOffer=packOffer; CLK.packPay=packPay;
 /* ---------- the samples catalog is in catalog.js, its 3D models in stones.js and samples.js ---------- */
-CT=window.SLCat&&THREED&&!ONLY?SLCat({G,save,screen:showUiScreen,career:()=>career,met:metLake,open:k=>isOpen(WBY[k]),name:k=>WBY[k].name,calm:()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches),
+CT=window.SLCat&&THREED&&(!ONLY||ONLY.includes('cat'))?SLCat({G,save,screen:showUiScreen,career:()=>career,met:metLake,open:k=>isOpen(WBY[k]),name:k=>WBY[k].name,calm:()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches),
   moon:CLM?CLM.kinds:[],mars:RFIND,clue:CLUE,laser:LFIND,cores:boreOn()?CORES:null,coreN,bennu:BFIND,titan:TFIND,back:from=>{ if(from==='finds') renderFinds(); else { G.mode='select'; renderSelect(); } }}):null;
 /* ---------- main loop ---------- */
 let acc=0,last=performance.now(),clock=0;
