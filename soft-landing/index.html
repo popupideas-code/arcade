@@ -2563,7 +2563,7 @@ function renderSettings(){
     ${segHTML('Difficulty','difficulty',[['easy','Easy'],['realistic','Realistic'],['hard','Hard']])}
     ${segHTML('Controls','controls',[['buttons','Buttons'],['tilt','Tilt']])}
     ${cfg.controls==='tilt'?`<div class="set"><div class="lbl">Tilt sensitivity</div><input type="range" min=".5" max="1.8" step=".1" value="${cfg.tiltSens}" data-k="tiltSens"></div>`:''}
-    ${THREED?segHTML('Look','look',[['real','Realistic'],['arcade','Arcade']]):''}
+    ${THREED?segHTML('Look','look',[['real','Realistic'],['arcade','Arcade']])+glLogHTML():''}
     ${THREED&&cfg.gfx==='high'?segHTML('Glow and film color','fx',[['on','On'],['off','Off']]):''}
     ${THREED?segHTML('Spacewalk grab','grab',[['two','Button'],['one','Tap anywhere']])+(cfg.grab!=='one'?segHTML('Grab button side','grabside',[['left','Left'],['right','Right']]):''):''}
     ${segHTML('Heads-up display','hud',[['full','Full'],['minimal','Minimal'],['off','Off']])}
@@ -4224,7 +4224,8 @@ const ISS={st:0,geos:null,tex:null};
 const IPORT=[{n:'the front port',s:'Front port',v:'fwd',o:[-.105,-1.968,56.27],q:0},{n:'the top port',s:'Top port',v:'top',o:[1.968,12.655,43.505],q:1}];
 const issMode=k=>!!(k&&k.iss);
 const portName=k=>k.iss?IPORT[k.ip].n:'port '+PORTS[k.tp].n;
-const issWant=()=>cfg.look==='real'&&GL.on&&cfg.gfx!=='classic';
+const can3D=()=>GL.ok&&cfg.gfx!=='classic';   // stays true while the graphics are gone for a moment, so no mission drops out of the lists
+const issWant=()=>cfg.look==='real'&&can3D();
 async function issLoad(){
   if(ISS.st||!issWant()||location.protocol==='file:') return; ISS.st=1;
   try{
@@ -5069,19 +5070,24 @@ function render2D(){
   }
   else drawPreview(clock);
 }
-function glLost(){ if(GL.lost) return; GL.lost=true; GL.lt=performance.now(); GL.lw=900; if(!G.paused) togglePause(); }   // pause, so nobody crashes while the picture is gone
+/* why 3D stopped, for Settings: the last five, kept on this device only */
+const GLOG='softlanding.gfx', glLog=()=>{ try{ return JSON.parse(localStorage.getItem(GLOG))||[]; }catch(e){ return []; } };
+function glNote(why,e){ GL.wn=1; const m=G.mode, L=glLog(); L.unshift({t:Date.now(),why,at:m==='select'||m==='title'?'the menu':m==='cat'?'the catalog':(MG&&MG.on?{drill:'the drill',pack:'packing',pipes:'the pipes'}[MG.id]+' on ':'')+((G.world||{}).name||m),e:e?String(e).slice(0,140):'',up:Math.round(performance.now()/60000)}); try{ localStorage.setItem(GLOG,JSON.stringify(L.slice(0,5))); }catch(x){} }
+function glBackNote(){ if(!GL.wn) return; GL.wn=0; const L=glLog(); if(L[0]&&!L[0].ok){ L[0].ok=Math.max(1,Math.round((Date.now()-L[0].t)/1000)); try{ localStorage.setItem(GLOG,JSON.stringify(L)); }catch(x){} } }
+const glLogHTML=()=>{ const q=glLog()[0]; return q?`<p class="sub" style="font-size:16px">3D last stopped on ${new Date(q.t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}, in ${esc3(q.at)}, ${q.up} min after the start. ${esc3(q.why)}${q.e?': '+esc3(q.e):''}. ${q.ok?'Back after '+q.ok+' s.':'It did not come back by itself.'}</p>`:''; }, esc3=s=>String(s).replace(/[<>&"]/g,'');
+function glLost(){ if(GL.lost) return; GL.lost=true; glNote('The phone took the graphics away'); GL.lt=performance.now(); GL.lw=900; if(!G.paused) togglePause(); }   // pause, so nobody crashes while the picture is gone
 const fxDrop=()=>{ FX.rt=null; FX.dn=FX.up=FX.rays=null; FX.w=0; FX.ck=0; };
-function glBack(){ GL.lost=false; GL.key=null; fxDrop(); }
+function glBack(){ glBackNote(); GL.lost=false; GL.key=null; fxDrop(); }
 /* The phone can take the 3D graphics away (memory, another app, a graphics crash) and not give them back. Without this the game stayed in its flat fallback look until a restart.
    Ask for new graphics after a second, then less and less often. Also when there were none at the start */
 function glCare(now){
-  if(!GL.ok||cfg.gfx==='classic'||document.hidden) return; if(GL.renderer&&!GL.lost){ if(now-(GL.lc||0)>500){ GL.lc=now; if(GL.renderer.getContext().isContextLost()) glLost(); } return; }
-  if(!GL.lt){ GL.lt=now; GL.lw=1500; } if(now-GL.lt<GL.lw) return; GL.lt=now; GL.lw=Math.min(20000,GL.lw*1.8);
-  const old=GL.renderer; GL.renderer=null; if(old) try{ old.dispose(); }catch(e){} GL.lost=false; if(initGL()){ GL.lt=0; applyGfx(); if(G.mode==='select') renderSelect(); } else if(old){ GL.renderer=old; GL.lost=true; }
+  if(!GL.ok||cfg.gfx==='classic'||document.hidden) return; if(GL.renderer&&!GL.lost){ if(now-(GL.lc||0)>500){ GL.lc=now; if(GL.renderer.getContext().isContextLost()) glLost(); else if(GL.wn&&GL.on&&now-(GL.ef||0)>1500) glBackNote(); } return; }
+  if(!GL.lt){ GL.lt=now; GL.lw=1500; glNote('No graphics at the start'); } if(now-GL.lt<GL.lw) return; GL.lt=now; GL.lw=Math.min(20000,GL.lw*1.8);
+  const old=GL.renderer; GL.renderer=null; if(old) try{ old.dispose(); }catch(e){} GL.lost=false; if(initGL()){ GL.lt=0; glBackNote(); applyGfx(); if(G.mode==='select') renderSelect(); } else if(old){ GL.renderer=old; GL.lost=true; }
 }
 /* A mistake while drawing: build the place again, then ask for new graphics, and only then draw this mission flat. The next one starts in 3D again */
 function glFail(e){
-  if(GL.et!==String(e)){ GL.et=String(e); console.error(e); } const now=performance.now(); if(!GL.e0||now-GL.e0>30000){ GL.e0=now; GL.en=0; } GL.en++; GL.key=null;
+  if(GL.et!==String(e)){ GL.et=String(e); console.error(e); glNote('A drawing error',e); } const now=GL.ef=performance.now(); if(!GL.e0||now-GL.e0>30000){ GL.e0=now; GL.en=0; } GL.en++; GL.key=null;
   if(GL.en<3) return; if(GL.en===3){ const old=GL.renderer; GL.renderer=null; try{ old.dispose(); }catch(x){} if(initGL()){ applyGfx(); return; } GL.renderer=old; }
   if(GL.en<6) return; GL.on=false; GL.off=true; setGLVis(false); $('#vig').hidden=true; toast('3D stopped. This mission goes on in the classic view.'); ctx.clearRect(0,0,W,H);
 }
