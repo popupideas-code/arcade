@@ -15,6 +15,7 @@
 <script src="sub.js"></script>
 <script src="dive.js"></script>
 <script src="dark.js"></script>
+<script src="telescope.js"></script>
 <script src="second.js"></script>
 <script src="story.js"></script>
 <style>
@@ -84,6 +85,7 @@ h2{font-size:38px;font-weight:900;line-height:1}
 .set input[type=range]{width:100%;accent-color:var(--teal);touch-action:auto}
 .storybtn small{display:block;font-size:16px;font-weight:600;margin-top:5px;opacity:.75}
 .storyrow:disabled{opacity:.45}.storyrow .stars{font-size:19px}
+.half>.btn{flex:1;min-width:0}.chrow{margin-top:8px}.chrow h3 small{display:block;font-size:16px;font-weight:500;color:var(--dim);margin-top:3px}
 .storylogo{width:100%;max-width:420px;align-self:center}
 .say{font-size:22px;line-height:1.25;font-weight:600;font-style:italic}.say.big{font-size:27px;font-style:normal;text-shadow:0 2px 10px #000,0 0 2px #000;max-width:560px;text-wrap:balance}
 .screen.tale{background:transparent;overflow:hidden;touch-action:manipulation}.tale>.row,.taletext,.talehead{position:relative;z-index:2}
@@ -118,6 +120,7 @@ h2{font-size:38px;font-weight:900;line-height:1}
 .ctl.thrust{width:108px;height:108px;border-color:var(--amber)}
 .ctl.thrust.on{background:rgba(255,154,60,.35)}
 .ctl svg{pointer-events:none}
+.ctl.cue{border-color:var(--gold);box-shadow:0 0 0 5px rgba(255,210,61,.35),0 0 26px rgba(255,210,61,.75)}
 #toast{position:fixed;left:50%;bottom:calc(var(--sab) + 140px);transform:translateX(-50%);background:rgba(18,9,31,.92);border:1.5px solid var(--coral);
   border-radius:10px;padding:9px 14px;font-weight:700;font-size:18px;pointer-events:none;opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
@@ -357,7 +360,7 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem('softlanding.v1')) || {}; } catch(e) { saved = {}; }
 let cfg = Object.assign({}, DEFAULT_CFG, saved.cfg||{}); if(!saved.v7) cfg.look='real';
 if(!saved.v6&&cfg.voice==='full') cfg.voice='normal';
-let SC=null;   // the second career (second.js), set up once the rest is ready
+let SC=null, TL=null;   // the second career (second.js) and the telescope missions (telescope.js), set up once the rest is ready
 let career = saved.career || {budget: DIFF[cfg.difficulty].budget, score:0};
 let best = saved.best || {};
 career.hangar = career.hangar || {}; career.damage = career.damage || 0; career.medals = career.medals || {}; career.look = career.look || {paint:'teal',trail:'amber'};
@@ -775,7 +778,7 @@ function tuneName(){
   if(m==='titan'||m==='results'&&run&&run.mode==='titan'){ const c=scoreCue(); return c?'t'+c:''; }
   if(m==='mine') return mine&&mine.useAC?'':'drill';
   if(m==='fly'||m==='board'||m==='ascent') return w&&w.kind==='rescue'?'rescue':'land';
-  return {dock:'dock',eva:'walk',jet:'walk',tour:'walk',bennu:'walk',climb:'walk',rover:'rover'}[m]||'title';
+  return {dock:'dock',eva:'walk',jet:'walk',tour:'walk',bennu:'walk',climb:'walk',scope:'walk',rover:'rover'}[m]||'title';
 }
 function tuneSend(name,level,fade,at){
   if(NATIVE&&NATIVE.music){ NATIVE.music(name,level,fade,at); return; }
@@ -1053,6 +1056,49 @@ const windAt = r => r.windA*(.6*Math.sin(.35*r.t+r.wp1)+.4*Math.sin(.9*r.t+r.wp2
 const footW = (L,lx,ly) => { const c=Math.cos(L.th), s=Math.sin(L.th); return {x:L.x+lx*c+ly*s, y:L.y-lx*s+ly*c}; };
 const altOf = r => r.pb?r.pb.alt:Math.max(0, r.L.y-6-groundAt(r.T,r.L.x));
 
+/* ---- landing assist ----
+   Offered after two failed landings in a row at a place, and it stays on there until the player turns it off. The player still flies.
+   It says when to hold the engine and which way to lean, keeps the ship from tipping far over, levels it when rotate is let go,
+   takes out sideways drift over a pad, softens the engine close to the ground, shows the pad guide and hazard scanner, and forgives a touchdown 25% harder. It never fires the engine.
+   career.lost counts the failed landings in a row, career.aid holds the places where it is on. */
+const AID_TXT='You still fly. It shows when to hold thrust and which way to lean, levels the ship when you let go, and slows sideways drift over the pad.';
+const canAid=w=>!G.chal&&(w.kind==='land'||w.kind==='mine'||w.kind==='rescue');
+const aidOn=w=>canAid(w)&&!!(career.aid||{})[w.id];
+const aidDue=w=>canAid(w)&&!aidOn(w)&&((career.lost||{})[w.id]||0)>=2;
+function setAid(w,on){ (career.aid=career.aid||{})[w.id]=on?1:0; (career.lost=career.lost||{})[w.id]=0; save(); }
+function landTry(r,ok){ if(r.mode!=='fly'||!canAid(r.world)) return; const q=career.lost=career.lost||{}; q[r.world.id]=ok?0:(q[r.world.id]||0)+1; save(); }
+function aidFit(r){ if(!aidOn(r.world)||r.con==='hands') return; r.aid={cue:'',t:0,lean:0,lt:0,pow:1}; r.up.guide=r.up.scan=true; r.lim={vy:r.lim.vy*1.25,vx:r.lim.vx*1.25,an:r.lim.an*1.25}; }   // that contract is flown without any help
+// the pad it helps with: the widest one, unless the player is already over another
+function aidPad(r){ const o=r.pads.find(p=>Math.abs(dxw(p.x,r.L.x,r.T.W))<p.w); return o||r.pads[0]; }
+/* What to press now. lean is the side to lean to, cue is 'hold', 'down' or nothing.
+   Hold thrust once the ship falls faster than it can comfortably stop, or too fast to reach the pad in time. Let go when it is well below that. */
+function aidCue(r,dt){
+  const L=r.L, q=r.aid, g=r.world.g, v=-L.vy, p=aidPad(r), dx=dxw(p.x,L.x,r.T.W), ad=Math.abs(dx), far=ad>p.w*.35, low=g<.5, a=Math.max(.3,r.thrust-g), side=.3*Math.min(r.thrust,g*1.4+1);
+  let gy=p.cy||p.y; if(ad>p.w*.5) for(let i=0;i<=8;i++) gy=Math.max(gy,groundAt(r.T,L.x+dx*i/8)+(i<8?6:0));   // clear the hills on the way
+  const h=Math.max(0,L.y-6-gy-Math.max(0,v)*.45), vt=r.lim.vy*.6, go=clamp(Math.min(Math.sqrt(side*ad),ad*.16),1.2,low?2.4:16), top=Math.min(Math.sqrt(vt*vt+.5*a*h),far?Math.max(ad>p.w*.5?0:vt*.5,h/(ad/go+2)):99);
+  const e=(far?Math.sign(dx)*go:0)-L.vx, lim=far?Math.max(low?.5:1,go*.2):low?1:2, on=q.lean&&Math.sign(e)===q.lean?lim*.3:lim, lean=Math.abs(e)>on&&(h>5||ad>p.w*.5)&&!(low&&v<-1.5)?Math.sign(e):0;
+  const push=lean&&L.th*lean>.12&&v>(low?-1.5:Math.min(top*.5,.4)), vp=v+(q.cue==='hold'?-(q.pow<1?3:a):g)*.3;   // people need a moment to react, so judge the speed that moment later
+  const c=push||vp>(q.cue==='hold'?top*.55:top)?'hold':!lean&&(v<-.4||low&&v<Math.min(top*.3,.5))?'down':'';
+  q.pow=h<40&&v<top*1.3?clamp((g+3)/r.thrust,.3,1):1;   // close to the ground the engine pushes more gently, so a late release doesn't throw the ship back up
+  q.lt+=dt; if(lean!==q.lean&&q.lt>.2){ q.lean=lean; q.lt=0; }
+  q.t+=dt; if(c!==q.cue&&(q.t>.25||c==='hold')){ if(c==='hold'&&q.t>1.5){ tone(880,.09,'triangle',.08); buzz(25); } q.cue=c; q.t=0; }
+}
+function aidSteer(r,dt){
+  const L=r.L, p=aidPad(r); if(Math.abs(L.th)>.5) L.th=approach(L.th,Math.sign(L.th)*.5,dt*2.6);
+  if(!(cfg.controls==='tilt'&&tilt.ok)){ if(inp.left||inp.right) return; L.th*=Math.exp(-1.8*dt); }
+  if(Math.abs(L.th)<.25&&Math.abs(dxw(p.x,L.x,r.T.W))<p.w*.6) L.vx=approach(L.vx,0,r.thrust*.1*dt);
+}
+function aidButtons(){
+  const q=G.mode==='fly'&&!G.paused&&run&&run.state==='fly'&&run.mode==='fly'?run.aid:null, c=q?q.cue:'', l=q?q.lean:0;
+  for(const [b,on] of [['#bT',c==='hold'],['#bD',c==='down'&&run.world.g<.5],['#bL',l<0],['#bR',l>0]]) $(b).classList.toggle('cue',on);
+}
+function drawAid(r){
+  if(!r.aid||r.state!=='fly'||r.mode!=='fly') return; const c=r.aid.cue, thr=inp.thrust, l=r.aid.lean, m=c==='hold'?'Hold thrust':c==='down'&&r.world.g<.5&&!thr?'Push down':thr?'Let go':'Wait';
+  const y=H*(G.tutorial&&H>W?.44:.2), side=l?'ean '+(l<0?'left':'right'):'';
+  if(m==='Wait'&&l) txt('L'+side,W/2,y,34,'#ffd23d','center',1);
+  else { txt(m,W/2,y,m==='Wait'?24:34,c==='hold'?'#ffd23d':m==='Wait'?'#fbe9d0':'#35e0c9','center',m==='Wait'?.6:1); if(l) txt('and l'+side,W/2,y+28,22,'#ffd23d','center',.95); }
+}
+const aidRow=w=>aidOn(w)||aidDue(w)?`<button class="up ${aidOn(w)?'on':''}" data-act="aid" data-v="${aidOn(w)?0:1}" aria-pressed="${aidOn(w)}"><span><b>Landing assist</b><small>${AID_TXT}</small></span><span class="px">${aidOn(w)?'On':'Off'}</span></button>`:'';
 function stepFlight(dt){
   const r=run;
   if(!r||r.state!=='fly') return;
@@ -1067,7 +1113,8 @@ function stepFlight(dt){
     L.om=approach(L.om,dir*1.75*(r.gy===dir&&dir?.5:1),dt*9); L.th=clamp(L.th+L.om*dt,-2.3,2.3);
     if(dir===0&&r.level) L.th*=Math.exp(-r.level*.45*dt);
   }
-  const want=(inp.thrust&&r.fuel>0)?1:0, wantD=(inp.down&&r.fuel>0&&!want&&r.mode!=='ascent')?1:0;
+  if(r.aid&&r.mode==='fly'){ aidSteer(r,dt); aidCue(r,dt); }
+  const want=(inp.thrust&&r.fuel>0)?(r.aid&&r.mode==='fly'?r.aid.pow:1):0, wantD=(inp.down&&r.fuel>0&&!want&&r.mode!=='ascent')?1:0;
   L.thr=approach(L.thr,want,dt*7); L.dthr=approach(L.dthr,wantD,dt*9);
   if(L.thr>0){ r.fuel=Math.max(0,r.fuel-2*r.burn*L.thr*dt); r.thrTime+=L.thr*dt; }
   if(L.dthr>0) r.fuel=Math.max(0,r.fuel-1.2*r.burn*r.vent*L.dthr*dt);
@@ -1110,7 +1157,7 @@ function contact(r,hullHit,fp){
   if(Math.abs(L.vx)>lim.vx){ doCrash(r,'Sliding sideways: '+U.spd(Math.abs(L.vx))+' (limit '+U.spd(lim.vx)+')'); return; }
   if(Math.abs(L.th)>lim.an){ doCrash(r,'Landed tilted: '+Math.round(Math.abs(L.th)*57.3)+'° (limit '+Math.round(lim.an*57.3)+'°)'); return; }
   const ymin=Math.min(fp[0].y,fp[1].y); L.y+=pad.y-ymin;
-  r.vyIn=vyd; L.vx=0; L.vy=0; L.om=0; L.thr=0; r.state='landed'; r.padHit=pad;
+  landTry(r,true); r.vyIn=vyd; L.vx=0; L.vy=0; L.om=0; L.thr=0; r.state='landed'; r.padHit=pad;
   tone(660,.15,'triangle',.1); setTimeout(()=>tone(880,.25,'triangle',.1),130); buzz(40);
   say(r.world.kind==='mine'?'On the ore patch. Stand by to drill.':(r.world.kind==='rescue'?'Touchdown at the crew site. Boarding is go.':'Touchdown. Nice flying.'),r.world.kind==='mine'?'tdm':(r.world.kind==='rescue'?'tdr':'td'),0,'crit');
   if(r.world.kind==='rescue'){ r.patch=pad; r.endT=.9; r.after='board'; return; }
@@ -1122,7 +1169,7 @@ function contact(r,hullHit,fp){
 }
 function doCrash(r,reason){
   if(r.state==='crashed') return;
-  if(r.mode==='ascent') reason+=' All survivors were lost.';
+  landTry(r,false); if(r.mode==='ascent') reason+=' All survivors were lost.';
   const L=r.L; r.state='crashed'; L.thr=0; setControls(false); $('#pausebtn').hidden=true;
   for(let i=0;i<16;i++){ const a=Math.random()*TAU, sp=2+Math.random()*9; r.particles.push({x:L.x,y:L.y,vx:Math.cos(a)*sp,vy:Math.abs(Math.sin(a))*sp+2,a:Math.random()*TAU,va:(Math.random()-.5)*8,l:1.2+Math.random()*2.4,life:2.2}); }
   r.flash=.5; crashAudio(Math.min(1.6,.7+Math.abs(L.vy)/12)); buzz(220); say('Impact detected.','crash',0,'crit'); setTimeout(()=>say('Structural failure.','sf',0,'crit'),1700); r.slow=1.6; r.sz=Math.min(2.2,.6+Math.abs(L.vy)/8);
@@ -1522,11 +1569,17 @@ let tutStep=0, tutSeen=0;
 function startTutorial(){
   G.chal=null;
   G.tutorial=true; G.world=WBY.moon; G.seed='TUTOR';
-  run=newRun(G.world,'TUTOR',{guide:true},{diff:'easy',tutorial:true});
+  run=newRun(G.world,'TUTOR',{guide:true},{diff:'easy',tutorial:true}); aidFit(run);
   tutStep=0; tutSeen=0; startFlightUi();
 }
 function endTutorial(){
   const s=G.story; G.tutorial=false; G.seen=true; save(); $('#banner').hidden=true; run=null; if(s) STY.tap(); else goSelect();
+}
+// the first lesson has no results screen, so the offer gets its own
+function showAidOffer(r){
+  G.mode='results'; setControls(false); $('#pausebtn').hidden=true; $('#banner').hidden=true;
+  showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${r.world.color}"><h2>Landing takes practice</h2><p>${r.result.reason}</p>
+    <p class="sub"><b class="gold">Landing assist.</b> ${AID_TXT}</p><button class="btn primary big" data-act="aidgo">Try again with assist</button><button class="btn" data-act="aidno">Try again without it</button><button class="btn" data-act="skiptut">Skip tutorial</button></div></div>`);
 }
 function updateTutorial(){
   if(!G.tutorial||!run) return;
@@ -1535,9 +1588,10 @@ function updateTutorial(){
   if(tutStep===0){ msg='Hold the big thrust button to slow your fall. The small arrow pushes you toward the ground.'; if(run.thrTime>1.2||alt<120) tutStep=1; }
   else if(tutStep===1){ msg='Tilt with the arrows. Thrust pushes you the way you lean. Head for the green pad.'; if(Math.abs(run.L.th)>.15) tutSeen=1; if((tutSeen&&run.t>8)||alt<110) tutStep=2; }
   else { msg='Land flat and slow on the pad. Keep the vertical speed green.'; }
+  if(run.aid) msg='Hold the buttons that glow, and let go when they stop.';
   if(run.state==='crashed') msg='Crashed. Restarting the lesson.'; else if(run.state==='landed') msg='Touchdown. Nicely done.';
   const html=msg+'<br><button class="btn small" data-act="skiptut">Skip tutorial</button>';
-  if(b.dataset.m!==msg){ b.dataset.m=msg; b.innerHTML=html; say(msg,'tut'+tutStep+(run.state==='crashed'?'c':(run.state==='landed'?'l':'')),0,'info'); }
+  if(b.dataset.m!==msg){ b.dataset.m=msg; b.innerHTML=html; say(msg,'tut'+(run.aid?'a':tutStep)+(run.state==='crashed'?'c':(run.state==='landed'?'l':'')),0,'info'); }
   b.hidden=false;
 }
 
@@ -2113,7 +2167,7 @@ function launch(){
   const up={}; for(const k of Object.keys(G.sel)) if(G.sel[k]) up[k]=true;
   if(up.heat && !w.heat) delete up.heat;
   if(hl('scan')) up.scan=true; if(hl('guide')) up.guide=true;
-  run=newRun(w,G.seed,up); if(w.kind==='rescue'){ run.pads=run.pads.slice(0,1); run.crew=makeCrew(run); } G.tutorial=false; if(w.kind==='probe') pbInit(run); condApply(run); startFlightUi(); if(run.pb) pbIntro();
+  run=newRun(w,G.seed,up); if(w.kind==='rescue'){ run.pads=run.pads.slice(0,1); run.crew=makeCrew(run); } G.tutorial=false; if(w.kind==='probe') pbInit(run); condApply(run); aidFit(run); startFlightUi(); if(run.pb) pbIntro();
 }
 function togglePause(){
   if(G.mode!=='fly'&&G.mode!=='mine'&&G.mode!=='dock'&&G.mode!=='ascent'&&G.mode!=='board'&&G.mode!=='eva'&&G.mode!=='rover'&&G.mode!=='bennu'&&G.mode!=='climb'&&G.mode!=='titan') return; if(G.mode==='climb'){ if(!CL.s||CL.s.st!=='go') return; CL.letAll(); } if(G.mode==='titan'&&tt){ if(tt.st!=='go') return; tt.sk=tt.lk=tt.bt=null; } if(G.mode==='bennu'&&bn){ if(bn.st!=='go') return; bn.sk=bn.bt=null; } if(G.mode==='eva'&&eva&&eva.st!=='fly') return; if(G.mode==='rover'&&rv){ if(rv.st!=='go') return; rv.sk=rv.lk=rv.bt=null; }
@@ -2125,9 +2179,11 @@ function togglePause(){
       <button class="btn primary big" data-act="resume">Resume</button>
       ${G.tutorial||G.chal||G.mode==='eva'||SEAS[G.world&&G.world.id]?'':'<button class="btn" data-act="newseed">Restart with a new seed</button>'}
       <button class="btn" data-act="settings" data-back="pause">Settings</button>
-      <button class="btn warn" data-act="quit">${G.tutorial?'Skip tutorial':G.story?'Back to the story':'Back to worlds'}</button></div></div>`);
+      <button class="btn warn" data-act="quit">${G.tutorial?'Skip tutorial':G.story?'Back to the chapters':'Back to worlds'}</button></div></div>`);
   } else { showUiScreen(''); if(G.mode==='fly'||G.mode==='ascent') setControls(true); if(G.mode==='dock') setDockCtl(true); if(G.mode==='board') boardPanel(); if(G.mode==='eva') evaUi(); if(G.mode==='mine'&&mine&&mine.phase==='ready') showMineReady(); }
 }
+/* the tutorial goes on by itself after a landing or a crash, but never while the game is paused */
+function tutNext(r,ms,fn){ setTimeout(()=>{ if(!G.tutorial||run!==r) return; if(G.paused) tutNext(r,250,fn); else fn(); },ms); }
 function finish(){
   const r=run; if(!r||!r.result) return;
   if(r.result.redock){ showRedock(); return; }
@@ -2135,8 +2191,9 @@ function finish(){
   if(res.ok) chime();
   if(r.tutorial){
     if(res.ok&&STY&&G.story){ G.seen=true; G.tutorial=false; $('#banner').hidden=true; setControls(false); $('#pausebtn').hidden=true; STY.firstLanding(); return; }
-    if(res.ok){ G.seen=true; save(); toast('Tutorial complete'); setTimeout(()=>{ if(G.tutorial&&run===r) endTutorial(); },700); }
-    else { setTimeout(()=>{ if(G.tutorial&&run===r) startTutorial(); },900); }
+    if(res.ok){ G.seen=true; save(); toast('Tutorial complete'); tutNext(r,700,endTutorial); }
+    else if(aidDue(r.world)) showAidOffer(r);
+    else { tutNext(r,900,startTutorial); }
     return;
   }
   const mask=earnedStars(r,res); res.mask=mask; setTimeout(()=>{ if(run===r) storyEnd(r,res); },0);   // after the results screen is up
@@ -2166,6 +2223,13 @@ function finish(){
 
 /* ---------- screens ---------- */
 function showUiScreen(html){ ui.innerHTML=html; }
+/* draws a menu again after a tap in it. The button that was tapped stays under the finger, even if rows above it came or went */
+function redraw(fn){
+  const at=()=>ui.querySelector('.screen'), a=at(), y=a?a.scrollTop:0, d=redraw.d, find=()=>d&&[...ui.querySelectorAll('[data-act]')].find(e=>['act','k','v','id'].every(q=>e.dataset[q]===d[q])), b=find(), top=b&&b.getBoundingClientRect().top;
+  fn(); const s=at(); if(!s) return; s.scrollTop=y; const c=find(); if(b&&c) s.scrollTop+=c.getBoundingClientRect().top-top;
+}
+/* where the player is. Settings opens over the title or the worlds without changing G.mode */
+const whereAt=()=>G.mode+(ui.querySelector('[data-act="closeset"]')?'+settings':'');
 /* mission patches (app): one for finishing a mission, gold for all three goals in a single flight */
 const patchOf=w=>{ const m=(career.stars||{})[w.id]||0; return (career.gold||{})[w.id]||(w.kind==='jet'&&m===7)?2:m&1; };   // 0 none, 1 patch, 2 gold
 const PSHAPE={land:'M60 5 A55 55 0 1 1 59.9 5 Z',mine:'M60 4 L108 31 V89 L60 116 L12 89 V31 Z',dock:'M20 8 H100 Q112 8 112 20 V100 Q112 112 100 112 H20 Q8 112 8 100 V20 Q8 8 20 8 Z',eva:'M60 5 C100 5 115 25 115 60 C115 95 100 115 60 115 C20 115 5 95 5 60 C5 25 20 5 60 5 Z',rescue:'M38 6 H82 L114 38 V82 L82 114 H38 L6 82 V38 Z',trip:'M10 12 Q36 16 60 5 Q84 16 110 12 V62 Q108 98 60 116 Q12 98 10 62 Z'};
@@ -2228,7 +2292,7 @@ function renderTitle(){   // the logo's size is given so the buttons below don't
   showUiScreen(`<div class="screen clear title"><div style="height:2vh"></div>
     <div class="stack">${BRAND?`<img src="${BRAND.logo}" alt="${BRAND.name}" width="1400" height="363" style="display:block;width:100%;height:auto;max-width:560px">`:'<div class="logo">Soft<br><i>Landing</i></div>'}<p class="sub">Real gravity. One engine. Touch down without breaking anything.</p></div>
     <div class="grow"></div>
-    <div class="stack">${STY?STY.titleHTML()+'<button class="btn" data-act="play">All missions</button>':'<button class="btn primary big" data-act="play">Play</button>'}${ONLY?'':'<button class="btn" data-act="daily">Daily challenge</button>'}<button class="btn" data-act="settings" data-back="title">Settings</button>${NATIVE&&NATIVE.gameCenter?'<button class="btn" data-act="gamecenter">Game Center</button>':''}${verHTML}</div></div>`);
+    <div class="stack">${STY?STY.titleHTML()+(STY.begun()?'<div class="row half"><button class="btn" data-act="storypage">Chapters</button><button class="btn" data-act="play">All missions</button></div>':'<button class="btn" data-act="play">All missions</button>'):'<button class="btn primary big" data-act="play">Play</button>'}${ONLY?'':'<button class="btn" data-act="daily">Daily challenge</button>'}<button class="btn" data-act="settings" data-back="title">Settings</button>${NATIVE&&NATIVE.gameCenter?'<button class="btn" data-act="gamecenter">Game Center</button>':''}${verHTML}</div></div>`);
 }
 function renderDaily(){
   const w=dailyWorld(); G.chal={w}; G.story=0; G.world=w; G.sel={}; G.mode='loadout'; const q=dailyRec(), left=DAILY_TRIES-q.tries;
@@ -2278,6 +2342,7 @@ function renderCareer(){
     ${NATIVE?`<button class="up" data-act="patches" style="flex:none"><span><b>Mission patches</b><small>One for every mission, and gold for a perfect flight</small></span><span class="px">${patchCount()[0]} of ${WORLDS.length}</span></button>`:''}
     <h3>Rescue medals</h3><div class="stack">${Object.keys(MEDALS).map(m=>{ const n=career.medals[m]||0; return `<div class="crow ${n?'':'off'}"><span><b>${m}</b><small>${MEDALS[m]}</small></span><span class="px">${n?'x'+n:'Not yet'}</span></div>`; }).join('')}</div>
     ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='land'&&(w.kind==='probe'||w.kind==='climb'))||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
+    ${TL?TL.careerHTML():''}
   </div>`);
 }
 function bestFor(w){ if(w.kind==='jet') return ((career.seen||[]).length)+' of '+ISSM.length+' found'; return best[w.id]?best[w.id].toLocaleString()+' pts':'Not flown'; }
@@ -2292,6 +2357,7 @@ function renderSelect(){
     <div class="row"><button class="btn grow" data-act="hangar">Hangar</button><button class="btn grow" data-act="career">Career ${totalStars()} ★</button></div>
     ${ONLY?'<p class="sub">Test build with '+list.length+' missions.</p>':`<div class="tabs"><button class="${G.tab==='land'?'on':''}" data-act="tab" data-v="land">Explore</button><button class="${G.tab==='mine'?'on':''}" data-act="tab" data-v="mine">Mine</button><button class="${G.tab==='dock'?'on':''}" data-act="tab" data-v="dock">Station</button><button class="${G.tab==='rescue'?'on':''}" data-act="tab" data-v="rescue">Rescue</button></div>
     ${G.tab==='mine'?'<p class="sub">Explore Mars with a rover and drone, fly a drone across Titan, grab a piece of asteroid Bennu, or land on an asteroid and '+(boreOn()?'drill a core':'play the drill rhythm')+'.</p>':(G.tab==='rescue'?'<p class="sub">Land at a crew site, board survivors before their oxygen runs out, then fly them to orbit. More crew means more fuel.</p>':G.tab==='dock'?(issWant()?'<p class="sub">Dock with the space station, put on a suit and step outside, or just fly around it.</p>':'<p class="sub">Fly up to the station and dock gently. Line up the ring, then close slowly.</p>'):'<p class="sub">Every world uses its real surface gravity.</p>')}`}
+    ${TL&&TL.at('main')&&G.tab==='dock'?TL.rowHTML():''}
     <div class="grid">${list.map(w=>!isOpen(w)?`<button class="card lock" style="--c:${w.color}" data-act="locked" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${lockTxt(w)}</span><span>${lake(w)?'':'You have '+totalStars()}</span></button>`:`<button class="card" style="--c:${w.color}" data-act="pick" data-id="${w.id}">${planetSvg(w)}<b>${w.name}</b><span>${w.g===0?'Zero gravity':U.g(w.g)}</span><span class="tag">${w.diff} ${starStr(career.stars[w.id]||0)}</span><span>${bestFor(w)}</span></button>`).join('')}</div>`}
     ${broke?'<button class="btn warn" data-act="bailout">Request a bailout (+$12.0M, -500 score)</button>':''}
   </div>`);
@@ -2305,7 +2371,7 @@ function renderLoadout(){
   const crashes=G.crashes[w.id+'|'+G.seed]||0;
   const payTxt=w.kind==='mine'?'Rock, metal, rare ore':'x1 to x3 pads';
   showUiScreen(`<div class="screen" style="--c:${w.color}">
-    <div class="row"><button class="btn small" data-act="${G.story?'storypage':'back'}">${G.story?'Story':'Worlds'}</button><div class="grow"></div><span class="chip">${free?'Free play':fmtM(career.budget)}</span></div>
+    <div class="row"><button class="btn small" data-act="${G.story?'storypage':'back'}">${G.story?'Chapters':'Worlds'}</button><div class="grow"></div><span class="chip">${free?'Free play':fmtM(career.budget)}</span></div>
     <h2 style="color:${w.color}">${w.name}</h2>
     <button class="btn primary big launch" data-act="launch" ${can?'':'disabled'}>${can?'Launch'+(free||cost<=0?'':' · '+fmtM(cost)):'Not enough budget'}</button>
     <div class="facts">${w.kind==='rescue'
@@ -2339,6 +2405,7 @@ function renderLoadout(){
     ${w.coast?`<p class="sub" style="font-size:16px">x1 is a landing pad and x2 is a drone ship at sea. For x3, lower the booster between the tower’s arms and they catch it. No legs needed.</p>`:''}
     ${career.damage>0?`<p class="sub" style="color:var(--coral)">Hull damage ${career.damage}%. Repair it in the hangar.</p>`:''}
     ${crashes?`<p class="sub">Same seed, crash ${crashes}. Upgrades cost ${Math.round(crashes*25)}% more.</p>`:''}
+    ${aidRow(w)}
     <div class="stack">${keys.map(k=>`<button class="up ${G.sel[k]?'on':''}" data-act="upg" data-k="${k}"><span><b>${UPG[k].name}</b><small>${UPG[k].desc}</small></span><span class="px">${free?'Free':fmtM(upCost(k,w))}</span></button>`).join('')}</div>
   </div>`);
 }
@@ -2398,12 +2465,13 @@ function showResults(){
     body=`<p>${res.reason}</p>${SEAS[w.id]&&CLK.test&&res.fps?`<p class="sub" style="font-size:16px">Speed test: ${res.fps} pictures a second, ${res.lo} in the slowest moments.</p>`:''}<div class="stats"><div><small>${w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Mission cost':'Repair cost'}</small><b class="bad">${free?'Free play':'-'+fmtM(res.cost)}</b></div><div><small>Budget</small><b>${free?'-':fmtM(career.budget)}</b></div></div>
       <p class="sub">${w.kind==='probe'?'Trying again keeps the same gorge. Slow down before each bend.':w.kind==='eva'?'Clip in at the blue rings, and save full-power launches for rails you are sure of.':w.kind==='titan'?'Trying again keeps the same land and the same sites.':w.kind==='bennu'?'Trying again keeps the same sites.':w.id==='dark'?'The next try starts at the part you were in.':w.id==='dive'?'Trying again keeps the same ice. Slow down near walls, and switch the lights off to save power.':w.kind==='climb'?'Walking uses little oxygen. Falls use the most, so clip in at every blue ring.':w.kind==='rover'?'Trying again keeps this terrain and the same dig sites.':'Retry keeps this terrain, so you can learn it.'}</p>`;
   }
-  const retry=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='probe'||w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })();
+  const aid=!res.ok&&(free||selectedCost()<=career.budget+1e-9)&&aidDue(w)&&!(r.con==='hands'), offer=aid?`<p class="sub"><b class="gold">Landing assist.</b> ${AID_TXT}</p><button class="btn primary big" data-act="aidgo">Try again with assist</button>`:!res.ok&&r.aid?`<button class="btn" data-act="aid" data-v="0">Turn off landing assist</button>`:'';
+  const retry0=res.ok?`<button class="btn primary big" data-act="again">${w.kind==='probe'||w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'Go again':w.kind==='dock'?'Next docking':(w.kind==='rescue'?'Next rescue':'Next landing')}</button>`:(()=>{ const rc=selectedCost(), ok=free||rc<=career.budget+1e-9; return (ok?`<button class="btn primary big" data-act="retrynow">Try again${free||rc<=0?'':' · '+fmtM(rc)}</button>`:'')+((w.kind==='climb'||w.kind==='eva'||w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&ok?'':`<button class="btn ${ok?'':'primary big'}" data-act="retry">Change upgrades</button>`); })(), retry=aid?offer+retry0.replace('primary big',''):retry0+offer;
   showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel" style="border-color:${w.color}">
     <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">${SEAS[w.id]?'':'Seed '+G.seed}</span></div>
     ${head}${SC&&!G.chal&&!res.story?SC.resHTML(w,res):''}${rewardHTML(w,res)}${res.ok&&!G.chal?flightResHTML(r,res):''}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${res.story?STY.resHTML(w)+retry.replace('primary big',''):retry}${STY&&!res.ok?STY.lostHTML(w):''}
     ${broke?'<button class="btn warn" data-act="bailout2">Request a bailout (+$12.0M, -500 score)</button>':''}
-    <button class="btn" data-act="quit">${G.story?'Back to the story':'Back to worlds'}</button></div></div>`);
+    <button class="btn" data-act="quit">${G.story?'Back to the chapters':'Back to worlds'}</button></div></div>`);
 }
 const THREED=typeof THREE!=='undefined';
 function segHTML(label,key,opts){
@@ -2412,7 +2480,6 @@ function segHTML(label,key,opts){
 function renderSettings(){
   showUiScreen(`<div class="screen">
     <div class="row"><h2 class="grow">Settings</h2><button class="btn small" data-act="closeset">Done</button></div>
-    ${STY&&STY.had('x_intro')&&G.back!=='pause'?'<button class="btn" data-act="intro">Watch the intro</button>':''}
     ${segHTML('Difficulty','difficulty',[['easy','Easy'],['realistic','Realistic'],['hard','Hard']])}
     ${segHTML('Controls','controls',[['buttons','Buttons'],['tilt','Tilt']])}
     ${cfg.controls==='tilt'?`<div class="set"><div class="lbl">Tilt sensitivity</div><input type="range" min=".5" max="1.8" step=".1" value="${cfg.tiltSens}" data-k="tiltSens"></div>`:''}
@@ -2433,6 +2500,7 @@ function renderSettings(){
     ${segHTML('Sound effects','sound',[['on','On'],['off','Off']])}
     ${segHTML('Music','music',[['on','On'],['off','Off']])}
     ${segHTML('Haptics','haptics',[['on','On'],['off','Off']])}
+    ${STY&&STY.had('x_intro')&&G.back!=='pause'?'<button class="btn" data-act="intro" data-from="settings">Watch the intro</button>':''}
     <button class="btn" data-act="replaytut">Replay tutorial</button>
     <button class="btn warn" data-act="resetcareer">Reset career budget and scores</button>
     ${NATIVE&&NATIVE.testSound?'<button class="btn" data-act="soundtest">Sound test</button>':''}
@@ -2464,6 +2532,7 @@ ui.addEventListener('input',e=>{
   else if(t.dataset&&t.dataset.k==='voiceVol'){ cfg.voiceVol=parseFloat(t.value); save(); }
 });
 function act(a,d){
+  redraw.d=d;
   switch(a){
     case 'play': if(!G.seen) startTutorial(); else goSelect(); break;
     case 'settings': G.back=d.back||G.back; renderSettings(); break;
@@ -2471,7 +2540,7 @@ function act(a,d){
       if(G.back==='pause'){ G.paused=false; togglePause(); }
       else if(G.back==='select') goSelect(); else renderTitle();
       break;
-    case 'set': { cfg[d.k]=d.v; save(); renderSettings(); if((d.k==='sound'||d.k==='music')&&d.v==='on') ensureAudio(); if(d.k==='gfx') applyGfx(); if(d.k==='look') GL.key=null; if(d.k==='fx'){ FX.lv=1; FX.slow=0; } if(d.k==='controls'&&d.v==='tilt'&&!tilt.ok) enableTilt(); if(d.k==='voice'&&d.v!=='off'){ Voice.unlocked=false; unlockVoice(); say('Mission control online.','test',0,'crit'); } break; }
+    case 'set': { cfg[d.k]=d.v; save(); redraw(renderSettings); if((d.k==='sound'||d.k==='music')&&d.v==='on') ensureAudio(); if(d.k==='gfx') applyGfx(); if(d.k==='look') GL.key=null; if(d.k==='fx'){ FX.lv=1; FX.slow=0; } if(d.k==='controls'&&d.v==='tilt'&&!tilt.ok) enableTilt(); if(d.k==='voice'&&d.v!=='off'){ Voice.unlocked=false; unlockVoice(); say('Mission control online.','test',0,'crit'); } break; }
     case 'daily': renderDaily(); break;
     case 'gamecenter': NATIVE.gameCenter(); break;
     case 'dailygo': startDaily(); break;
@@ -2488,10 +2557,12 @@ function act(a,d){
     case 'title': leave(); renderTitle(); break;
     case 'story': STY.tap(); break;
     case 'storypage': STY.page(); break;
+    case 'storyredo': STY.redo(d.id); break;
+    case 'storyscenes': STY.rewatch(+d.i); break;
     case 'storyskip': STY.skip(); break;
-    case 'intro': STY.intro(true); break;
+    case 'intro': STY.intro(true,d.from==='settings'?()=>{ G.mode=G.back==='select'?'select':'title'; G.story=0; renderSettings(); }:0); break;
     case 'talenext': case 'taleskip': STY.act(a); break;
-    case 'cltime': CL.setTime(d.v); renderLoadout(); break;
+    case 'cltime': CL.setTime(d.v); redraw(renderLoadout); break;
     case 'pick': if(d.id==='jet'){ evaGate(startJet); break; } G.world=WBY[d.id]; newWorldSeed(); G.sel={}; G.mode='loadout'; renderLoadout(); break;
     case 'minestart': mineBegin(false); break;
     case 'callsurv': callSurv(+d.i); break;
@@ -2505,16 +2576,16 @@ function act(a,d){
     case 'hangar': setControls(false); renderHangar(); break;
     case 'buyh': { const h=HANGAR.find(x=>x.k===d.k); if(!h) break; const lv=hl(h.k); if(lv>=h.max) break; const free=cfg.budget!=='on', vou=!free&&career.vou>0, cost=vou?0:h.cost[lv]; if(vou) career.vou--;
       if(!free&&career.budget<cost){ toast('Not enough budget'); break; }
-      if(!free) career.budget=round1(career.budget-cost); career.hangar[h.k]=lv+1; save(); tone(660,.12,'triangle',.1); renderHangar(); break; }
+      if(!free) career.budget=round1(career.budget-cost); career.hangar[h.k]=lv+1; save(); tone(660,.12,'triangle',.1); redraw(renderHangar); break; }
     case 'sellh': { const h=HANGAR.find(x=>x.k===d.k); if(!h) break; const lv=hl(h.k); if(lv<=0) break; const c=round1(h.cost[lv-1]*.35), free=cfg.budget!=='on';
       if(!free&&career.budget<c){ toast('Not enough budget to remove'); break; }
-      if(!free) career.budget=round1(career.budget-c); career.hangar[h.k]=lv-1; save(); tone(240,.14,'triangle',.1); renderHangar(); break; }
-    case 'repair': { const c=round1(career.damage*.12), free=cfg.budget!=='on'; if(!free&&career.budget<c){ toast('Not enough budget'); break; } if(!free) career.budget=round1(career.budget-c); career.damage=0; save(); tone(660,.12,'triangle',.1); renderHangar(); break; }
-    case 'paint': career.look.paint=d.v; save(); renderHangar(); break;
-    case 'trail': career.look.trail=d.v; save(); renderHangar(); break;
-    case 'seedrand': newWorldSeed(); renderLoadout(); break;
-    case 'contract': G.con=G.con&&G.con.w===G.world.id&&G.con.k===d.k?null:{w:G.world.id,k:d.k}; { const s=ui.querySelector('.screen'), y=s?s.scrollTop:0; renderLoadout(); const t=ui.querySelector('.screen'); if(t) t.scrollTop=y; } break;
-    case 'upg': G.sel[d.k]=!G.sel[d.k]; renderLoadout(); break;
+      if(!free) career.budget=round1(career.budget-c); career.hangar[h.k]=lv-1; save(); tone(240,.14,'triangle',.1); redraw(renderHangar); break; }
+    case 'repair': { const c=round1(career.damage*.12), free=cfg.budget!=='on'; if(!free&&career.budget<c){ toast('Not enough budget'); break; } if(!free) career.budget=round1(career.budget-c); career.damage=0; save(); tone(660,.12,'triangle',.1); redraw(renderHangar); break; }
+    case 'paint': career.look.paint=d.v; save(); redraw(renderHangar); break;
+    case 'trail': career.look.trail=d.v; save(); redraw(renderHangar); break;
+    case 'seedrand': newWorldSeed(); redraw(renderLoadout); break;
+    case 'contract': G.con=G.con&&G.con.w===G.world.id&&G.con.k===d.k?null:{w:G.world.id,k:d.k}; redraw(renderLoadout); break;
+    case 'upg': G.sel[d.k]=!G.sel[d.k]; redraw(renderLoadout); break;
     case 'launch': launch(); break;
     case 'resume': togglePause(); break;
     case 'finds': renderFinds(); break;
@@ -2534,6 +2605,9 @@ function act(a,d){
     case 'skiptut': endTutorial(); break;
     case 'again': newWorldSeed(); G.sel={}; G.mode='loadout'; renderLoadout(); break;
     case 'retrynow': launch(); break;
+    case 'aidgo': setAid(G.world,true); if(G.tutorial) startTutorial(); else launch(); break;
+    case 'aidno': (career.lost=career.lost||{})[G.world.id]=0; save(); startTutorial(); break;
+    case 'aid': { setAid(G.world,d.v==='1'); if(G.mode==='results'){ const b=ui.querySelector('[data-act=aid]'); if(b) b.remove(); toast('Landing assist is off'); break; } const s=ui.querySelector('.screen'), y=s?s.scrollTop:0; renderLoadout(); const t=ui.querySelector('.screen'); if(t) t.scrollTop=y; break; }
     case 'retry': G.mode='loadout'; renderLoadout(); break;
     case 'liftoff': startLiftoff(); break;
     case 'deeper': startDeeper(); break;
@@ -2543,7 +2617,7 @@ function act(a,d){
     case 'sndtest': sndTest(+d.n); break;
     case 'link': if(NATIVE&&NATIVE.open) NATIVE.open(d.k); break;
     case 'resetcareer': if(!(G.rst>performance.now())){ G.rst=performance.now()+4000; toast('Tap again to erase your career'); break; } G.rst=0; career={budget:DIFF[dif()].budget,score:0,hangar:{},look:{paint:'teal',trail:'amber'},damage:0,medals:{},reset:Date.now()}; best={}; fixCareer(); save(); toast('Career reset'); break;
-    default: if(SC) SC.act(a,d);
+    default: if(TL&&TL.act(a)) break; if(SC) SC.act(a,d);
   }
 }
 $('#pausebtn').addEventListener('click',()=>{ ensureAudio(); togglePause(); });
@@ -2655,7 +2729,7 @@ function drawFlight(r){
   drawHUD(r,lsx,lsy);
 }
 function drawHUD(r,lsx,lsy){
-  if(G.mode==='results') return;
+  if(G.mode==='results') return; drawAid(r);
   const L=r.L, w=r.world, lim=r.lim;
   if(r.pb&&r.state==='done'){ const ok=r.result&&r.result.ok; txt(ok?'Echo secured':'Signal lost',W/2,H*.2,44,ok?'#5dff8a':'#ff4f6d','center'); if(!ok) txtWrap(r.result.reason,W/2,H*.2+30,19,'#fbe9d0',W-60,'center',.95,500); return; }
   if((r.state==='landed'||r.state==='done')&&G.mode!=='board'){ if(r.mode==='ascent'){ const st=resc&&resc.asc?resc.asc.stars:0; txt('Orbit achieved',W/2,H*.2,44,'#5dff8a','center'); txt('★'.repeat(st)+'☆'.repeat(3-st),W/2,H*.2+40,34,'#ffd23d','center'); } else txt(r.caught?(GL.catch&&!GL.catch.hit?'Arms closing':'Caught'):r.mode==='liftoff'?'Ore secured':(r.world.kind==='mine'?'On the ore patch':'Touchdown'),W/2,H*.2,44,'#5dff8a','center'); }
@@ -3655,7 +3729,7 @@ function stepCatch(r,dt){
   if(Math.abs(dxw(L.x,p.x+p.tw*24,r.T.W))<7.5&&L.y-6<p.y+86){ doCrash(r,'Hit the tower'); return true; }
   if(Math.abs(dx)>p.tol||py<0||foot>0) return false;
   if(-L.vy>lim.vy||Math.abs(L.vx)>lim.vx||Math.abs(L.th)>lim.an){ if(!r.missT||r.t-r.missT>2){ r.missT=r.t; r.missMsg=-L.vy>lim.vy?'Too fast to catch':(Math.abs(L.vx)>lim.vx?'Sliding too much to catch':'Too tilted to catch'); say('Missed the catch. Climb and try again.','cmiss',4,'crit'); buzz(60); } return false; }
-  const vyd=Math.max(0,-L.vy); r.vyIn=vyd; r.caught=p; r.cX=dx; L.vx=0; L.vy=0; L.om=0; L.thr=0; L.dthr=0; L.y=p.cy+6; r.state='landed'; r.padHit=p; if(G.mode==='fly') setControls(false);
+  const vyd=Math.max(0,-L.vy); landTry(r,true); r.vyIn=vyd; r.caught=p; r.cX=dx; L.vx=0; L.vy=0; L.om=0; L.thr=0; L.dthr=0; L.y=p.cy+6; r.state='landed'; r.padHit=p; if(G.mode==='fly') setControls(false);
   tone(196,.25,'square',.06); setTimeout(()=>tone(660,.15,'triangle',.1),260); setTimeout(()=>tone(880,.3,'triangle',.1),400); buzz([40,60,80]); say('The tower has you. Great catch.','caught',0,'crit');
   const soft=1-clamp(vyd/lim.vy,0,1), pay=r.world.pay*p.m*(.7+.3*soft)*(.9+.2*r.fuel/r.fuelMax)*r.d.pay;
   r.result={ok:true,payout:round1(pay),vy:vyd,vx:0,an:Math.abs(L.th),fuelLeft:r.fuel,mult:p.m,kind:'land',caught:true,raw:pay}; r.endT=4.2; r.after='results'; return true;
@@ -4078,8 +4152,8 @@ async function issLoad(){
 }
 /* run fn once the station is ready, or after a short wait without it */
 function issGate(fn){
-  issLoad(); if(ISS.st!==1){ fn(); return; } if(ISS.wait) return; ISS.wait=true; toast('Loading the space station'); const t0=performance.now(), mode=G.mode;
-  const tick=()=>{ if(ISS.st!==1||performance.now()-t0>9000){ ISS.wait=false; if(G.mode===mode) fn(); } else setTimeout(tick,120); }; tick();
+  issLoad(); if(ISS.st!==1){ fn(); return; } if(ISS.wait) return; ISS.wait=true; toast('Loading the space station'); const t0=performance.now(), mode=whereAt();
+  const tick=()=>{ if(ISS.st!==1||performance.now()-t0>9000){ ISS.wait=false; if(whereAt()===mode) fn(); } else setTimeout(tick,120); }; tick();
 }
 const issMat=()=>new THREE.MeshPhongMaterial({map:ISS.tex,color:0xd2d2d4,shininess:30,specular:0x363636,side:THREE.DoubleSide});
 /* a docking port on its own group: ring at z=0, tunnel behind it */
@@ -4172,8 +4246,8 @@ async function emuLoad(){
 }
 const evaReady=()=>ISS.st===2&&EMU.st===2;
 function evaGate(fn){
-  issLoad(); emuLoad(); if(evaReady()){ fn(); return; } if(EMU.wait) return; EMU.wait=true; toast('Suiting up'); const t0=performance.now(), mode=G.mode;
-  const tick=()=>{ if(evaReady()||ISS.st===3||EMU.st===3||performance.now()-t0>12000){ EMU.wait=false; if(G.mode!==mode) return; if(evaReady()) fn(); else toast('The spacewalk could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
+  issLoad(); emuLoad(); if(evaReady()){ fn(); return; } if(EMU.wait) return; EMU.wait=true; toast('Suiting up'); const t0=performance.now(), mode=whereAt();
+  const tick=()=>{ if(evaReady()||ISS.st===3||EMU.st===3||performance.now()-t0>12000){ EMU.wait=false; if(whereAt()!==mode) return; if(evaReady()) fn(); else toast('The spacewalk could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
 }
 /* skinned suit with two-bone arm reach */
 function buildSuit(){
@@ -4929,8 +5003,8 @@ async function rvLoad(){
   }catch(e){ RV.st=3; RV.g=null; }
 }
 function rvGate(fn){
-  if(!GL.on){ toast('The rover needs 3D graphics.'); return; } rvLoad(); const jz=G.world.id==='jezero'; if(jz) jzLoad(); const ready=()=>RV.st===2&&(!jz||JZ.st===2), busy=()=>RV.st===1||(jz&&JZ.st===1); if(ready()){ fn(); return; } if(RV.wait) return; RV.wait=true; toast('Unpacking the rover'); const t0=performance.now(), mode=G.mode;
-  const tick=()=>{ if(!busy()||performance.now()-t0>15000){ RV.wait=false; if(G.mode!==mode) return; if(ready()) fn(); else toast('The rover could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
+  if(!GL.on){ toast('The rover needs 3D graphics.'); return; } rvLoad(); const jz=G.world.id==='jezero'; if(jz) jzLoad(); const ready=()=>RV.st===2&&(!jz||JZ.st===2), busy=()=>RV.st===1||(jz&&JZ.st===1); if(ready()){ fn(); return; } if(RV.wait) return; RV.wait=true; toast('Unpacking the rover'); const t0=performance.now(), mode=whereAt();
+  const tick=()=>{ if(!busy()||performance.now()-t0>15000){ RV.wait=false; if(whereAt()!==mode) return; if(ready()) fn(); else toast('The rover could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
 }
 /* real Jezero: 321x321 heights over 8 km of orbital data, shrunk 8 to 1 both ways so slopes stay true */
 const JZ={st:0,h:null,img:null,h0:0,mean:[.4,.25,.15]};
@@ -5593,8 +5667,8 @@ async function bnLoad(){
   }catch(e){ BN.st=3; }
 }
 function bnGate(fn){
-  if(!GL.on){ toast('Bennu needs 3D graphics.'); return; } bnLoad(); if(BN.st===2){ fn(); return; } if(BN.wait) return; BN.wait=true; toast('Unpacking Bennu'); const t0=performance.now(), mode=G.mode;
-  const tick=()=>{ if(BN.st!==1||performance.now()-t0>15000){ BN.wait=false; if(G.mode!==mode) return; if(BN.st===2) fn(); else toast('Bennu could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
+  if(!GL.on){ toast('Bennu needs 3D graphics.'); return; } bnLoad(); if(BN.st===2){ fn(); return; } if(BN.wait) return; BN.wait=true; toast('Unpacking Bennu'); const t0=performance.now(), mode=whereAt();
+  const tick=()=>{ if(BN.st!==1||performance.now()-t0>15000){ BN.wait=false; if(whereAt()!==mode) return; if(BN.st===2) fn(); else toast('Bennu could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
 }
 const BND={easy:{vd:.45,vl:.35,room:1.2,drift:.55,sink:.62,hz:.72,damp:4,fuel:.8,mk:1},realistic:{vd:.3,vl:.22,room:1,drift:.8,sink:.8,hz:.56,damp:3,fuel:1,mk:1},hard:{vd:.22,vl:.16,room:.85,drift:1.05,sink:.98,hz:.45,damp:2,fuel:1.2,mk:0}};
 /* the four real places the team chose between */
@@ -6121,8 +6195,8 @@ async function ttLoad(){
   }catch(e){ TD.st=3; }
 }
 function ttGate(fn){
-  if(!GL.on){ toast('Titan needs 3D graphics.'); return; } if(TD.st===3) TD.st=0; ttLoad(); if(TD.st!==1){ fn(); return; } if(TD.wait) return; TD.wait=true; toast('Unpacking the drone'); const t0=performance.now(), mode=G.mode;
-  const tick=()=>{ if(TD.st!==1||performance.now()-t0>9000){ TD.wait=false; if(G.mode===mode) fn(); } else setTimeout(tick,100); }; tick();
+  if(!GL.on){ toast('Titan needs 3D graphics.'); return; } if(TD.st===3) TD.st=0; ttLoad(); if(TD.st!==1){ fn(); return; } if(TD.wait) return; TD.wait=true; toast('Unpacking the drone'); const t0=performance.now(), mode=whereAt();
+  const tick=()=>{ if(TD.st!==1||performance.now()-t0>9000){ TD.wait=false; if(whereAt()===mode) fn(); } else setTimeout(tick,100); }; tick();
 }
 function ttModel(O){
   const mt=new THREE.MeshPhongMaterial({vertexColors:true,shininess:46,specular:0x55504a}), M=k=>{ const m=new THREE.Mesh(TD.g[k],mt); m.frustumCulled=false; return m; }, Y=new THREE.Vector3(0,1,0); O.add(M('main')); O.rot=[];
@@ -6458,11 +6532,12 @@ const CLK={test:!!(ONLY&&(ONLY.includes('dive')||ONLY.includes('dark'))),audio:(
 const CL=CLM?new Proxy({},{get:(_,k)=>k==='clear'?()=>{ CLM.clear(); if(DV) DV.clear(); if(DKO) DKO.clear(); }:(DV&&G.world&&G.world.id==='dive'?DV:DKO&&G.world&&G.world.id==='dark'?DKO:CLM)[k]}):null;
 for(const q of [CLM,DV,DKO]) if(q){ Object.assign(RHOW,q.HOW); Object.assign(BNI,q.ICONS); }
 function climbGate(){
-  if(!CL||!GL.on){ toast('This mission needs 3D graphics.'); return; } if(SEAS[G.world.id]){ CL.start(); return; } emuLoad(); CL.load(); const ok=()=>EMU.st===2&&CL.ready(), bad=()=>EMU.st===3||CL.failed(); if(ok()){ CL.start(); return; } if(climbGate.w) return; climbGate.w=true; toast('Suiting up'); const t0=performance.now(), mode=G.mode;
-  const tick=()=>{ if(ok()||bad()||performance.now()-t0>20000){ climbGate.w=false; if(G.mode!==mode) return; if(ok()) CL.start(); else toast('The gorge could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
+  if(!CL||!GL.on){ toast('This mission needs 3D graphics.'); return; } if(SEAS[G.world.id]){ CL.start(); return; } emuLoad(); CL.load(); const ok=()=>EMU.st===2&&CL.ready(), bad=()=>EMU.st===3||CL.failed(); if(ok()){ CL.start(); return; } if(climbGate.w) return; climbGate.w=true; toast('Suiting up'); const t0=performance.now(), mode=whereAt();
+  const tick=()=>{ if(ok()||bad()||performance.now()-t0>20000){ climbGate.w=false; if(whereAt()!==mode) return; if(ok()) CL.start(); else toast('The gorge could not load. Check your connection.'); } else setTimeout(tick,120); }; tick();
 }
 /* ---------- the second career, after the ending: all of it is in second.js ---------- */
-SC=NATIVE&&window.SLSecond&&THREED&&!ONLY?SLSecond({G,save,chime,starStr,native:NATIVE,world:k=>WBY[k],career:()=>career,screen:showUiScreen,select:goSelect}):null;
+TL=NATIVE&&window.SLScope&&THREED&&!ONLY?SLScope({G,cfg,save,dif,toast,buzz,leave,world:k=>WBY[k],need:k=>NEED[k],open:isOpen,free:()=>cfg.budget!=='on',career:()=>career,SA:()=>SA,screen:showUiScreen,select:goSelect,pick:id=>act('pick',{id})}):null;
+SC=NATIVE&&window.SLSecond&&THREED&&!ONLY?SLSecond({G,scope:TL,save,chime,starStr,native:NATIVE,world:k=>WBY[k],career:()=>career,screen:showUiScreen,select:goSelect}):null;
 /* ---------- main loop ---------- */
 let acc=0,last=performance.now(),clock=0;
 function update(dt){
@@ -6476,7 +6551,7 @@ function update(dt){
   if(run&&run.pb&&run.state!=='fly'&&!G.paused) pbFall(run,dt);
   if(G.mode==='fly'&&run){
     if(!G.paused){ acc+=dt; let n=0; while(acc>=1/120&&n<20){ stepFlight(1/120); acc-=1/120; n++; } if(n>=20) acc=0; }
-    if(G.tutorial) updateTutorial();
+    if(G.tutorial) updateTutorial(); aidButtons();
     if(thrGain&&AC) thrGain.gain.value=(cfg.sound==='on'&&run.state==='fly'&&!G.paused)?run.L.thr*.12:0;
     const L=run.L, alt=altOf(run), t=clamp((alt-30)/190,0,1); let zt=(run.mode==='ascent'&&run.asc)?lerp(2.2,.4,clamp((L.y-6-run.asc.y0)/(run.asc.Hend*.8),0,1)):lerp(3,.85,Math.pow(t,.7));
     if(run.pb) zt=run.pb.st===2&&run.state==='fly'?2.2:run.pb.st<2&&pbOver(run)?2.8:lerp(2.25,1.15,clamp((L.y-6-run.T.surf(L.x)+25)/80,0,1));
@@ -6509,7 +6584,10 @@ function update(dt){
 }
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now;
-  update(dt); render(); requestAnimationFrame(frame);
+  requestAnimationFrame(frame);   // first, so one mistake in update can't freeze the whole game
+  if(TL&&TL.on){ tuneTick(dt); return; }   // the telescopes draw their own picture
+  try{ update(dt); } catch(e){ if(frame.err!==String(e)){ frame.err=String(e); console.error(e&&e.stack||e); } }
+  render();
 }
 
 /* ---------- the story: intro, order of missions, chapter page. It is in story.js ---------- */

@@ -68,15 +68,23 @@ function open(id){
   if(id==='moon'&&!G.seen){ X.tutorial(); return; }
   G.story=1; X.pick(id);
 }
+/* a finished or skipped mission flown again from the chapters. The story stays where it was, and leaving the mission leads back to its row */
+let from=null;
+function redo(id){ if(!done(id)) return; X.leave(); G.story=1; from=id; X.pick(id); }
+/* the scenes of a chapter that have been seen */
+const seen=i=>CH[i].m.concat(CH[i].home?['end']:[]).reduce((a,id)=>a.concat(BEFORE[id]||[]),[]).filter(s=>had('x_'+s.k));
+function rewatch(i){ const q=CH[i]?seen(i):[]; if(q.length){ X.leave(); scenes(q,page); } }
 function page(){
   X.leave(); G.story=0; G.mode='story'; const n=next(), c=chNow(), over=!n;
   X.show(`<div class="screen"><div class="row"><button class="btn small" data-act="title">Title</button><div class="grow"></div><button class="btn small" data-act="play">All missions</button></div>
     <h2>${over?'The story so far':chName(c)}</h2>${over?'<p class="sub">You have flown it all. Every mission is open to fly again.</p>'+X.more():`<p class="sub">${CH[c].home?'One flight left.':CH[c].n}</p>
     <button class="btn primary big launch" data-act="story">${had('x_intro')?'Next: '+WBY[n].name:'Start the story'}</button>`}
-    ${CH.map((q,i)=>i>c?(q.home?'':`<div class="crow off"><span><b>Chapter ${i+1}</b></span></div>`):`<h3>${q.home?'Home':chName(i)+': '+q.n}</h3><div class="stack">${q.m.map(id=>{ const w=WBY[id], ok=done(id); return `<button class="up storyrow${id===n?' on':''}" ${ok?`data-act="pick" data-id="${id}"`:id===n?'data-act="story"':'disabled'}><span><b style="color:${w.color}">${w.name}</b><small>${flown(id)?'Done':ok?'Skipped. Tap to fly it':id===n?'Next':'Later'}</small></span><span class="px">${flown(id)?X.stars(id):''}</span></button>`; }).join('')}</div>`).join('')}
+    ${CH.map((q,i)=>i>c?(q.home?'':`<div class="crow off"><span><b>Chapter ${i+1}</b></span></div>`):`<div class="row chrow"><h3 class="grow">${q.home?'Home':chName(i)+': '+q.n}<small>${q.m.filter(flown).length} of ${q.m.length} done</small></h3>${seen(i).length?`<button class="btn small" data-act="storyscenes" data-i="${i}" aria-label="Watch the scenes of ${q.home?'Home':chName(i)} again">Scenes</button>`:''}</div><div class="stack">${q.m.map(id=>{ const w=WBY[id], ok=done(id); return `<button class="up storyrow${id===n?' on':''}" ${ok?`data-act="storyredo" data-id="${id}"`:id===n?'data-act="story"':'disabled'}><span><b style="color:${w.color}">${w.name}</b><small>${flown(id)?'Done. Fly again':ok?'Skipped. Fly it now':id===n?'Next':'Later'}</small></span><span class="px">${flown(id)?X.stars(id):''}</span></button>`; }).join('')}</div>`).join('')}
     ${had('x_intro')?'<button class="btn" data-act="intro">Watch the intro again</button>':''}</div>`);
+  if(from){ const b=el(`[data-id="${from}"]`); from=null; if(b) b.scrollIntoView({block:'center'}); }
 }
 const titleHTML=()=>{ const n=next(); return `<button class="btn primary big storybtn" data-act="story">Story<small>${!had('x_intro')&&n==='moon'?'Your first day':n?'Next: '+WBY[n].name:'Complete'}</small></button>`; };
+const begun=()=>!!had('x_intro')||PATH.some(done);
 
 /* ---------- results ---------- */
 /* called with the result of a flight. was: the story mission before it */
@@ -106,8 +114,9 @@ function still(){
 
 /* ---------- the intro ---------- */
 const SHOTS=[{k:'in1',d:5},{k:'in2',d:9},{k:'in3',d:9.5},{k:'in4',d:15},{k:'in5',d:8.5},{k:'in6',d:6}];
-function intro(again){
-  X.leave(); G.mode='tale'; G.story=1; const cut=next()!=='moon'||again; sc={kind:'intro',i:-1,t:0,T:0,again,shots:cut?SHOTS.slice(0,5):SHOTS}; new Image().src='img/st-ridge.webp';
+/* back: where to go afterwards when it was started from the settings */
+function intro(again,back){
+  X.leave(); G.mode='tale'; G.story=1; const cut=next()!=='moon'||again; sc={kind:'intro',i:-1,t:0,T:0,again,back,shots:cut?SHOTS.slice(0,5):SHOTS}; new Image().src='img/st-ridge.webp';
   X.show(`<div class="screen tale" data-act="talenext"><div class="talepic" style="background-image:url(img/st-ridge.webp);opacity:0"></div><div class="cockpit"><svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="ckm" cx=".5" cy="1.5" r="1.2"><stop offset=".84" stop-color="#8d8a84"/><stop offset=".87" stop-color="#2a2a2e"/><stop offset=".9" stop-color="#04050a"/></radialGradient><linearGradient id="ckp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1117"/><stop offset="1" stop-color="#030406"/></linearGradient></defs><path fill="#030407" d="M-600 0H1000V800H-600Z"/>
     <g stroke="#141a22" stroke-width="9" stroke-linejoin="round" fill="url(#ckm)"><path d="M70 170H182V360Z"/><path d="M330 170H218V360Z"/></g><path fill="url(#ckp)" d="M-600 440L60 420H340L1000 440V800H-600Z"/>
     <g fill="none" stroke="#1a232c" stroke-width="2.5"><circle cx="110" cy="520" r="30"/><circle cx="290" cy="520" r="30"/><path d="M110 520L128 503M290 520L275 500M70 580H150M250 580H330"/><path d="M80 600h14v14h-14zM103 600h14v14h-14zM126 600h14v14h-14zM260 600h14v14h-14zM283 600h14v14h-14zM306 600h14v14h-14z"/></g></svg><u></u></div><div class="taleshade"></div><div class="row"><div class="grow"></div><button class="btn small" data-act="taleskip">Skip</button></div><div class="grow"></div><div class="taletext" aria-live="polite"></div></div>`);
@@ -119,7 +128,7 @@ function shot(i){
   if(t) t.innerHTML=quote(s.k,1); const c=el('.cockpit'); if(c) c.className='cockpit'+(i===0?' dark on':''); if(i===0||i===3) X.hiss(i?.05:.09,i?1.2:3); if(i!==5) X.tone(1180,.07,'sine',.05); speak(s.k);
 }
 function endIntro(){
-  const again=sc.again; sc=null; X.hush(); mark('x_intro',1); GL.key=null; if(again){ page(); return; }
+  const again=sc.again, back=sc.back; sc=null; X.hush(); mark('x_intro',1); GL.key=null; if(again){ if(back) back(); else page(); return; }
   if(next()!=='moon'){ tap(); return; } if(!G.seen){ X.tutorial(); return; } G.world=WBY.moon; X.launch();   // no menu: the last words lead straight into the landing
 }
 function act(a){
@@ -204,5 +213,5 @@ function draw(){
   O.ball.userData.u.lit.value=lit; O.ball.userData.u.sun.value.copy(low?O.low:O.sun); GL.dl.intensity=1.05*lit; O.E.eu.sun.value.copy(alone?LONE:O.sun); O.E.eu.t.value=clk*.0002; if(alone) GL.dl.position.set(-.7,.5,-.8); else GL.dl.position.copy(O.sun);
   S.flame.visible=S.nozGlow.visible=thr>0; if(thr){ S.flame.scale.set(1,(4+9*thr)*(.88+Math.random()*.24),1); S.nozGlow.scale.setScalar(6+8*thr); } S.navL.visible=Math.sin(clk*3)>.2; S.navR.visible=Math.sin(clk*3+1.6)>.2; S.strobe.visible=alone?O.L.u.red.value>0:clk%1.3<.12;
 }
-return {CH,PATH,LINE,CLIPS,next,reached,done,had,tap,page,titleHTML,after,resHTML,lostHTML,skip,fleet:()=>{ speak('fleet',1); return LINE.fleet; },firstLanding,intro,act,tick,live,busy,build,draw,get key(){ return sc; }};
+return {CH,PATH,LINE,CLIPS,next,reached,done,had,tap,page,redo,rewatch,begun,titleHTML,after,resHTML,lostHTML,skip,fleet:()=>{ speak('fleet',1); return LINE.fleet; },firstLanding,intro,act,tick,live,busy,build,draw,get key(){ return sc; }};
 };
