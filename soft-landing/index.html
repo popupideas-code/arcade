@@ -748,7 +748,7 @@ function voiceFlight(r){
   const L=r.L, lim=r.lim, alt=altOf(r), sv=-L.vy, v=r.vc||(r.vc={prev:alt,started:false,f25:false,f10:false,f0:false,heat:false});
   if(!v.started&&r.t>.4){
     v.started=true;
-    if(r.mode!=='liftoff'&&!r.tutorial&&!storyOpen()) say('Mission control. '+r.world.name+' descent. Gravity '+r.world.g.toFixed(r.world.g<.1?3:2)+'. You are go for landing.','start_'+r.world.id,0,'info');
+    if(r.mode!=='liftoff'&&!r.tutorial&&!storyOpen()) say('Mission control. '+r.world.name+' descent. Gravity '+r.world.g.toFixed(r.world.g<.1?3:2)+'. You are go for landing.','start_'+(r.world.id==='retro'?'vesta':r.world.id),0,'info');
   }
   if(r.mode==='liftoff'||r.mode==='ascent'||(NATIVE&&!v.started)){ v.prev=alt; return; }   // the app's opening line goes first
   for(const th of [200,100,50,30,20,10]){
