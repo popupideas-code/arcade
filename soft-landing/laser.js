@@ -26,7 +26,7 @@ const LFIND = [
    i:[['What it is','Manganese mixed with oxygen. On Earth we use manganese in steel and batteries.'],['Where','In old sandy rock in Gale Crater, near what was once a shore.'],['Mystery','This is hard to make on Mars today, so the old air or water must have been different.']]},
   {id:'x_flo', n:'Mineral flower',   tier:2, b:.3,  r:.16, col:'#ffd0a8', el:['Mg','S'],  f:'Curiosity found one in 2022, just 1 cm wide. Minerals in old water built its branches. It was never a plant.',
    i:[['Size','The real one, called Blackthorn Salt, is about 1 cm wide.'],['How it formed','Minerals came out of ancient water and built up branch by branch.']]},
-  {id:'x_rub', n:'Ruby grains',      tier:3, b:.75, r:.14, col:'#ff5a7a', el:['Al','Cr'], f:'Perseverance\u2019s laser made tiny crystals in a pale rock glow red. They are corundum, the same mineral as ruby.',
+  {id:'x_rub', n:'Ruby grains',      tier:3, b:.75, r:.18, col:'#ff5a7a', el:['Al','Cr'], f:'Perseverance\u2019s laser made tiny crystals in a pale rock glow red. They are corundum, the same mineral as ruby.',
    i:[['What it is','Aluminum and oxygen. A little chromium makes it glow red.'],['Size','The real grains are about 0.2 mm wide, as small as fine sand.'],['How it formed','An asteroid strike probably heated and squeezed the rock.']]}
 ];
 const ST = window.SLStones ? window.SLStones() : null, PIC = {};
@@ -47,17 +47,20 @@ const LZROCK = {
 };
 const lzHue = nm => nm < 380 ? '#a98bff' : nm < 420 ? '#9a6bff' : nm < 480 ? '#5f8bff' : nm < 530 ? '#4dff8f' : nm < 570 ? '#c8ff4d' : nm < 600 ? '#ffc93d' : '#ff5a4d';
 
+const away = (P, u, v) => { let b = 9; for (let i = 1; i < P.length; i++) { const [x, y] = P[i - 1], dx = P[i][0] - x, dy = P[i][1] - y, t = clamp(((u - x) * dx + (v - y) * dy) / (dx * dx + dy * dy), 0, 1); b = Math.min(b, Math.hypot(u - x - dx * t, v - y - dy * t)); } return b; };
 /* ---- what is hidden: two things in each rock, always the same for the same seed ---- */
 function lzHide(s, F) {
   const rg = mulberry(hashStr(G.seed + '|hid|' + s.j)), T = t => LFIND.filter(f => f.tier === t), pick = a => a[Math.floor(rg() * a.length)];
   const A = pick(T(1)); let B; const q = rg(); do B = pick(T(q < .16 ? 3 : q < .72 ? 2 : 1)); while (B === A);
   F.hid = [];
   for (const f of [A, B]) {
-    let u = 0, v = 0;
-    for (let i = 0; i < 80; i++) {
-      if (f.tier === 3 && i < 50) { const P = F.fr[Math.floor(rg() * F.fr.length)], p = P[Math.floor(rg() * P.length)], a = rg() * TAU; u = p[0] + Math.cos(a) * .15; v = p[1] + Math.sin(a) * .15; }   // the best ones sit beside a crack, so drilling there is a gamble
-      else { const a = rg() * TAU, d = .3 + rg() * .68; u = Math.cos(a) * d; v = Math.sin(a) * d; }
-      const d = Math.hypot(u, v); if (d > .28 && d < 1 && !F.hid.some(h => Math.hypot(h.u - u, h.v - v) < .62)) break;
+    // look for a place clear of the basalt, which would cover it, and of the other find
+    let u = 0, v = 0, best = -9;
+    for (let i = 0; i < 90; i++) {
+      let U, V; if (f.tier === 3) { const P = F.fr[Math.floor(rg() * F.fr.length)], p = P[Math.floor(rg() * P.length)], a = rg() * TAU; U = p[0] + Math.cos(a) * .19; V = p[1] + Math.sin(a) * .19; }   // the best ones sit beside a crack, so drilling there is a gamble
+      else { const a = rg() * TAU, d = .3 + rg() * .68; U = Math.cos(a) * d; V = Math.sin(a) * d; }
+      const d = Math.hypot(U, V); if (d < .28 || d > 1) continue;
+      const c = Math.min(...F.ve.map(q => away(q.p, U, V) - q.w - f.r), ...F.hid.map(h => Math.hypot(h.u - U, h.v - V) - .68)); if (c > best) { best = c; u = U; v = V; } if (c > 0) break;
     }
     const l = Math.hypot(u, v); if (l > 1) { u /= l; v /= l; }
     F.hid.push({f, u, v, a: rg() * TAU, sd: Math.floor(rg() * 1e9), on: 0});
@@ -92,12 +95,20 @@ function lzPaint(s, F, S) {
   else if (id === 'orgn') { for (let y = 0; y < S; y += B(10, 32) * u) { wave(y, 9 * u, 7, 4); x.strokeStyle = rg() < .62 ? `rgba(14,9,8,${B(.35, .7)})` : 'rgba(206,164,126,.3)'; x.lineWidth = B(2, 15) * u; x.stroke(); } }
   else if (id === 'brin') { for (let i = 0; i < 16; i++) { poly(at(), at(), B(50, 130) * u, 12, .4); x.fillStyle = 'rgba(14,26,34,.24)'; x.fill(); } for (let i = 0; i < 150; i++) { x.save(); x.translate(at(), at()); x.rotate(rg() * TAU); const r = B(5, 17) * u; x.fillStyle = `rgba(226,246,252,${B(.35, .8)})`; x.fillRect(-r / 2, -r / 2, r, r); x.strokeStyle = 'rgba(60,100,116,.7)'; x.lineWidth = 1.4 * u; x.strokeRect(-r / 2, -r / 2, r, r); x.restore(); } }
   else if (id === 'leop') { for (let i = 0; i < 210; i++) { const cx = at(), cy = at(), r = B(9, 24) * u; poly(cx, cy, r, 10, .22); x.fillStyle = '#e6cdb4'; x.fill(); x.strokeStyle = '#221a1c'; x.lineWidth = r * .32; x.stroke(); } }
+  // rock layers. They all run one way and bend around each find
+  const bd = B(-.5, .5), cb = Math.cos(bd), sb = Math.sin(bd), LEN = 1.9;
+  for (let v = -FR * 1.5; v < FR * 1.5; v += B(.02, .062)) {
+    const P = [], ph = rg() * TAU; for (let a = -FR * 1.5; a <= FR * 1.5; a += .04) { let w = v + .022 * Math.sin(a * 3.1 + v * 2) + .008 * Math.sin(a * 9 + ph); for (const h of F.hid) { const da = a - (h.u * cb + h.v * sb), dv = w - (-h.u * sb + h.v * cb), rx = h.f.r * LEN, ry = rx * .66; w += (dv < 0 ? -1 : 1) * ry * Math.exp(-da * da / (rx * rx)) * Math.exp(-Math.abs(dv) / (ry * .9)); } P.push([a * cb - w * sb, a * sb + w * cb]); }
+    x.strokeStyle = rg() < .6 ? `rgba(18,9,6,${B(.1, .32)})` : `rgba(255,232,202,${B(.07, .2)})`; x.lineWidth = B(.004, .026) * k; line(P); x.stroke();
+  }
   // loose patch: a hollow full of pebbles
   for (const b of F.bl) { const cx = X(b[0]), cy = X(b[1]), r = b[2] * k, g = x.createRadialGradient(cx, cy, r * .3, cx, cy, r); g.addColorStop(0, 'rgba(120,82,24,.95)'); g.addColorStop(.86, 'rgba(150,104,34,.9)'); g.addColorStop(1, 'rgba(255,205,110,.25)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); }
   for (const d of F.dots) { const r = d[2] * k * 1.25; x.fillStyle = 'rgba(40,22,6,.6)'; x.beginPath(); x.arc(X(d[0]) + r * .25, X(d[1]) + r * .35, r, 0, TAU); x.fill(); ball(X(d[0]), X(d[1]), r, '#fff2c4', '#d9a548'); }
+  for (const p of F.fr) { x.strokeStyle = 'rgba(90,220,255,.3)'; x.lineWidth = .17 * k; line(p); x.stroke(); }
+  // the finds, cut flat with the rock they grew in. Cracks come later, so they run across them
+  for (const h of F.hid) { let ok = false; try { ok = ST && ST.inlay(x, h.f.id, X(h.u), X(h.v), h.f.r * LEN * k, bd, R.c); } catch (e) {} if (!ok) lzArt(x, h.f.id, X(h.u), X(h.v), h.f.r * k, h.a, mulberry(h.sd)); }
   // crack: a dark gap with side cracks and a blue edge
   for (const p of F.fr) {
-    x.strokeStyle = 'rgba(90,220,255,.3)'; x.lineWidth = .17 * k; line(p); x.stroke();
     for (let i = 1; i < p.length - 1; i += 1) { let a = rg() * TAU, cx = X(p[i][0]), cy = X(p[i][1]); x.beginPath(); x.moveTo(cx, cy); for (let j = 0; j < 3; j++) { a += B(-.6, .6); cx += Math.cos(a) * .045 * k; cy += Math.sin(a) * .045 * k; x.lineTo(cx, cy); } x.strokeStyle = 'rgba(160,240,255,.75)'; x.lineWidth = .011 * k; x.stroke(); }
     const J = []; for (let i = 1; i < p.length; i++) for (let j = 0; j < 5; j++) { const t = j / 5; J.push([p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t + B(-.018, .018), p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t + B(-.018, .018)]); }
     x.strokeStyle = '#8df0ff'; x.lineWidth = .06 * k; line(J); x.stroke(); x.strokeStyle = '#04161d'; x.lineWidth = .032 * k; line(J); x.stroke();
@@ -108,8 +119,6 @@ function lzPaint(s, F, S) {
     x.strokeStyle = '#43201a'; x.lineWidth = q.w * 1.74 * k; line(q.p); x.stroke();
     for (let i = 1; i < q.p.length; i++) for (let j = 0; j < 30; j++) { const t = rg(), a = q.p[i - 1], b = q.p[i], o = B(-.74, .74) * q.w, l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; poly(X(a[0] + (b[0] - a[0]) * t + nx * o), X(a[1] + (b[1] - a[1]) * t + ny * o), B(.012, .038) * k, 5, .45, rg() * TAU); x.fillStyle = ['rgba(255,150,80,.75)', 'rgba(20,8,8,.7)', 'rgba(226,84,36,.8)'][Math.floor(rg() * 3)]; x.fill(); }
   }
-  // a hollow where each find sits. The find itself is drawn over it, standing up, once the laser has uncovered it
-  for (const h of F.hid) { const cx = X(h.u), cy = X(h.v), r = h.f.r * k; poly(cx, cy, r * 1.12, 15, .16); x.fillStyle = 'rgba(16,9,8,.92)'; x.fill(); x.strokeStyle = 'rgba(255,226,196,.35)'; x.lineWidth = .012 * k; x.stroke(); for (let i = 0; i < 16; i++) { const a = rg() * TAU; ball(cx + Math.cos(a) * r * B(.7, 1.05), cy + Math.sin(a) * r * B(.7, 1.05), r * B(.04, .11), h.f.col, '#2a1a14'); } }
   return cv;
 }
 /* one hidden thing, drawn r wide around x, y */
@@ -141,8 +150,7 @@ function lzDraw(s, x, S) {
 
 /* ---- playing it ---- */
 const LZSND = {bas: ['Sharp snap: hard rock', 2900], sol: ['Clean snap: solid rock', 2150], frac: ['Hollow snap: a crack', 1500], reg: ['Soft puff: loose bits', 950]};
-const lzSize = h => clamp(h.f.r * 190, 27, 44);
-function lzOpen(r, s) { r.lzc = null; setTimeout(() => rvFace(s).hid.forEach(h => { lzPic(h.f.id, lzSize(h)); lzPic(h.f.id, 24); }), 60); const H = (c => c.hw = c.hw || {})(K.career()); if (!Object.keys(K.career().finds || {}).some(k => LFBY[k]) && (H.lzo || 0) < 3) { H.lzo = (H.lzo || 0) + 1; rvMsg('Two things are hidden in this rock. Drag to aim, tap to fire.', 6); } }
+function lzOpen(r, s) { r.lzc = null; setTimeout(() => rvFace(s).hid.forEach(h => lzPic(h.f.id, 24)), 60); const H = (c => c.hw = c.hw || {})(K.career()); if (!Object.keys(K.career().finds || {}).some(k => LFBY[k]) && (H.lzo || 0) < 3) { H.lzo = (H.lzo || 0) + 1; rvMsg('Two things are hidden in this rock. Drag to aim, tap to fire.', 6); } }
 const lzTone = r => (LZSND[r.lzm] || LZSND.sol)[1];
 function lzShot(r, s) { r.lzm = rvFaceMat(s, r.hit.u, r.hit.v); }
 /* called every frame while the laser is open: the growing circle uncovers what is inside it */
@@ -157,12 +165,11 @@ function lzStep(r, s, dt) {
 }
 /* the core brings the hidden thing up with it when the marked spot is on it */
 const lzCore = s => s.pick && s.face ? lzAt(s, s.pick.u, s.pick.v) : null;
-/* finds that are uncovered, lying still in the rock */
+/* a ring of light around a find at the moment it is uncovered */
 function lzStones(r, s) {
-  for (const h of rvFace(s).hid.filter(h => h.on).sort((a, b) => a.y - b.y || 0)) {
-    const x = s.cx + h.u, z = s.cz + h.v, p = proj(x, r.L.at(x, z) + .06, z), t = Math.min(1, h.t / .45), R = lzSize(h) * (t < 1 ? 1 - Math.pow(1 - t, 3) + .22 * Math.sin(t * Math.PI) : 1);
-    if (h.f.tier > 1) { const g = ctx.createRadialGradient(p.x, p.y, R * .3, p.x, p.y, R * 1.7); g.addColorStop(0, h.f.col + (h.f.tier > 2 ? '88' : '44')); g.addColorStop(1, h.f.col + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, R * 1.7, 0, TAU); ctx.fill(); }
-    lzStill(ctx, h.f.id, p.x, p.y - R * .18, R, lzSize(h));
+  for (const h of rvFace(s).hid) if (h.on && h.t < 1.1) {
+    const x = s.cx + h.u, z = s.cz + h.v, y = r.L.at(x, z) + .06, p = proj(x, y, z), q = proj(x + .5, y, z + .5), t = h.t / 1.1, R = Math.hypot(q.x - p.x, q.y - p.y) * 1.4 * h.f.r * (1.4 + t * 1.6);
+    ctx.globalAlpha = 1 - t; ctx.strokeStyle = h.f.col; ctx.lineWidth = 5 * (1 - t) + 1; ctx.beginPath(); ctx.ellipse(p.x, p.y, R, R * .62, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
   }
 }
 /* the reading, or the card for what was just found, at the bottom beside the buttons */

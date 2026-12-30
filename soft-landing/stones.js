@@ -66,6 +66,9 @@ const ROCK = {
   zeb: `float st(vec3 p){ return sin(dot(p,normalize(vec3(.25,1.,.35)))*19.+(fbm(p*1.5)-.4)*5.); }
     float hg(vec3 p){ return st(p)*.007+fbm(p*17.)*.02+ns(p*46.)*.006; }
     void mat(vec3 p,out vec3 c,out float g,out float m){ float s=smoothstep(-.16,.16,st(p)); c=mix(vec3(.018,.017,.022),vec3(.8,.77,.71),s)*(.72+.6*fbm(p*11.)); g=mix(.55,.28,s); m=0.; }`,
+  zebf: `float st(vec3 p){ return sin(p.z*21.+(fbm(p*1.6)-.4)*7.); }
+    float hg(vec3 p){ return st(p)*.007+fbm(p*17.)*.02; }
+    void mat(vec3 p,out vec3 c,out float g,out float m){ float s=smoothstep(-.2,.2,st(p)); c=mix(vec3(.022,.02,.024),vec3(.7,.66,.6),s)*(.7+.6*fbm(p*11.)); g=mix(.45,.2,s); m=0.; }`,
   pur: `float ct(vec3 p){ return smoothstep(.44,.5,fbm(p*2.1+2.)+.05*ns(p*14.)); }
     float hg(vec3 p){ float k=ct(p); return k*.045+fbm(p*(k>.5?5.:15.))*mix(.05,.025,k); }
     void mat(vec3 p,out vec3 c,out float g,out float m){ float k=ct(p); c=mix(vec3(.5,.28,.16)*(.6+.8*fbm(p*9.)),mix(vec3(.13,.03,.3),vec3(.33,.1,.55),fbm(p*5.)),k); g=mix(.06,.85,k); m=k*.35; }`,
@@ -132,6 +135,27 @@ const MAKE = {
     return O;
   }
 };
+/* ---- the same finds as part of the ground: a lens of rock cut flat and seen from above, with crystals and pebbles sunk into it.
+   Its ragged edge fades into the rock around it (host, a color). x runs along the rock layers ---- */
+const FLAT = k => STONE(k).replace('uniform float spark;', 'uniform float spark,sc; uniform vec3 host;').replace('void main(){ vec3 c; float g,m; mat(vP,c,g,m);', `void main(){ vec3 P=vec3(vP.x*sc+3.,.5,vP.z*sc+1.); float ed=length(vec2(vP.x,vP.z/.62))+(fbm(vP*4.+5.+sc*31.+spark*17.)-.45)*.55, al=smoothstep(.98,.84,ed); if(al<.01) discard; vec3 c; float g,m; mat(P,c,g,m); c=mix(c,host*(.6+.8*fbm(P*7.)),smoothstep(.45,.95,ed)*.62)*mix(.62,1.,smoothstep(1.,.72,ed)); g*=smoothstep(.95,.6,ed);`)
+  .replace(/hg\(vP/g, 'hg(P').replace('/length(vM[0])*1.15', '*1.05').replace('floor(vP*46.)', 'floor(P*30.)').replace('gl_FragColor=vec4(fin(o),1.)', 'gl_FragColor=vec4(fin(o*.86),al)');
+function bed(k, col, sc, spark = 0) { const g = new T.PlaneGeometry(2.5, 2.5); g.rotateX(-Math.PI / 2); return new T.Mesh(paint(g, ...col), new T.ShaderMaterial({vertexShader: VERT, fragmentShader: FLAT(k), transparent: true, uniforms: {spark: {value: spark}, sc: {value: sc}, host: {value: new T.Color()}, time: {value: 0}}})); }
+const spot = (rg, m) => { const a = rg() * TAU, d = Math.sqrt(rg()) * m; return [Math.cos(a) * d, Math.sin(a) * d * .6]; };
+const INLAY = {
+  x_rip: () => [bed('rip', [1, 1, 1], 1.5)], x_mud: () => [bed('mud', [1, 1, 1], 1.25)], x_zeb: () => [bed('zebf', [1, 1, 1], 1, .3)],
+  x_pur: () => [bed('pur', [1, 1, 1], 1.25)], x_wht: () => [bed('wht', [1, 1, 1], 1.1)], x_man: () => [bed('man', [1, 1, 1], 1.5)],
+  x_sph: () => { const rg = rnd(8), L = []; for (let i = 0; i < 120; i++) { const [x, z] = spot(rg, .86), s = .045 + rg() * .05, c = .09 + rg() * .14, g = new T.SphereGeometry(s, 14, 10); g.translate(x, s * (rg() * .7 - .25), z); L.push(paint(g, c, c, c * 1.2)); } return [bed('bed', [.36, .2, .12], 1.4), stone(merge(L), 'ball')]; },
+  x_flo: () => { const f = MAKE.x_flo()[0]; f.scale.set(1.02, .26, .66); f.position.y = -.01; return [bed('bed', [.3, .17, .11], 1.4), f]; },
+  x_qtz: () => { const rg = rnd(3), O = [bed('bed', [.07, .06, .08], 1.4, .8)]; for (let i = 0; i < 30; i++) { const a = i / 30 * TAU + rg() * .2, e = i % 2 ? .84 : .62, L = .3 + rg() * .24, m = gem(quartz(L, .05 + rg() * .035, i), {tint: [.86, .95, 1], ior: 1.54, dens: .5, glow: [.05, .1, .16], fog: 0}); m.position.set(Math.cos(a) * e, -.05, Math.sin(a) * e * .6); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(-Math.cos(a) + rg() * .5 - .25, .42 + rg() * .5, -Math.sin(a) * .8 + rg() * .5 - .25).normalize()); O.push(m); } return O; },
+  x_rub: () => { const rg = rnd(14), O = [bed('bed', [.66, .55, .45], 1.4, .5)]; for (let i = 0; i < 15; i++) { const [x, z] = i ? spot(rg, .74) : [.04, 0], s = i ? .085 + rg() * .1 : .27, m = gem(cut(1 + rg() * .3), {tint: [1, .02, .07], ior: 1.77, dens: 3.6 * s * 2.2, glow: [2.3, .05, .06], fog: 0, core: 13}); m.scale.setScalar(s); m.position.set(x, 0, z); m.rotation.set(rg() * .7 - .35, rg() * 6, rg() * .7 - .35); O.push(m); } return O; }
+};
+let ortho = null; const laid = {};
+/* paints find id into the 2D context x: rx long and about .6 rx wide, along the angle ang */
+function inlay(x, id, cx, cy, rx, ang, host) {
+  if (bad || !INLAY[id] || !start()) return false; if (!ortho) { ortho = new T.OrthographicCamera(-1.25, 1.25, 1.25, -1.25, 1, 60); ortho.position.set(0, 40, 0); ortho.up.set(0, 0, -1); ortho.lookAt(0, 0, 0); }
+  const g = laid[id] || (laid[id] = INLAY[id]().reduce((q, m) => q.add(m), new T.Group())), n = Math.min(SZ, Math.ceil(rx * 2.5)); g.rotation.y = -ang; g.children[0].material.uniforms.host.value.setStyle(host).convertSRGBToLinear();
+  scene.add(g); R.setViewport(0, SZ - n, n, n); R.setScissor(0, SZ - n, n, n); R.clear(); R.render(scene, ortho); scene.remove(g); x.drawImage(R.domElement, 0, 0, n, n, cx - rx * 1.25, cy - rx * 1.25, rx * 2.5, rx * 2.5); return true;
+}
 function start() {
   if (R || bad) return !!R;
   try { const c = document.createElement('canvas'); R = new T.WebGLRenderer({canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true}); R.setPixelRatio(1); R.setSize(SZ, SZ, false); R.setClearColor(0, 0); R.setScissorTest(true); c.addEventListener('webglcontextlost', () => { bad = true; }); scene = new T.Scene(); cam = new T.PerspectiveCamera(27, 1, .1, 20); cam.position.set(0, 0, 4.9); }
@@ -152,5 +176,5 @@ function draw(x, id, cx, cy, r, yaw, tip = .5, time = 0, px = 2) {
   scene.add(o.tip); R.setViewport(0, SZ - n, n, n); R.setScissor(0, SZ - n, n, n); R.clear(); R.render(scene, cam); scene.remove(o.tip);
   x.drawImage(R.domElement, 0, 0, n, n, cx - r * 1.22, cy - r * 1.22, r * 2.44, r * 2.44); return true;
 }
-return {draw, model, tick, gem, cut, quartz, stone, lump, paint, merge, ENV, ok: () => !bad, has: id => !!MAKE[id]};
+return {draw, inlay, model, tick, gem, cut, quartz, stone, lump, paint, merge, ENV, ok: () => !bad, has: id => !!MAKE[id]};
 };
