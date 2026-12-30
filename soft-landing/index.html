@@ -2500,12 +2500,24 @@ function showResults(){
     <button class="btn" data-act="quit">${G.story?'Back to the chapters':'Back to worlds'}</button></div></div>`);
 }
 const THREED=typeof THREE!=='undefined';
-function segHTML(label,key,opts){
-  return `<div class="set"><div class="lbl">${label}</div><div class="seg">${opts.map(o=>`<button class="${cfg[key]===o[0]?'on':''}" data-act="set" data-k="${key}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>`;
+function segHTML(label,key,opts,now=cfg[key]){
+  return `<div class="set"><div class="lbl">${label}</div><div class="seg">${opts.map(o=>`<button class="${now===o[0]?'on':''}" data-act="set" data-k="${key}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>`;
 }
+/* the All audio switch: off remembers what was on, and on brings that back */
+const audioOn=()=>cfg.sound==='on'||cfg.music==='on'||cfg.voice!=='off';
+function setAudio(on){
+  if(on===audioOn()) return; if(!on) cfg.was={sound:cfg.sound,music:cfg.music,voice:cfg.voice};
+  Object.assign(cfg,on?cfg.was||{sound:'on',music:'on',voice:'normal'}:{sound:'off',music:'off',voice:'off'}); if(on) delete cfg.was;
+}
+function voiceStop(){ hush(); stopClip(); storyQ=null; try{ if(Voice.ok) speechSynthesis.cancel(); }catch(e){} Voice.textEnd=0; }
 function renderSettings(){
   showUiScreen(`<div class="screen">
     <div class="row"><h2 class="grow">Settings</h2><button class="btn small" data-act="closeset">Done</button></div>
+    ${segHTML('All audio','audio',[['on','On'],['off','Off']],audioOn()?'on':'off')}
+    ${segHTML('Sound effects','sound',[['on','On'],['off','Off']])}
+    ${segHTML('Music','music',[['on','On'],['off','Off']])}
+    ${segHTML('Mission control voice','voice',[['off','Off'],['min','Warnings'],['normal','Normal'],['full','Full']])}
+    ${cfg.voice!=='off'?`<div class="set"><div class="lbl">Voice volume</div><input type="range" min=".2" max="1" step=".1" value="${cfg.voiceVol}" data-k="voiceVol"></div>`:''}
     ${segHTML('Difficulty','difficulty',[['easy','Easy'],['realistic','Realistic'],['hard','Hard']])}
     ${segHTML('Controls','controls',[['buttons','Buttons'],['tilt','Tilt']])}
     ${cfg.controls==='tilt'?`<div class="set"><div class="lbl">Tilt sensitivity</div><input type="range" min=".5" max="1.8" step=".1" value="${cfg.tiltSens}" data-k="tiltSens"></div>`:''}
@@ -2514,8 +2526,6 @@ function renderSettings(){
     ${THREED?segHTML('Spacewalk grab','grab',[['two','Button'],['one','Tap anywhere']])+(cfg.grab!=='one'?segHTML('Grab button side','grabside',[['left','Left'],['right','Right']]):''):''}
     ${segHTML('Heads-up display','hud',[['full','Full'],['minimal','Minimal'],['off','Off']])}
     ${segHTML('Units','units',[['metric','Metric'],['imperial','Imperial']])}
-    ${segHTML('Mission control voice','voice',[['off','Off'],['min','Warnings'],['normal','Normal'],['full','Full']])}
-    ${cfg.voice!=='off'?`<div class="set"><div class="lbl">Voice volume</div><input type="range" min=".2" max="1" step=".1" value="${cfg.voiceVol}" data-k="voiceVol"></div>`:''}
     ${segHTML('Ascent assist','assist',[['on','On'],['off','Off']])}
     ${segHTML('Pad direction arrows','padind',[['on','On'],['off','Off']])}
     ${segHTML('Pad map strip','padmap',[['off','Off'],['on','On']])}
@@ -2523,8 +2533,6 @@ function renderSettings(){
     ${boreOn()?'':segHTML('Mining','mining',[['standard','Standard'],['simple','Simple tap']])}
     <div class="set"><div class="lbl" id="laglbl">Drill sound delay: ${cfg.lag} ms</div><input type="range" min="-50" max="400" step="10" value="${cfg.lag}" data-k="lag" aria-label="Drill sound delay">${G.paused?'':'<button class="btn small" data-act="calib" data-from="settings">Tap to set it (use this for Bluetooth)</button>'}</div>
     ${boreOn()?'':segHTML('Mining beat click','tick',[['on','On'],['off','Off']])}
-    ${segHTML('Sound effects','sound',[['on','On'],['off','Off']])}
-    ${segHTML('Music','music',[['on','On'],['off','Off']])}
     ${segHTML('Haptics','haptics',[['on','On'],['off','Off']])}
     ${STY&&STY.had('x_intro')&&G.back!=='pause'?'<button class="btn" data-act="intro" data-from="settings">Watch the intro</button>':''}
     <button class="btn" data-act="replaytut">Replay tutorial</button>
@@ -2566,7 +2574,7 @@ function act(a,d){
       if(G.back==='pause'){ G.paused=false; togglePause(); }
       else if(G.back==='select') goSelect(); else renderTitle();
       break;
-    case 'set': { cfg[d.k]=d.v; save(); redraw(renderSettings); if((d.k==='sound'||d.k==='music')&&d.v==='on') ensureAudio(); if(d.k==='gfx') applyGfx(); if(d.k==='look') GL.key=null; if(d.k==='fx'){ FX.lv=1; FX.slow=0; } if(d.k==='controls'&&d.v==='tilt'&&!tilt.ok) enableTilt(); if(d.k==='voice'&&d.v!=='off'){ Voice.unlocked=false; unlockVoice(); say('Mission control online.','test',0,'crit'); } break; }
+    case 'set': { const vo=cfg.voice; if(d.k==='audio') setAudio(d.v==='on'); else { cfg[d.k]=d.v; if(d.k==='sound'||d.k==='music'||d.k==='voice') delete cfg.was; } save(); redraw(renderSettings); if((d.k==='sound'||d.k==='music'||d.k==='audio')&&d.v==='on') ensureAudio(); if(cfg.voice==='off'&&vo!=='off') voiceStop(); if(d.k==='gfx') applyGfx(); if(d.k==='look') GL.key=null; if(d.k==='fx'){ FX.lv=1; FX.slow=0; } if(d.k==='controls'&&d.v==='tilt'&&!tilt.ok) enableTilt(); if(cfg.voice!=='off'&&(d.k==='voice'||vo==='off')){ Voice.unlocked=false; unlockVoice(); say('Mission control online.','test',0,'crit'); } break; }
     case 'daily': renderDaily(); break;
     case 'gamecenter': NATIVE.gameCenter(); break;
     case 'dailygo': startDaily(); break;
