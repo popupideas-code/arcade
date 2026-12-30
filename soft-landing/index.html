@@ -3552,7 +3552,8 @@ function pbStep(r,dt){
   q.rel=0;
   if(q.st===1){
     const H=q.h, slack=q.len-Math.hypot(H.x-L.x,H.y-pbBelly(L).y); if(q.w>0){ if(!(H.rest&&slack>1.5)) q.len=Math.min(PBCAB,q.len+8*dt); if(q.len>=PBCAB) q.w=0; } else if(q.w<0){ q.len-=9*dt; q.rel=9; if(q.len<3){ q.st=0; q.h=null; q.len=0; q.w=0; pbBtn(); } }
-    if(q.st===1){ const ty=P.y+PBRAD, dx=P.x-H.x, dy=ty-H.y, d=Math.hypot(dx,dy); if(d<11&&q.w>=0){ const k=(5+g)*dt/(d+.5); H.vx+=dx*k; H.vy+=dy*k; H.vx*=1-1.2*dt; H.vy*=1-1.2*dt; } pbHang(r,H,.02,.7,Math.max(g,3),dt);
+    // close to Echo the magnet brakes the hook, so a straight drop doesn't shoot past
+    if(q.st===1){ const ty=P.y+PBRAD, dx=P.x-H.x, dy=ty-H.y, d=Math.hypot(dx,dy); if(d<11&&q.w>=0){ const k=(5+g)*dt/(d+.5); H.vx+=dx*k; H.vy+=dy*k; const br=Math.exp(-(d<D.grab+1.5?6:1.2)*dt); H.vx*=br; H.vy*=br; } pbHang(r,H,.02,.7,Math.max(g,3),dt);
       if(d<D.grab){ if(Math.hypot(H.vx,H.vy)<D.vg+1){ q.st=2; q.h=null; q.w=0; q.len=clamp(Math.hypot(P.x-L.x,P.y-pbBelly(L).y),PBMIN,PBCAB); P.vx=P.vy=0; q.t2=r.t; q.heat=0; clank(1); buzz(70); tone(660,.12,'triangle',.1); setTimeout(()=>tone(990,.2,'triangle',.1),110); say('Got it. Blast shield closed. Bring Echo home.','pb_ok',0,'crit'); pbBtn(); } } }
   } else if(q.st===2){
     if(q.w<0){ q.len=Math.max(PBMIN,q.len-3.4*dt); q.rel=3.4; if(q.len<=PBMIN){ q.w=0; q.rel=0; } } else if(q.w>0){ q.len=Math.min(PBCAB,q.len+4.5*dt); if(q.len>=PBCAB) q.w=0; }
