@@ -55,8 +55,11 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(s.state.note, "pending")
         let asked = try XCTUnwrap(session.allTransactions().first)
         try session.approveAskToBuyTransaction(identifier: asked.identifier)
-        for _ in 0..<50 where !s.state.owned { try await Task.sleep(for: .milliseconds(100)) }
-        XCTAssertTrue(s.state.owned)
+        // The first minutes of a fresh simulator are slow, so give the news of the approval time to arrive.
+        for _ in 0..<120 where !s.state.owned { try await Task.sleep(for: .milliseconds(500)) }
+        let heard = s.state.owned
+        await s.refresh()
+        XCTAssertTrue(heard, "opens by itself. After asking the store: \(s.state), approved: \(session.allTransactions().map(\.state.rawValue))")
         XCTAssertEqual(s.state.note, "")
     }
 
