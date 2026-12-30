@@ -5,20 +5,38 @@
    Nothing here may hint at life: it is on screen long before the ending. */
 window.SLLaser = K => {
 'use strict';
-const {TAU, FR, FONT, G, ctx, clamp, mulberry, hashStr, txt, txtWrap, tone, buzz, emit, save, rvFace, rvFaceMat, rvMsg} = K;
-/* tier 1 common, 2 rare, 3 very rare. b: how much more a core with it inside is worth. r: size. el: elements */
+const {TAU, FR, FONT, G, ctx, clamp, mulberry, hashStr, txt, txtWrap, proj, tone, buzz, emit, save, rvFace, rvFaceMat, rvMsg} = K;
+/* tier 1 common, 2 rare, 3 very rare. i: more facts, for the catalog. b: how much more a core with it inside is worth. r: size. el: elements */
 const LFIND = [
-  {id:'x_rip', n:'Lake ripples',     tier:1, b:.15, r:.23, col:'#e8b98a', el:['Ca','S'],  f:'Small waves on a shallow lake left ripples like these. Curiosity found some in 2022, turned to stone.'},
-  {id:'x_mud', n:'Mud cracks',       tier:1, b:.15, r:.23, col:'#d9a679', el:['Ca','S'],  f:'Curiosity found six-sided mud cracks in 2021. That shape needs mud that got wet and dried out again and again.'},
-  {id:'x_sph', n:'Strange spheres',  tier:1, b:.15, r:.2,  col:'#aab4c8', el:['Fe','Si'], f:'Perseverance found a rock packed with hundreds of tiny dark spheres in 2025. Some even have pinholes.'},
-  {id:'x_pur', n:'Purple coating',   tier:1, b:.15, r:.22, col:'#c08cff', el:['H','Fe'],  f:'Perseverance sees purple paint-like patches on rocks all over Jezero Crater. Nobody is sure how they formed.'},
-  {id:'x_wht', n:'Bleached stone',   tier:1, b:.15, r:.17, col:'#f4f0e6', el:['Al','Si'], f:'Perseverance has spotted thousands of these pale stones. On Earth, this clay forms after millions of years of rain.'},
-  {id:'x_qtz', n:'Quartz crystals',  tier:2, b:.3,  r:.18, col:'#cfeaff', el:['Si','O'],  f:'Perseverance found the first clear case of quartz rock on Mars. Hot water underground probably grew the crystals.'},
-  {id:'x_zeb', n:'Zebra stone',      tier:2, b:.3,  r:.18, col:'#ffffff', el:['Si','Al'], f:'Perseverance found a black and white striped rock in 2024. The team had never seen anything like it on Mars.'},
-  {id:'x_man', n:'Manganese seam',   tier:2, b:.3,  r:.2,  col:'#b79ad6', el:['Mn','O'],  f:'Curiosity\u2019s laser found a surprising amount of manganese by an ancient lake shore. It takes a lot of oxygen to make it.'},
-  {id:'x_flo', n:'Mineral flower',   tier:2, b:.3,  r:.16, col:'#ffd0a8', el:['Mg','S'],  f:'Curiosity found one in 2022, just 1 cm wide. Minerals in old water built its branches. It was never a plant.'},
-  {id:'x_rub', n:'Ruby grains',      tier:3, b:.75, r:.14, col:'#ff5a7a', el:['Al','Cr'], f:'Perseverance\u2019s laser made tiny crystals in a pale rock glow red. They are corundum, the same mineral as ruby.'}
+  {id:'x_rip', n:'Lake ripples',     tier:1, b:.15, r:.23, col:'#e8b98a', el:['Ca','S'],  f:'Small waves on a shallow lake left ripples like these. Curiosity found some in 2022, turned to stone.',
+   i:[['Size','The real ripples sit about 4.5 cm apart.'],['How it formed','Wind pushed small waves over a lake less than 2 meters deep, and the waves shaped the sand below.'],['What it tells us','Ripples like this need open water, so ice did not cover this lake.']]},
+  {id:'x_mud', n:'Mud cracks',       tier:1, b:.15, r:.23, col:'#d9a679', el:['Ca','S'],  f:'Curiosity found six-sided mud cracks in 2021. That shape needs mud that got wet and dried out again and again.',
+   i:[['How it formed','Mud cracks as it dries. Each time it got wet again the corners softened, until the cracks made hexagons.'],['Why it lasted','Curiosity\u2019s laser found a hard, salty crust along the cracks. It kept them from wearing away for billions of years.']]},
+  {id:'x_sph', n:'Strange spheres',  tier:1, b:.15, r:.2,  col:'#aab4c8', el:['Fe','Si'], f:'Perseverance found a rock packed with hundreds of tiny dark spheres in 2025. Some even have pinholes.',
+   i:[['Where','On a loose rock called St. Pauls Bay, on the rim of Jezero Crater.'],['Size','Each real sphere is only millimeters wide.'],['Mystery','Older finds like this grew in groundwater. Nobody is sure yet what made these.']]},
+  {id:'x_pur', n:'Purple coating',   tier:1, b:.15, r:.22, col:'#c08cff', el:['H','Fe'],  f:'Perseverance sees purple paint-like patches on rocks all over Jezero Crater. Nobody is sure how they formed.',
+   i:[['What it is','A thin coat with iron oxide in it, the same family as rust.'],['Laser result','Perseverance\u2019s laser found hydrogen in the coat, a hint that water helped make it.'],['Mystery','It may come from ancient water, or from dust that slowly stuck to the rock.']]},
+  {id:'x_wht', n:'Bleached stone',   tier:1, b:.15, r:.17, col:'#f4f0e6', el:['Al','Si'], f:'Perseverance has spotted thousands of these pale stones. On Earth, this clay forms after millions of years of rain.',
+   i:[['What it is','Kaolinite, a soft clay full of aluminum.'],['How it formed','Long years of rain can wash other minerals out of a rock and leave this pale clay behind.'],['Mystery','Nobody knows yet where on Mars these stones came from.']]},
+  {id:'x_qtz', n:'Quartz crystals',  tier:2, b:.3,  r:.18, col:'#cfeaff', el:['Si','O'],  f:'Perseverance found the first clear case of quartz rock on Mars. Hot water underground probably grew the crystals.',
+   i:[['What it is','Silicon and oxygen. A lot of beach sand on Earth is quartz too.'],['How it formed','Hot water left it in the rock. The impact that made Jezero Crater may have supplied the heat.'],['Where','In loose stones that Perseverance passed in Jezero Crater.']]},
+  {id:'x_zeb', n:'Zebra stone',      tier:2, b:.3,  r:.18, col:'#ffffff', el:['Si','Al'], f:'Perseverance found a black and white striped rock in 2024. The team had never seen anything like it on Mars.',
+   i:[['Where','A loose stone called Freya Castle, about 20 cm wide.'],['How it formed','Molten rock may have made the stripes, or great heat and pressure later on.'],['Mystery','It probably rolled down from higher up the crater rim.']]},
+  {id:'x_man', n:'Manganese seam',   tier:2, b:.3,  r:.2,  col:'#b79ad6', el:['Mn','O'],  f:'Curiosity\u2019s laser found a surprising amount of manganese by an ancient lake shore. It takes a lot of oxygen to make it.',
+   i:[['What it is','Manganese mixed with oxygen. On Earth we use manganese in steel and batteries.'],['Where','In old sandy rock in Gale Crater, near what was once a shore.'],['Mystery','This is hard to make on Mars today, so the old air or water must have been different.']]},
+  {id:'x_flo', n:'Mineral flower',   tier:2, b:.3,  r:.16, col:'#ffd0a8', el:['Mg','S'],  f:'Curiosity found one in 2022, just 1 cm wide. Minerals in old water built its branches. It was never a plant.',
+   i:[['Size','The real one, called Blackthorn Salt, is about 1 cm wide.'],['How it formed','Minerals came out of ancient water and built up branch by branch.']]},
+  {id:'x_rub', n:'Ruby grains',      tier:3, b:.75, r:.14, col:'#ff5a7a', el:['Al','Cr'], f:'Perseverance\u2019s laser made tiny crystals in a pale rock glow red. They are corundum, the same mineral as ruby.',
+   i:[['What it is','Aluminum and oxygen. A little chromium makes it glow red.'],['Size','The real grains are about 0.2 mm wide, as small as fine sand.'],['How it formed','An asteroid strike probably heated and squeezed the rock.']]}
 ];
+const ST = window.SLStones ? window.SLStones() : null, PIC = {};
+/* a still picture of a find in 3D, made once for each size. null when 3D is off, and then the flat drawing is used */
+function lzPic(id, r) {
+  const px = Math.min(2.5, window.devicePixelRatio || 1), n = Math.ceil(r / 8) * 8, k = id + n; if (PIC[k] !== undefined) return PIC[k];
+  const c = document.createElement('canvas'); c.width = c.height = Math.ceil(n * 2.44 * px); let ok = false; try { ok = ST && ST.draw(c.getContext('2d'), id, c.width / 2, c.height / 2, n * px, YAW[id] || .4, .5, 1, 1); } catch (e) {} return PIC[k] = ok ? c : null;
+}
+const YAW = {x_mud: 2.2, x_flo: 1, x_rub: .5};
+function lzStill(c, id, x, y, r, full = r) { if (r < 1) return; const p = lzPic(id, full); if (p) c.drawImage(p, x - r * 1.22, y - r * 1.22, r * 2.44, r * 2.44); else lzArt(c, id, x, y, r, 0, mulberry(7)); }
 const LFBY = Object.fromEntries(LFIND.map(f => [f.id, f]));
 /* where each element glows, in nanometers. These are real lines */
 const LZEL = {C:[248,'Carbon'],P:[254,'Phosphorus'],Si:[288,'Silicon'],Ni:[352,'Nickel'],Ca:[393,'Calcium'],Al:[396,'Aluminum'],Mn:[403,'Manganese'],Cr:[425,'Chromium'],Fe:[438,'Iron'],Mg:[518,'Magnesium'],S:[545,'Sulfur'],Na:[589,'Sodium'],H:[656,'Hydrogen'],O:[777,'Oxygen'],Cl:[837,'Chlorine']};
@@ -90,7 +108,8 @@ function lzPaint(s, F, S) {
     x.strokeStyle = '#43201a'; x.lineWidth = q.w * 1.74 * k; line(q.p); x.stroke();
     for (let i = 1; i < q.p.length; i++) for (let j = 0; j < 30; j++) { const t = rg(), a = q.p[i - 1], b = q.p[i], o = B(-.74, .74) * q.w, l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; poly(X(a[0] + (b[0] - a[0]) * t + nx * o), X(a[1] + (b[1] - a[1]) * t + ny * o), B(.012, .038) * k, 5, .45, rg() * TAU); x.fillStyle = ['rgba(255,150,80,.75)', 'rgba(20,8,8,.7)', 'rgba(226,84,36,.8)'][Math.floor(rg() * 3)]; x.fill(); }
   }
-  for (const h of F.hid) lzArt(x, h.f.id, X(h.u), X(h.v), h.f.r * k, h.a, mulberry(h.sd));
+  // a hollow where each find sits. The find itself is drawn over it, standing up, once the laser has uncovered it
+  for (const h of F.hid) { const cx = X(h.u), cy = X(h.v), r = h.f.r * k; poly(cx, cy, r * 1.12, 15, .16); x.fillStyle = 'rgba(16,9,8,.92)'; x.fill(); x.strokeStyle = 'rgba(255,226,196,.35)'; x.lineWidth = .012 * k; x.stroke(); for (let i = 0; i < 16; i++) { const a = rg() * TAU; ball(cx + Math.cos(a) * r * B(.7, 1.05), cy + Math.sin(a) * r * B(.7, 1.05), r * B(.04, .11), h.f.col, '#2a1a14'); } }
   return cv;
 }
 /* one hidden thing, drawn r wide around x, y */
@@ -116,21 +135,21 @@ function lzArt(c, id, x, y, r, a, rg) {
 function lzDraw(s, x, S) {
   const F = rvFace(s), X = u => (u / FR * .5 + .5) * S, k = S / 2 / FR; if (!F.art || F.art.width !== S) F.art = lzPaint(s, F, S);
   x.clearRect(0, 0, S, S); x.save(); x.beginPath(); for (const h of F.sh) if (h.r > 0) { x.moveTo(X(h.u) + h.r * k, X(h.v)); x.arc(X(h.u), X(h.v), h.r * k, 0, TAU); } x.clip(); x.drawImage(F.art, 0, 0);
-  for (const h of F.hid) if (h.on) { x.strokeStyle = h.f.col; x.lineWidth = .016 * k; x.setLineDash([.06 * k, .05 * k]); x.beginPath(); x.arc(X(h.u), X(h.v), h.f.r * k * 1.14, 0, TAU); x.stroke(); x.setLineDash([]); }
   x.restore();
   for (const h of F.sh) if (h.r > 0) { x.strokeStyle = h.r < h.R ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.35)'; x.lineWidth = (h.r < h.R ? .013 : .006) * k * 2; x.beginPath(); x.arc(X(h.u), X(h.v), h.r * k, 0, TAU); x.stroke(); }
 }
 
 /* ---- playing it ---- */
 const LZSND = {bas: ['Sharp snap: hard rock', 2900], sol: ['Clean snap: solid rock', 2150], frac: ['Hollow snap: a crack', 1500], reg: ['Soft puff: loose bits', 950]};
-function lzOpen(r, s) { r.lzc = null; const H = (c => c.hw = c.hw || {})(K.career()); if (!Object.keys(K.career().finds || {}).some(k => LFBY[k]) && (H.lzo || 0) < 3) { H.lzo = (H.lzo || 0) + 1; rvMsg('Two things are hidden in this rock. Drag to aim, tap to fire.', 6); } }
+const lzSize = h => clamp(h.f.r * 190, 27, 44);
+function lzOpen(r, s) { r.lzc = null; setTimeout(() => rvFace(s).hid.forEach(h => { lzPic(h.f.id, lzSize(h)); lzPic(h.f.id, 24); }), 60); const H = (c => c.hw = c.hw || {})(K.career()); if (!Object.keys(K.career().finds || {}).some(k => LFBY[k]) && (H.lzo || 0) < 3) { H.lzo = (H.lzo || 0) + 1; rvMsg('Two things are hidden in this rock. Drag to aim, tap to fire.', 6); } }
 const lzTone = r => (LZSND[r.lzm] || LZSND.sol)[1];
 function lzShot(r, s) { r.lzm = rvFaceMat(s, r.hit.u, r.hit.v); }
 /* called every frame while the laser is open: the growing circle uncovers what is inside it */
 function lzStep(r, s, dt) {
-  const F = rvFace(s); if (r.lzc) r.lzc.t += dt;
+  const F = rvFace(s); if (r.lzc) r.lzc.t += dt; for (const h of F.hid) if (h.on) h.t += dt;
   for (const h of F.hid) if (!h.on && F.sh.some(q => q.r > 0 && Math.hypot(q.u - h.u, q.v - h.v) < q.r - .02)) {
-    h.on = 1; r.fd = true; const f = h.f, C = (c => c.finds = c.finds || {})(K.career()), nw = !C[f.id]; C[f.id] = (C[f.id] || 0) + 1; r.lz = r.lz || []; if (nw) r.lz.push(f.id); save();
+    h.on = 1; h.t = 0; r.fd = true; const f = h.f, C = (c => c.finds = c.finds || {})(K.career()), nw = !C[f.id]; C[f.id] = (C[f.id] || 0) + 1; r.lz = r.lz || []; if (nw) r.lz.push(f.id); save();
     s.sh = Math.min(r.D.shots, s.sh + 1); r.lzc = {f, t: 0, nw}; r.msgT = 0; buzz(f.tier > 1 ? 70 : 35);
     const N = f.tier === 3 ? [659, 880, 1109, 1319, 1760] : f.tier === 2 ? [784, 988, 1319] : [784, 1047]; N.forEach((q, i) => setTimeout(() => tone(q, .22, 'triangle', .09), i * 95));
     const x = s.cx + h.u, z = s.cz + h.v, y = r.L.at(x, z), c = new THREE.Color(f.col); for (let i = 0; i < 10 + f.tier * 8; i++) emit(x, y + .1, z, (Math.random() - .5) * 1.8, .8 + Math.random() * 1.6, (Math.random() - .5) * 1.8, .7, c.r, c.g, c.b);
@@ -138,6 +157,14 @@ function lzStep(r, s, dt) {
 }
 /* the core brings the hidden thing up with it when the marked spot is on it */
 const lzCore = s => s.pick && s.face ? lzAt(s, s.pick.u, s.pick.v) : null;
+/* finds that are uncovered, lying still in the rock */
+function lzStones(r, s) {
+  for (const h of rvFace(s).hid.filter(h => h.on).sort((a, b) => a.y - b.y || 0)) {
+    const x = s.cx + h.u, z = s.cz + h.v, p = proj(x, r.L.at(x, z) + .06, z), t = Math.min(1, h.t / .45), R = lzSize(h) * (t < 1 ? 1 - Math.pow(1 - t, 3) + .22 * Math.sin(t * Math.PI) : 1);
+    if (h.f.tier > 1) { const g = ctx.createRadialGradient(p.x, p.y, R * .3, p.x, p.y, R * 1.7); g.addColorStop(0, h.f.col + (h.f.tier > 2 ? '88' : '44')); g.addColorStop(1, h.f.col + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, R * 1.7, 0, TAU); ctx.fill(); }
+    lzStill(ctx, h.f.id, p.x, p.y - R * .18, R, lzSize(h));
+  }
+}
 /* the reading, or the card for what was just found, at the bottom beside the buttons */
 function lzHUD(r, s) {
   const W = K.W(), H = K.H(), SA = K.SA(), big = H > W, F = rvFace(s), x = SA.l + 14, w = big ? Math.min(W - SA.r - 108 - x, 330) : clamp(W / 2 - 112 - x, 220, 330), base = H - SA.b - (big ? 64 : 10), fs = 14, c = r.lzc;
@@ -145,7 +172,7 @@ function lzHUD(r, s) {
   const box = (h, col) => { ctx.fillStyle = 'rgba(14,8,14,.86)'; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(x, base - h, w, h); ctx.fill(); ctx.stroke(); return base - h; };
   if (c && c.t < 9) {
     const f = c.f, n = wrapN(f.f), y = box(76 + n * fs * 1.24, f.col);
-    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, 60); ctx.clip(); lzArt(ctx, f.id, x + 34, y + 34, 22, 0, mulberry(7)); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, 60); ctx.clip(); lzStill(ctx, f.id, x + 35, y + 35, 24); ctx.restore();
     txt(f.n, x + 66, y + 30, 20, f.col, 'left'); txt((c.nw ? 'New find. ' : '') + 'One shot back', x + 66, y + 50, 14, '#5dff8a', 'left', 1, 600); txtWrap(f.f, x + 14, y + 80, fs, '#fbe9d0', w - 28, 'left', 1, 500); return;
   }
   const last = F.sh[F.sh.length - 1]; if (!last || last.r <= 0) return;
@@ -165,5 +192,5 @@ function lzFindsHTML(F) {
   const n = LFIND.filter(f => F[f.id]).length;
   return `<h3 style="margin-top:14px">Laser finds, ${n} of ${LFIND.length}</h3><p class="sub">Hidden inside the rock. Scan with the laser to uncover them. All of them are real.</p>` + LFIND.map(f => F[f.id] ? `<div class="panel" style="border-color:${f.col}"><div class="row"><h3 class="grow" style="color:${f.col}">${f.n}</h3><span class="chip" style="color:#5dff8a">Real</span></div><p style="font-size:16px">${f.f}</p></div>` : `<div class="crow off"><span><b>Not found yet</b><small>${['', 'Common', 'Rare', 'Very rare'][f.tier]}, inside any rock</small></span><span class="px">Real</span></div>`).join('');
 }
-return {LFBY, lzHide, lzAt, lzArt, lzDraw, lzOpen, lzTone, lzShot, lzStep, lzCore, lzHUD, lzNewHTML, lzFindsHTML};
+return {LFIND, LFBY, ST, lzHide, lzAt, lzStill, lzStones, lzDraw, lzOpen, lzTone, lzShot, lzStep, lzCore, lzHUD, lzNewHTML, lzFindsHTML};
 };
