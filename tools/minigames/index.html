@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ExoFall minigame tests</title>
+<meta name="claude:search" content="Three playable minigame tests for the space game ExoFall. Drill a rock core through a lit cutaway of the ground on four worlds, pack odd-shaped samples into a case like a tangram, and route coolant, power and oxygen through pipes while a tank drains. Dark, realistic look, made for a phone held upright.">
+<style>
+@font-face{font-family:'Big Shoulders Display';font-weight:100 900;font-display:swap;src:url(big-shoulders.woff2) format('woff2')}
+:root{--night:#12091f;--coral:#ff4f6d;--teal:#35e0c9;--gold:#ffd23d;--green:#5dff8a;--ink:#fbe9d0;--dim:rgba(251,233,208,.72);--line:rgba(251,233,208,.24);--font:'Big Shoulders Display','Arial Narrow',Impact,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:500 18px/1.25 var(--font);overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{color-scheme:dark}
+[hidden]{display:none!important}
+#anchor{display:none}
+#probe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+h1,h2,h3,p{margin:0}
+button{font:700 20px/1 var(--font);color:var(--ink);background:rgba(18,9,31,.6);border:2px solid var(--line);border-radius:10px;padding:12px 16px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:active{transform:scale(.98)}
+button.go{background:var(--teal);border-color:var(--teal);color:var(--night)}
+#menu{position:fixed;inset:0;overflow:auto;background:var(--night);touch-action:pan-y;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 28px)}
+#menu>*{max-width:1100px;margin-inline:auto}
+#menu header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+#menu h1{font-size:40px;font-weight:900;line-height:.95}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:18px}
+.game{border-radius:16px;overflow:hidden;background:#1c1030;display:flex;flex-direction:column}
+.pic{height:210px;background:#000 center/cover;display:flex;align-items:flex-end;padding:12px 14px}
+.pic h2{font-size:34px;font-weight:900;line-height:1;text-shadow:0 2px 10px #000,0 0 3px #000}
+.game p{padding:10px 14px 0;color:var(--dim)}
+.lv{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 14px;margin-top:auto}
+.lv button{text-align:left;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.st{letter-spacing:1px;font-size:16px;color:var(--gold);white-space:nowrap}
+.st i,.stars i{font-style:normal;color:rgba(251,233,208,.2)}
+.opts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px!important}
+.opts button{font-size:17px}
+.opts button[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}
+#bar{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
+#bar button{pointer-events:auto;font-size:17px;padding:8px 13px}
+#bar b{font-size:20px;font-weight:800;text-shadow:0 1px 6px #000,0 0 2px #000;text-align:center;flex:1}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:58%;overflow:auto;touch-action:pan-y;background:rgba(18,9,31,.94);border-top:2px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);animation:up .35s ease-out}
+#sheet>div{max-width:560px;margin:auto;display:flex;flex-direction:column;gap:10px}
+@keyframes up{from{transform:translateY(60%);opacity:0}}
+#sheet h2{font-size:34px;font-weight:900;line-height:1}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.stars{font-size:32px;color:var(--gold);letter-spacing:2px;white-space:nowrap}
+.rows{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+.rows div{display:flex;justify-content:space-between;gap:8px;border-top:1.5px solid var(--line);padding-top:5px}
+.rows b{font-weight:800}.ok{color:var(--green)}
+.find{background:rgba(255,210,61,.1);border-radius:10px;padding:10px 12px}.find b{color:var(--gold);font-size:21px}
+.fact{color:var(--dim)}
+.acts{display:flex;gap:10px}.acts button{flex:1;padding-inline:8px}
+@media(prefers-reduced-motion:reduce){#sheet{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="anchor" aria-hidden="true"></canvas>
+<div id="probe"></div>
+<div id="bar" hidden><button id="back">Back</button><b id="ttl"></b><button id="redo">Restart</button></div>
+<main id="menu">
+  <header><h1>Three minigames to try</h1></header>
+  <div class="games" id="games"></div>
+  <div class="opts"><button id="o-guide">Show sweet spots</button><button id="o-sound">Sound</button></div>
+</main>
+<section id="sheet" hidden aria-live="polite"><div id="sheetin"></div></section>
+<script src="../../soft-landing/mini.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>
