@@ -54,7 +54,7 @@ enum Bridge {
         if (rx !== ry) return rx > ry ? a : {...a, career: y, best: b.best};   // the player erased their career on one device
         const far = c => (c.flights || 0) * 1e9 + (c.score || 0), c = {...(far(y) > far(x) ? y : x)};
         c.stars = {...x.stars}; for (const k in y.stars) c.stars[k] = (c.stars[k] || 0) | y.stars[k];
-        c.finds = most(x.finds, y.finds); c.story = most(x.story, y.story); c.gold = most(x.gold, y.gold); c.rvw = most(x.rvw, y.rvw);
+        c.finds = most(x.finds, y.finds); c.cv = most(x.cv, y.cv); c.story = most(x.story, y.story); c.gold = most(x.gold, y.gold); c.rvw = most(x.rvw, y.rvw);
         c.cores = {}; for (const k in {...x.cores, ...y.cores}) c.cores[k] = most((x.cores || {})[k], (y.cores || {})[k]);
         const {known: kx, ...hx} = x.hs || {}, {known: ky, ...hy} = y.hs || {}; if (x.hs || y.hs) c.hs = {...most(hx, hy), known: most(kx, ky)};   // Moon samples
         const {n: nx, k: jx, ...vx} = x.hr || {}, {n: ny, k: jy, ...vy} = y.hr || {}; if (x.hr || y.hr) c.hr = {...most(vx, vy), n: most(nx, ny), k: most(jx, jy)};   // Moon rover repair
