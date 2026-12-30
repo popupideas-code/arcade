@@ -158,7 +158,7 @@ function inlay(x, id, cx, cy, rx, ang, host) {
 }
 function start() {
   if (R || bad) return !!R;
-  try { const c = document.createElement('canvas'); R = new T.WebGLRenderer({canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true}); R.setPixelRatio(1); R.setSize(SZ, SZ, false); R.setClearColor(0, 0); R.setScissorTest(true); c.addEventListener('webglcontextlost', () => { bad = true; }); scene = new T.Scene(); cam = new T.PerspectiveCamera(27, 1, .1, 20); cam.position.set(0, 0, 4.9); }
+  try { const c = document.createElement('canvas'); R = new T.WebGLRenderer({canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true}); R.setPixelRatio(1); R.setSize(SZ, SZ, false); R.setClearColor(0, 0); R.setScissorTest(true); c.addEventListener('webglcontextlost', () => { R = null; }); scene = new T.Scene(); cam = new T.PerspectiveCamera(27, 1, .1, 20); cam.position.set(0, 0, 4.9); }
   catch (e) { bad = true; R = null; } return !!R;
 }
 /* a new copy of a find, centered and scaled to radius 1. Nothing is shared, so the caller may dispose of it */

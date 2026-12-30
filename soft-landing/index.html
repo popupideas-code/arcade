@@ -297,7 +297,9 @@ if(ONLY&&ONLY.includes('mbase')) WORLDS.push({id:'mbase',name:'Moon Base Speed T
 const DIVE={id:'dive',name:'Under the Ice',kind:'climb',g:9.81,atmo:'Sea water',drag:0,wind:0,thrust:0,fuel:0,alt:0,vx:0,vy:0,amp:0,jag:0,craters:0,color:'#5fd0ff',glow:'95,208,255',diff:'Medium',pay:0,crash:7,cost:1},
  DARK=Object.assign({},DIVE,{id:'dark',name:'The Dark Ocean',g:.113,atmo:'Vapor plumes',color:'#9fe0ff',glow:'159,224,255',diff:'Hard',crash:9,cost:1.4}), SEAS={dive:1,dark:1};   // the second career's missions so far
 for(const w of [DIVE,DARK]) if(ONLY&&ONLY.includes(w.id)) WORLDS.push(w);   // a page for testing them alone
-const WBY = Object.fromEntries(WORLDS.concat(DIVE,DARK).map(w=>[w.id,w]));
+// Vesta the way the whole game looked before it went 3D: flat lines and the rhythm drill. An extra, so it stays out of WORLDS too and no count of stars or patches includes it
+const RETRO=Object.assign({},WORLDS.find(w=>w.id==='vesta'),{id:'retro',base:'vesta',name:'Retro Vesta',flat:true,diff:'Relaxed',alt:60,ore:.6,color:'#ff7ad9',glow:'255,122,217'});
+const WBY = Object.fromEntries(WORLDS.concat(DIVE,DARK,RETRO).map(w=>[w.id,w]));
 const RESCUE=[
  {base:'moon',   crew:6,cap:4,oxy:75,R:1737,vorb:1680,vesc:2380,alt:100, hmin:15, haz:'dust', hs:0,    k:0,    mf:1.25,pp:[.001,.2,.4,1.5]},
  {base:'europa', crew:6,cap:4,oxy:60,R:1561,vorb:1430,vesc:2030,alt:100, hmin:10, haz:'rad',  hs:0,    k:0,surf:80,mf:1.25,pp:[.001,.1,.4,1.5]},
@@ -352,7 +354,7 @@ const LANE_F=[440,523.25,587.33,659.25];
 const PAD_COL = {1:'#5dff8a',2:'#ffd23d',3:'#ff4f6d'};
 
 /* stars needed to open each world */
-const NEED={dive:0,dark:0,hclimb:0,hrover:0,moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,hadley:3,enceladus:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
+const NEED={dive:0,dark:0,hclimb:0,hrover:0,moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,retro:0,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,hadley:3,enceladus:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
 // the app tells a story (story.js), so its big missions open one by one
 if(NATIVE) Object.assign(NEED,{rover:5,bennu:8,jezero:11}); // the Titan lake has no star count there: only the story opens it
 const DOCKLIMR={tol:1.2,vc:.35,vl:.25,sway:1.2};   // rescue return: tired crew, gentler limits
@@ -1330,7 +1332,7 @@ function practiceChart(m){
 }
 /* ---------- asteroid drilling in the app: the rover's drill, bolted to the lander ----------
    The web version keeps the rhythm game. The app uses weight on bit, rotation, snags and jams, with rules shared with rvBore. */
-const boreOn=()=>!!NATIVE;
+const boreOn=()=>!!NATIVE&&!(G.world&&G.world.flat);
 const BORE={
   rock: {mt:'sol', y:9, fuss:.8,ly:[.3,.5,.4,.62],n:'Mostly dark rock and dust. A steady push works.'},
   metal:{mt:'bas', y:14,fuss:1, ly:[.35,.6,.75,.55,.8],n:'Iron and nickel. Push hard, spin slowly and watch the heat.'},
@@ -2158,6 +2160,7 @@ function setControls(on){
 }
 function startFlightUi(){
   if(Music.on||Music.timer) stopMineAudio();
+  if(G.world&&G.world.flat){ GL.off=true; applyGfx(); }
   G.mode='fly'; G.paused=false; dock=null; setDockCtl(false); showUiScreen(''); setControls(true); $('#pausebtn').hidden=false; $('#banner').hidden=!G.tutorial; $('#banner').dataset.m='';
   mine=null; inp.left=inp.right=inp.thrust=false; acc=0;
 }
@@ -2168,7 +2171,7 @@ function goSelect(){
 /* put away whatever was being played */
 function leave(){
   if(CT) CT.free();
-  if(MG) MG.free(); PKO=null;
+  if(MG) MG.free(); PKO=null; if(GL.off){ GL.off=false; GL.e0=0; applyGfx(); }
   G.chal=null; G.story=0; G.tutorial=false;
   stopMineAudio(); G.paused=false; run=null; mine=null; dock=null; resc=null; asc=null; eva=null; rv=null; bn=null; tt=null; if(CL) CL.clear(); setDockCtl(false); setControls(false); $('#pausebtn').hidden=true; $('#banner').hidden=true;
 }
@@ -2373,7 +2376,7 @@ function renderCareer(){
 function bestFor(w){ if(w.kind==='jet') return ((career.seen||[]).length)+' of '+ISSM.length+' found'; return best[w.id]?best[w.id].toLocaleString()+' pts':'Not flown'; }
 function renderSelect(){
   const bud=cfg.budget==='on'?fmtM(career.budget):'Free play';
-  const list=WORLDS.filter(w=>ONLY?ONLY.includes(w.id):w.kind===G.tab||(G.tab==='land'&&(w.kind==='probe'||w.kind==='climb'&&CL&&issWant()))||(G.tab==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&GL.on)||(G.tab==='dock'&&(w.kind==='eva'||w.kind==='jet')&&issWant())).sort((a,b)=>NEED[a.id]-NEED[b.id]||((b.kind==='rover')*3+(b.kind==='titan')*2+(b.kind==='bennu'))-((a.kind==='rover')*3+(a.kind==='titan')*2+(a.kind==='bennu'))), dw=dailyWorld(), dq=dailyRec();
+  const list=WORLDS.concat(RETRO).filter(w=>ONLY?ONLY.includes(w.id):w.kind===G.tab||(G.tab==='land'&&(w.kind==='probe'||w.kind==='climb'&&CL&&issWant()))||(G.tab==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan')&&GL.on)||(G.tab==='dock'&&(w.kind==='eva'||w.kind==='jet')&&issWant())).sort((a,b)=>NEED[a.id]-NEED[b.id]||((b.kind==='rover')*3+(b.kind==='titan')*2+(b.kind==='bennu'))-((a.kind==='rover')*3+(a.kind==='titan')*2+(a.kind==='bennu'))), dw=dailyWorld(), dq=dailyRec();
   const broke=cfg.budget==='on'&&career.budget<5;
   showUiScreen(`<div class="screen">
     <div class="row"><h2 class="grow">Worlds</h2><span class="chip">${bud}</span><button class="btn small" data-act="settings" data-back="select" aria-label="Settings">Settings</button></div>
@@ -2915,13 +2918,14 @@ function initGL(){
   if(!GL.ok) return false;
   if(GL.renderer) return true;
   try{
+    if(GL.used){ const o=$('#gl'), c=o.cloneNode(false); o.replaceWith(c); GL.vis=null; } GL.used=true;   // a canvas that lost its graphics may never get them back, so take a new one
     const rr=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:cfg.gfx==='high',alpha:false,powerPreference:'high-performance'});
     rr.setPixelRatio(pr3()); rr.setSize(W,H,false); rr.setClearColor(0x0d0722,1);
-    GL.renderer=rr; GL.scene=new THREE.Scene(); GL.camera=new THREE.PerspectiveCamera(50,W/H,.5,7000); GL.scene.add(GL.camera);
+    GL.renderer=rr; GL.simT=undefined; FX.bad=false; fxDrop(); $('#gl').addEventListener('webglcontextlost',e=>{ e.preventDefault(); if(GL.renderer===rr) glLost(); }); $('#gl').addEventListener('webglcontextrestored',()=>{ if(GL.renderer===rr) glBack(); });
+    if(GL.scene){ GL.camera.aspect=W/H; GL.camera.updateProjectionMatrix(); rr.shadowMap.enabled=true; rr.shadowMap.type=THREE.PCFSoftShadowMap; return true; }
+    GL.scene=new THREE.Scene(); GL.camera=new THREE.PerspectiveCamera(50,W/H,.5,7000); GL.scene.add(GL.camera);
     GL.ptex=glowTexture(); GL.v=new THREE.Vector3();
     GL.hemi=new THREE.HemisphereLight(0xbfd8ff,0x241238,.95); GL.scene.add(GL.hemi); const dl=GL.dl=new THREE.DirectionalLight(0xfff0dd,.85); dl.position.set(.4,.9,1); GL.scene.add(dl); rr.shadowMap.enabled=true; rr.shadowMap.type=THREE.PCFSoftShadowMap;
-    $('#gl').addEventListener('webglcontextlost',e=>{ e.preventDefault(); glLost(); });
-    $('#gl').addEventListener('webglcontextrestored',()=>{ GL.lost=false; GL.key=null; FX.rt=null; FX.dn=FX.up=FX.rays=null; FX.w=0; FX.ck=0; });
     return true;
   }catch(e){ GL.renderer=null; return false; }
 }
@@ -3027,7 +3031,7 @@ function dressScene(){
 function setGLVis(v){ if(GL.vis!==v){ GL.vis=v; $('#gl').style.visibility=v?'visible':'hidden'; } }
 function applyGfx(){
   let want=cfg.gfx!=='classic';
-  if(want&&!initGL()) want=false;
+  if(want&&!initGL()) want=false; if(GL.off&&G.world&&G.world.flat) want=false;   // Retro Vesta
   GL.on=want; $('#vig').hidden=!want;
   if(GL.renderer){ GL.renderer.setPixelRatio(pr3()); GL.renderer.setSize(W,H,false); GL.camera.aspect=W/H; GL.camera.updateProjectionMatrix(); }
   GL.key=null; if(!want) setGLVis(false);
@@ -5014,17 +5018,32 @@ function render2D(){
   }
   else drawPreview(clock);
 }
-function glLost(){ if(GL.lost) return; GL.lost=true; if(!G.paused) togglePause(); }   // pause, so nobody crashes while the picture is gone
+function glLost(){ if(GL.lost) return; GL.lost=true; GL.lt=performance.now(); GL.lw=900; if(!G.paused) togglePause(); }   // pause, so nobody crashes while the picture is gone
+const fxDrop=()=>{ FX.rt=null; FX.dn=FX.up=FX.rays=null; FX.w=0; FX.ck=0; };
+function glBack(){ GL.lost=false; GL.key=null; fxDrop(); }
+/* The phone can take the 3D graphics away (memory, another app, a graphics crash) and not give them back. Without this the game stayed in its flat fallback look until a restart.
+   Ask for new graphics after a second, then less and less often. Also when there were none at the start */
+function glCare(now){
+  if(!GL.ok||cfg.gfx==='classic'||document.hidden) return; if(GL.renderer&&!GL.lost){ if(now-(GL.lc||0)>500){ GL.lc=now; if(GL.renderer.getContext().isContextLost()) glLost(); } return; }
+  if(!GL.lt){ GL.lt=now; GL.lw=1500; } if(now-GL.lt<GL.lw) return; GL.lt=now; GL.lw=Math.min(20000,GL.lw*1.8);
+  const old=GL.renderer; GL.renderer=null; if(old) try{ old.dispose(); }catch(e){} GL.lost=false; if(initGL()){ GL.lt=0; applyGfx(); if(G.mode==='select') renderSelect(); } else if(old){ GL.renderer=old; GL.lost=true; }
+}
+/* A mistake while drawing: build the place again, then ask for new graphics, and only then draw this mission flat. The next one starts in 3D again */
+function glFail(e){
+  if(GL.et!==String(e)){ GL.et=String(e); console.error(e); } const now=performance.now(); if(!GL.e0||now-GL.e0>30000){ GL.e0=now; GL.en=0; } GL.en++; GL.key=null;
+  if(GL.en<3) return; if(GL.en===3){ const old=GL.renderer; GL.renderer=null; try{ old.dispose(); }catch(x){} if(initGL()){ applyGfx(); return; } GL.renderer=old; }
+  if(GL.en<6) return; GL.on=false; GL.off=true; setGLVis(false); $('#vig').hidden=true; toast('3D stopped. This mission goes on in the classic view.'); ctx.clearRect(0,0,W,H);
+}
 function render(){
   // iOS can wipe the canvas state under memory pressure, or change the window size without telling the page. Either one drew the overlay tiny in a corner
   if(window.innerWidth!==W||window.innerHeight!==H||cv.width!==Math.round(W*DPR)) resize(); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.globalAlpha=1;
-  ctx.clearRect(0,0,W,H);
+  ctx.clearRect(0,0,W,H); glCare(performance.now());
   if(GL.on&&GL.renderer&&!GL.lost){
     try{ if(render3D()) return; }
     catch(e){
       // The phone can take the graphics away for a moment, and three.js then fails before the event arrives. Wait for it to come back.
       if(GL.renderer.getContext().isContextLost()){ glLost(); setGLVis(false); render2D(); return; }
-      console.error(e); GL.on=false; setGLVis(false); $('#vig').hidden=true; toast('3D unavailable. Using the classic view.'); ctx.clearRect(0,0,W,H); }
+      glFail(e); if(GL.on) return; }
   } else setGLVis(false);
   render2D();
 }
@@ -6652,7 +6671,7 @@ function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now;
   requestAnimationFrame(frame);   // first, so one mistake in update can't freeze the whole game
   if(TL&&TL.on){ tuneTick(dt); return; }   // the telescopes draw their own picture
-  if(MG&&MG.on){ if(!run) MG.close(); else { if(thrGain&&AC) thrGain.gain.value=0; if(NATIVE) NATIVE.engine(!G.paused&&cfg.haptics==='on'&&MG.id==='drill'?clamp(MG.Drill.g.spd*.22,0,.25):0); if(!G.paused){ try{ MG.tick(dt); }catch(e){ if(frame.err!==String(e)){ frame.err=String(e); console.error(e&&e.stack||e); } } } if(MG.on){ tuneTick(dt); return; } } }
+  if(MG&&MG.on){ glCare(now); if(!run) MG.close(); else { if(thrGain&&AC) thrGain.gain.value=0; if(NATIVE) NATIVE.engine(!G.paused&&cfg.haptics==='on'&&MG.id==='drill'?clamp(MG.Drill.g.spd*.22,0,.25):0); if(!G.paused){ try{ MG.tick(dt); }catch(e){ if(frame.err!==String(e)){ frame.err=String(e); console.error(e&&e.stack||e); } } } if(MG.on){ tuneTick(dt); return; } } }
   try{ update(dt); } catch(e){ if(frame.err!==String(e)){ frame.err=String(e); console.error(e&&e.stack||e); } }
   render();
 }

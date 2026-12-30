@@ -57,15 +57,17 @@ const seen = () => { const c = K.career(); return c.cv = c.cv || {}; };
 function count() { let a = 0, b = 0, nw = 0; const s = seen(); for (const p of pages()) for (const q of p.L) { b++; if (q.got) { a++; if (!s[q.id]) nw++; } } return {a, b, nw}; }
 
 /* ---- drawing: one hidden canvas draws every model on the page, and each card copies its own piece ---- */
-let R = null, scene, cam, dark, MD = null, live = [], raf = 0, last = 0, tm = 0, spinY = {}, dead = false;
+let R = null, scene, cam, dark, MD = null, live = [], raf = 0, last = 0, tm = 0, spinY = {}, dead = 0, shown = null;
 function gl() {
-  if (R || dead) return !!R; try { if (!MD) { const S = window.SLStones(); MD = {S, Q:window.SLSamples(S)}; } R = new T.WebGLRenderer({alpha:true, antialias:true, preserveDrawingBuffer:true}); R.setPixelRatio(1); R.setClearColor(0, 0); R.domElement.addEventListener('webglcontextlost', () => { R = null; stop(); }); scene = new T.Scene(); cam = new T.PerspectiveCamera(27, 1, .1, 20); cam.position.set(0, 0, 4.9); dark = new T.MeshBasicMaterial({color:0x2b1d3f}); } catch (e) { dead = true; R = null; } return !!R;
+  if (R || dead > 5) return !!R; try { if (!MD) { const S = window.SLStones(); MD = {S, Q:window.SLSamples(S)}; } R = new T.WebGLRenderer({alpha:true, antialias:true, preserveDrawingBuffer:true}); R.setPixelRatio(1); R.setClearColor(0, 0); const mine = R; R.domElement.addEventListener('webglcontextlost', () => { if (R === mine) { R = null; stop(); again(); } }); scene = new T.Scene(); cam = new T.PerspectiveCamera(27, 1, .1, 20); cam.position.set(0, 0, 4.9); dark = new T.MeshBasicMaterial({color:0x2b1d3f}); } catch (e) { dead++; R = null; again(); } return !!R;
 }
+/* the phone took the graphics away: draw the open page again with new ones */
+function again() { setTimeout(() => { if (G.mode === 'cat' && !R && shown && !document.hidden) wire(shown); else if (G.mode === 'cat' && !R) again(); }, 1200); }
 const YAW = {x_mud:2.2, x_flo:1, x_rub:.5};
 function build(v) { const g = MD.Q.model(v.id); if (!g) { v.bad = 1; return; } v.g = new T.Group(); v.g.add(g); v.g.rotation.x = v.tip = .46; v.s = g; g.rotation.y = v.y0 = spinY[v.id] == null ? YAW[v.id] || .4 : spinY[v.id]; }
 function drop(v) { if (v.g) v.g.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); v.g = null; }
 function stop() { cancelAnimationFrame(raf); raf = 0; live.forEach(drop); live = []; }
-function free() { stop(); if (R) { const r = R; R = null; try { r.dispose(); r.forceContextLoss(); } catch (e) {} } }
+function free() { stop(); if (R) { R.renderLists.dispose(); R.setSize(1, 1, false); } }   // the renderer stays: a phone allows only a few, and would take the game's own picture away
 function paint(v, dt) {
   const n = v.cv.width; if (!n) return; if (R.domElement.width < n || R.domElement.height < n) R.setSize(Math.max(n, R.domElement.width), Math.max(n, R.domElement.height), false); const H = R.domElement.height;
   if (v.got) { if (!v.hold) { v.vy = (v.vy == null ? .5 : v.vy) + (.5 - (v.vy == null ? .5 : v.vy)) * Math.min(1, dt * 1.2); v.s.rotation.y += v.vy * dt; v.g.rotation.x += (.46 - v.g.rotation.x) * Math.min(1, dt * .8); } spinY[v.id] = v.s.rotation.y; MD.S.tick(v.g, tm); }
@@ -77,7 +79,7 @@ function loop(t) {
   for (const v of live) if (v.g && v !== nw && (v.got || !v.done) && near(v)) paint(v, K.calm() ? 0 : dt);
 }
 const near = v => { const b = v.cv.getBoundingClientRect(); return b.bottom > -40 && b.top < innerHeight + 40; };
-function wire(L) { stop(); if (!gl()) return; const d = Math.min(devicePixelRatio || 1, 2); live = [...document.querySelectorAll('canvas[data-smp]')].map(cv => { const q = L.find(o => o.id === cv.dataset.smp), n = Math.round(Math.min(cv.clientWidth, cv.clientHeight) * d); cv.width = cv.height = n; return {cv, id:q.id, got:q.got}; }); if (live.length) { last = 0; raf = requestAnimationFrame(loop); } }
+function wire(L) { shown = L; stop(); if (!gl()) return; const d = Math.min(devicePixelRatio || 1, 2); live = [...document.querySelectorAll('canvas[data-smp]')].map(cv => { const q = L.find(o => o.id === cv.dataset.smp), n = Math.round(Math.min(cv.clientWidth, cv.clientHeight) * d); cv.width = cv.height = n; return {cv, id:q.id, got:q.got}; }); if (live.length) { last = 0; raf = requestAnimationFrame(loop); } }
 addEventListener('resize', () => { if (G.mode === 'cat' && live.length) setTimeout(() => { if (G.mode === 'cat') for (const v of live) { const n = Math.round(Math.min(v.cv.clientWidth, v.cv.clientHeight) * Math.min(devicePixelRatio || 1, 2)); if (n && n !== v.cv.width) { v.cv.width = v.cv.height = n; if (v.g) paint(v, 0); } } }, 200); });
 
 /* ---- screens ---- */
