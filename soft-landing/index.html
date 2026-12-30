@@ -8,6 +8,7 @@
 <link rel="preload" href="lib/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
 <script src="lib/three.min.js"></script>
 <script src="facts.js"></script>
+<script src="stones.js"></script>
 <script src="laser.js"></script>
 <script src="drive.js"></script>
 <script src="base.js"></script>
@@ -5299,7 +5300,7 @@ function rvIcon(k,c,x,y,s,T){
   else if(k==='frac'){ rock(); L('rgba(90,220,255,.4)',9,[-.7,-.6],[-.1,-.1],[.05,.35],[.7,.6]); L('#c8f8ff',2.5,[-.7,-.6],[-.1,-.1],[.05,.35],[.7,.6]); }
   else if(k==='bas'){ rock(); L('#ff6a3a',11,[-.62,.45],[-.05,.05],[.62,-.5]); }
   else if(k==='reg'){ rock(); for(let i=0;i<16;i++) D('#ffe2a0',Math.cos(i*2.4)*.13*Math.sqrt(i+1),Math.sin(i*2.4)*.13*Math.sqrt(i+1),.055); }
-  else if(k==='gem'){ rock(); lzArt(c,'x_rub',x,y,s*.55,0,mulberry(3)); O('#fff',0,0,.68+.06*m,2); }
+  else if(k==='gem'){ rock(); lzStill(c,'x_rub',x,y,s*.6); O('#fff',0,0,.68+.06*m,2); }
   else if(k==='mark'){ rock(); O(g,0,0,.42,2.5); D(g,0,0,.09); }
   else if(k==='pad'){ c.strokeStyle=w; c.lineWidth=2; c.strokeRect(x-s*.8,y-s*.8,s*1.6,s*1.6); D('#35e0c9',.35*Math.sin(T*1.4),.35*Math.cos(T*1.1),.24); }
   else if(k==='green'||k==='snag'){ const col=k==='green'?g:o, p=k==='green'?.15*m:-.4+.1*m; B('rgba(8,6,12,.8)',-.9,-.25,1.8,.5); B(col,p-.28,-.25,.56,.5); c.fillStyle='#fff'; c.beginPath(); c.moveTo(x+p*s,y+s*.25); c.lineTo(x+(p-.2)*s,y+s*.7); c.lineTo(x+(p+.2)*s,y+s*.7); c.fill(); }
@@ -5415,7 +5416,7 @@ function rvFly(r,dt,sx,sy){
 /* ---- rock face scan: aim, fire, see what is inside, pick where to drill ---- */
 const SMAT={sol:{n:'Solid rock',c:'#5dff8a',m:1,a:0,k:1,q:1,p:.5,w:.5,s:'Medium push, medium speed'},bas:{n:'Hard basalt',c:'#ff7a4a',m:.6,a:.42,k:1.35,q:1,p:.78,w:.26,s:'Push hard, spin slow'},frac:{n:'Fracture',c:'#6fe6ff',m:.9,a:0,k:2.1,q:.9,p:.3,w:.76,s:'Light push, spin fast. It jams'},reg:{n:'Crumbly regolith',c:'#ffd98a',m:.45,a:0,k:.6,q:.68,p:.24,w:.26,s:'Light and slow. The core crumbles'}};
 const FR=1.35;
-const {LFBY,lzHide,lzAt,lzArt,lzDraw,lzOpen,lzTone,lzShot,lzStep,lzCore,lzHUD,lzNewHTML,lzFindsHTML}=/* LZ= */window.SLLaser({TAU,FR,FONT,G,ctx,clamp,mulberry,hashStr,txt,txtWrap,tone,buzz,emit,save,rvFace,rvFaceMat,rvMsg,W:()=>W,H:()=>H,SA:()=>SA,career:()=>career});
+const {LFBY,lzHide,lzAt,lzStill,lzStones,lzDraw,lzOpen,lzTone,lzShot,lzStep,lzCore,lzHUD,lzNewHTML,lzFindsHTML}=/* LZ= */window.SLLaser({TAU,FR,FONT,G,ctx,clamp,mulberry,hashStr,txt,txtWrap,proj,tone,buzz,emit,save,rvFace,rvFaceMat,rvMsg,W:()=>W,H:()=>H,SA:()=>SA,career:()=>career});
 function rvFace(s){
   if(s.face) return s.face; const rg=mulberry(hashStr(G.seed+'|face|'+s.j)), F={fr:[],ve:[],bl:[]}, line=(x,y,a,st,wob)=>{ const P=[[x,y]]; for(const d of [1,-1]){ let X=x, Y=y, A=a+(d<0?Math.PI:0); for(let i=0;i<9;i++){ A+=(rg()-.5)*wob; X+=Math.cos(A)*st; Y+=Math.sin(A)*st; if(d>0) P.push([X,Y]); else P.unshift([X,Y]); } } return P; };
   const mid=rg(), jt=()=>(rg()-.5)*.12, a0=rg()*TAU, off=()=>{ const a=rg()*TAU, d=.55+rg()*.6; return [Math.cos(a)*d,Math.sin(a)*d]; };
@@ -5455,7 +5456,7 @@ function rvCarStep(r,q,dt){
   if(!left){ q.car=null; r.sk=null; q.sn=0; q.sk=0; q.nx=2+Math.random()*1.5; rvMsg('Clear. Push again.',2.5); }
 }
 function rvFaceHUD(r){
-  const s=r.las, q=r.re, big=H>W, x=s.cx+q.u, z=s.cz+q.v, p=proj(x,r.L.at(x,z)+.05,z), kn=rvSeenAt(s,q.u,q.v), m=SMAT[rvFaceMat(s,q.u,q.v)], hot=r.lt>0, R=26-(hot?6*Math.min(1,r.lt):0), col=kn?m.c:'#fbe9d0';
+  const s=r.las, q=r.re, big=H>W, x=s.cx+q.u, z=s.cz+q.v, p=proj(x,r.L.at(x,z)+.05,z), kn=rvSeenAt(s,q.u,q.v), m=SMAT[rvFaceMat(s,q.u,q.v)], hot=r.lt>0, R=26-(hot?6*Math.min(1,r.lt):0), col=kn?m.c:'#fbe9d0'; lzStones(r,s);
   ctx.strokeStyle='rgba(13,7,34,.7)'; for(const w of [5,2.4]){ ctx.lineWidth=w; if(w<3) ctx.strokeStyle=col; for(let i=0;i<4;i++){ const a=i*TAU/4+.35; ctx.beginPath(); ctx.arc(p.x,p.y,R,a,a+.87); ctx.stroke(); const b=i*TAU/4; ctx.beginPath(); ctx.moveTo(p.x+Math.cos(b)*(R-9),p.y+Math.sin(b)*(R-9)); ctx.lineTo(p.x+Math.cos(b)*(R+8),p.y+Math.sin(b)*(R+8)); ctx.stroke(); } } ctx.fillStyle=col; ctx.beginPath(); ctx.arc(p.x,p.y,2.6,0,TAU); ctx.fill();
   const hd=kn&&lzAt(s,q.u,q.v); txt(kn?m.n:'Not scanned',p.x,p.y+R+26,17,col,'center'); if(kn) txt(m.s,p.x,p.y+R+43,13,'#fbe9d0','center',.95,600); if(hd) txt(hd.f.n+': core worth '+Math.round(hd.f.b*100)+'% more',clamp(p.x,110,W-110),p.y-R-16,15,hd.f.col,'center'); lzHUD(r,s);
   const tx=W/2, ty=H-SA.b-(big?34:24); txt('Shots',tx-34-(big?20:0),ty+5,15,'#ff8fa0','center'); for(let i=0;i<r.D.shots;i++){ ctx.fillStyle=i<s.sh?'#ff8fa0':'rgba(255,143,160,.2)'; ctx.fillRect(tx+(big?-14:0)+i*15,ty-9,8,16); }
