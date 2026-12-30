@@ -46,7 +46,7 @@ function goal() { const L = items(), q = L.find(q => !q.got) || L.find(q => q.go
 /* stands in for the list of worlds while the second career is on, with the same cards */
 function listHTML(nx) {
   return `<p class="sub">New places, in search of water and whatever lives in it.</p><div class="grid">${LIST.map(m => { if (m.tel) return tele() ? K.scope.cardHTML(!!nx && nx.act === 'scope') : ''; const w = m.go && K.world(m.go);
-    return w ? K.card(w, !!nx && nx.id === m.go, {n: m.n, w: m.w}) : `<div class="card lock" style="--c:rgba(251,233,208,.5)"><b>${m.n}</b><span>${m.s}</span><span class="tag">In the works</span></div>`; }).join('')}</div>
+    return w ? K.card(w, !!nx && nx.id === m.go, {n: m.n, w: m.w}) : `<div class="card lock" style="--c:var(--teal);opacity:.85"><b>${m.n}</b><span>${m.s}</span><span class="tag">Coming soon</span></div>`; }).join('')}</div><p class="sub" style="font-size:15px;margin-top:10px">Coming soon missions are still being made. Plans may change, and we can't promise that every one will be released.</p>
     <button class="btn small" data-act="two" style="flex:none">Read the intro again</button>`;
 }
 const resHTML = (w, res) => w.id === 'tshore' && res.ok && met() && !told() ? offer() : '';
