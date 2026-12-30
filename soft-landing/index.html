@@ -19,6 +19,8 @@
 <script src="dark.js"></script>
 <script src="telescope.js"></script>
 <script src="mini.js"></script>
+<script src="samples.js"></script>
+<script src="catalog.js"></script>
 <script src="second.js"></script>
 <script src="story.js"></script>
 <style>
@@ -363,7 +365,7 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem('softlanding.v1')) || {}; } catch(e) { saved = {}; }
 let cfg = Object.assign({}, DEFAULT_CFG, saved.cfg||{}); if(!saved.v7) cfg.look='real';
 if(!saved.v6&&cfg.voice==='full') cfg.voice='normal';
-let SC=null, TL=null, MG=null;   // the second career (second.js) and the telescope missions (telescope.js), set up once the rest is ready
+let SC=null, TL=null, MG=null, CT=null;   // the second career (second.js) and the telescope missions (telescope.js), set up once the rest is ready
 let career = saved.career || {budget: DIFF[cfg.difficulty].budget, score:0};
 let best = saved.best || {};
 career.hangar = career.hangar || {}; career.damage = career.damage || 0; career.medals = career.medals || {}; career.look = career.look || {paint:'teal',trail:'amber'};
@@ -2165,6 +2167,7 @@ function goSelect(){
 }
 /* put away whatever was being played */
 function leave(){
+  if(CT) CT.free();
   if(MG) MG.free(); PKO=null;
   G.chal=null; G.story=0; G.tutorial=false;
   stopMineAudio(); G.paused=false; run=null; mine=null; dock=null; resc=null; asc=null; eva=null; rv=null; bn=null; tt=null; if(CL) CL.clear(); setDockCtl(false); setControls(false); $('#pausebtn').hidden=true; $('#banner').hidden=true;
@@ -2377,6 +2380,7 @@ function renderSelect(){
     ${SC?SC.selHTML():''}
     ${SC&&SC.two()?SC.listHTML():`${ONLY?'':`<button class="up daily" data-act="daily"><span><b>Daily challenge: ${dw.name}</b><small>${dq.best?'Your best '+dq.best.toLocaleString():'Same mission for everyone today'}</small></span><span class="px">${DAILY_TRIES-dq.tries>0?(DAILY_TRIES-dq.tries)+(DAILY_TRIES-dq.tries===1?' try':' tries'):'Done'}</span></button>`}
     <div class="row"><button class="btn grow" data-act="hangar">Hangar</button><button class="btn grow" data-act="career">Career ${totalStars()} ★</button></div>
+    ${CT?(c=>`<button class="up daily" data-act="cat" data-from="select"><span><b>Samples catalog</b><small>${c.nw?`<span class="gold">${c.nw} new to look at</span>`:'Everything you have brought home, in 3D'}</small></span><span class="px">${c.a} of ${c.b}</span></button>`)(CT.count()):''}
     ${ONLY?'<p class="sub">Test build with '+list.length+' missions.</p>':`<div class="tabs"><button class="${G.tab==='land'?'on':''}" data-act="tab" data-v="land">Explore</button><button class="${G.tab==='mine'?'on':''}" data-act="tab" data-v="mine">Mine</button><button class="${G.tab==='dock'?'on':''}" data-act="tab" data-v="dock">Station</button><button class="${G.tab==='rescue'?'on':''}" data-act="tab" data-v="rescue">Rescue</button></div>
     ${G.tab==='mine'?'<p class="sub">Explore Mars with a rover and drone, fly a drone across Titan, grab a piece of asteroid Bennu, or land on an asteroid and '+(boreOn()?'drill a core':'play the drill rhythm')+'.</p>':(G.tab==='rescue'?'<p class="sub">Land at a crew site, board survivors before their oxygen runs out, then fly them to orbit. More crew means more fuel.</p>':G.tab==='dock'?(issWant()?'<p class="sub">Dock with the space station, put on a suit and step outside, or just fly around it.</p>':'<p class="sub">Fly up to the station and dock gently. Line up the ring, then close slowly.</p>'):'<p class="sub">Every world uses its real surface gravity.</p>')}`}
     ${TL&&TL.at('main')&&G.tab==='dock'?TL.rowHTML():''}
@@ -2614,6 +2618,7 @@ function act(a,d){
     case 'resume': togglePause(); break;
     case 'finds': renderFinds(); break;
     case 'rvhow': renderHow(); break;
+    case 'cat': case 'cattab': case 'catone': case 'catlist': case 'catback': if(CT) CT.handle(a,d); break;
     case 'findsx': G.mode='loadout'; renderLoadout(); break;
     case 'newseed': if(MG) MG.close(); rv=null; bn=null; tt=null; if(CL) CL.clear(); stopMineAudio(); newWorldSeed(); G.sel={}; run=null; dock=null; setDockCtl(false); G.paused=false; G.mode='loadout'; setControls(false); $('#pausebtn').hidden=true; renderLoadout(); break;
     case 'clip': evaClip(); break;
@@ -5416,7 +5421,7 @@ function rvFly(r,dt,sx,sy){
 /* ---- rock face scan: aim, fire, see what is inside, pick where to drill ---- */
 const SMAT={sol:{n:'Solid rock',c:'#5dff8a',m:1,a:0,k:1,q:1,p:.5,w:.5,s:'Medium push, medium speed'},bas:{n:'Hard basalt',c:'#ff7a4a',m:.6,a:.42,k:1.35,q:1,p:.78,w:.26,s:'Push hard, spin slow'},frac:{n:'Fracture',c:'#6fe6ff',m:.9,a:0,k:2.1,q:.9,p:.3,w:.76,s:'Light push, spin fast. It jams'},reg:{n:'Crumbly regolith',c:'#ffd98a',m:.45,a:0,k:.6,q:.68,p:.24,w:.26,s:'Light and slow. The core crumbles'}};
 const FR=1.35;
-const {LFBY,lzHide,lzAt,lzStill,lzStones,lzDraw,lzOpen,lzTone,lzShot,lzStep,lzCore,lzHUD,lzNewHTML,lzFindsHTML}=/* LZ= */window.SLLaser({TAU,FR,FONT,G,ctx,clamp,mulberry,hashStr,txt,txtWrap,proj,tone,buzz,emit,save,rvFace,rvFaceMat,rvMsg,W:()=>W,H:()=>H,SA:()=>SA,career:()=>career});
+const {LFIND,LFBY,lzHide,lzAt,lzStill,lzStones,lzDraw,lzOpen,lzTone,lzShot,lzStep,lzCore,lzHUD,lzNewHTML,lzFindsHTML}=/* LZ= */window.SLLaser({TAU,FR,FONT,G,ctx,clamp,mulberry,hashStr,txt,txtWrap,proj,tone,buzz,emit,save,rvFace,rvFaceMat,rvMsg,W:()=>W,H:()=>H,SA:()=>SA,career:()=>career});
 function rvFace(s){
   if(s.face) return s.face; const rg=mulberry(hashStr(G.seed+'|face|'+s.j)), F={fr:[],ve:[],bl:[]}, line=(x,y,a,st,wob)=>{ const P=[[x,y]]; for(const d of [1,-1]){ let X=x, Y=y, A=a+(d<0?Math.PI:0); for(let i=0;i<9;i++){ A+=(rg()-.5)*wob; X+=Math.cos(A)*st; Y+=Math.sin(A)*st; if(d>0) P.push([X,Y]); else P.unshift([X,Y]); } } return P; };
   const mid=rg(), jt=()=>(rg()-.5)*.12, a0=rg()*TAU, off=()=>{ const a=rg()*TAU, d=.55+rg()*.6; return [Math.cos(a)*d,Math.sin(a)*d]; };
@@ -5687,7 +5692,7 @@ function rvDrawMap(r,F){
   ctx.restore(); ctx.strokeStyle='rgba(251,233,208,.7)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(m.x,m.y,m.r,0,TAU); ctx.stroke(); if(r.big){ txtWrap(L.jz?'Real orbital photo, north up. The drone lights up what you have checked. Red is steep. Tap to close.':'Pale ground is soft sand. Red is steep. Gold is the lander. Tap to close.',W/2,m.y+m.r+(H>W?34:16),15,'#fbe9d0',W-60,'center',1,600); for(const s of L.sites) if(s.seen&&!s.dug) txt(s.las?s.f.n:CLUE[s.f.clue],m.x+s.x*sc,m.y+s.z*sc-9,12,s.las?s.f.col:'#ffe9a0','center',1,600); }
 }
 function renderFinds(){
-  const F=career.finds||{}, bk=G.world.kind==='bennu', tk=G.world.kind==='titan', LS=tk?TFIND:bk?BFIND:RFIND, n=LS.filter(f=>F[f.id]).length; G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div><span class="chip">${n} of ${LS.length}</span></div><h2>${tk?'Titan finds':bk?'Bennu finds':'Mars finds'}</h2><p class="sub">${tk?'Real means it has been measured. Possible means scientists take the idea seriously.'+(LS.some(f=>F[f.id]&&f.tag==='Fiction')?' Fiction means we made it up.':''):bk?'Everything here was found in the real sample from Bennu. Bigger samples from different sites turn up more.':'Bring ore back to add it. Science finds also need proof: a clue, a laser reading and a clean core.'}</p><div class="stack">${LS.map(f=>F[f.id]?`<div class="panel" style="border-color:${f.col}"><div class="row"><h3 class="grow" style="color:${f.col}">${f.n}</h3><span class="chip" style="color:${f.tag==='Real'?'#5dff8a':f.tag==='Fiction'?'#c9a0ff':'#ffd23d'}">${f.tag}</span></div><p style="font-size:16px">${f.f}</p></div>`:`<div class="crow off"><span><b>Not found yet</b><small>${tk?'Out there somewhere':bk?'Bring home more rock':f.scope?'Look at science cores through the microscope':(f.c==='sci'?'Science':'Ore')+'. From the air: '+CLUE[f.clue].toLowerCase()}</small></span><span class="px">${tk?'':f.tag}</span></div>`).join('')}${bk||tk?'':lzFindsHTML(F)}</div></div>`);
+  const F=career.finds||{}, bk=G.world.kind==='bennu', tk=G.world.kind==='titan', LS=tk?TFIND:bk?BFIND:RFIND, n=LS.filter(f=>F[f.id]).length; G.mode='finds'; showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="findsx">Back</button><div class="grow"></div><span class="chip">${n} of ${LS.length}</span></div><h2>${tk?'Titan finds':bk?'Bennu finds':'Mars finds'}</h2><p class="sub">${tk?'Real means it has been measured. Possible means scientists take the idea seriously.'+(LS.some(f=>F[f.id]&&f.tag==='Fiction')?' Fiction means we made it up.':''):bk?'Everything here was found in the real sample from Bennu. Bigger samples from different sites turn up more.':'Bring ore back to add it. Science finds also need proof: a clue, a laser reading and a clean core.'}</p>${CT?`<button class="btn" data-act="cat" data-from="finds" data-v="${tk?'titan':bk?'bennu':'mars'}">See them in 3D</button>`:''}<div class="stack">${LS.map(f=>F[f.id]?`<div class="panel" style="border-color:${f.col}"><div class="row"><h3 class="grow" style="color:${f.col}">${f.n}</h3><span class="chip" style="color:${f.tag==='Real'?'#5dff8a':f.tag==='Fiction'?'#c9a0ff':'#ffd23d'}">${f.tag}</span></div><p style="font-size:16px">${f.f}</p></div>`:`<div class="crow off"><span><b>Not found yet</b><small>${tk?'Out there somewhere':bk?'Bring home more rock':f.scope?'Look at science cores through the microscope':(f.c==='sci'?'Science':'Ore')+'. From the air: '+CLUE[f.clue].toLowerCase()}</small></span><span class="px">${tk?'':f.tag}</span></div>`).join('')}${bk||tk?'':lzFindsHTML(F)}</div></div>`);
 }
 
 /* ================= Bennu: touch and go on an asteroid ================= */
@@ -6588,6 +6593,9 @@ const packPay=(raw,p)=>p?raw*.2*clamp(p.f,0,1):0, packRow=res=>res.packPay>0?`<d
 /* one board of pipes. o: title, fail(result), win(result), quit [label, function] */
 function pipesOpen(lv,seed,o){ const dk=dif(); return !!MG&&MG.open('pipes',lv,seed,{title:o.title,quit:o.quit,time:(dk==='easy'?1.45:dk==='hard'?.85:1)*(o.time||1),one:dk==='easy'&&o.one,done:r=>(r.ok?o.win:o.fail)(r)}); }
 CLK.pipes=pipesOpen; CLK.packOffer=packOffer; CLK.packPay=packPay;
+/* ---------- the samples catalog is in catalog.js, its 3D models in stones.js and samples.js ---------- */
+CT=window.SLCat&&THREED&&!ONLY?SLCat({G,save,screen:showUiScreen,career:()=>career,met:metLake,open:k=>isOpen(WBY[k]),name:k=>WBY[k].name,calm:()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches),
+  moon:CLM?CLM.kinds:[],mars:RFIND,clue:CLUE,laser:LFIND,cores:boreOn()?CORES:null,coreN,bennu:BFIND,titan:TFIND,back:from=>{ if(from==='finds') renderFinds(); else { G.mode='select'; renderSelect(); } }}):null;
 /* ---------- main loop ---------- */
 let acc=0,last=performance.now(),clock=0;
 function update(dt){

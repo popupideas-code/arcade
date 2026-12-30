@@ -138,8 +138,10 @@ function start() {
   catch (e) { bad = true; R = null; } return !!R;
 }
 /* a new copy of a find, centered and scaled to radius 1. Nothing is shared, so the caller may dispose of it */
-function model(id) {
-  if (bad || !MAKE[id]) return null; const g = new T.Group(), q = new T.Group(), b = new T.Box3(), v = new T.Vector3(), c = new T.Vector3(); let r = 0; MAKE[id]().forEach(m => q.add(m)); q.updateMatrixWorld(true);
+const model = id => bad || !MAKE[id] ? null : fit(MAKE[id]());
+/* any list of meshes as one group, centered and scaled to radius 1 */
+function fit(list) {
+  const g = new T.Group(), q = new T.Group(), b = new T.Box3(), v = new T.Vector3(), c = new T.Vector3(); let r = 0; list.forEach(m => q.add(m)); q.updateMatrixWorld(true);
   const all = fn => q.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) fn(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld)); });
   all(p => b.expandByPoint(p)); b.getCenter(c); all(p => { r = Math.max(r, p.distanceTo(c)); }); q.scale.setScalar(1 / r); q.position.copy(c).multiplyScalar(-1 / r); g.add(q); return g;
 }
@@ -152,5 +154,5 @@ function draw(x, id, cx, cy, r, yaw, tip = .5, time = 0, px = 2) {
   scene.add(o.tip); R.setViewport(0, SZ - n, n, n); R.setScissor(0, SZ - n, n, n); R.clear(); R.render(scene, cam); scene.remove(o.tip);
   x.drawImage(R.domElement, 0, 0, n, n, cx - r * 1.22, cy - r * 1.22, r * 2.44, r * 2.44); return true;
 }
-return {draw, model, tick, gem, cut, quartz, stone, lump, paint, merge, ENV, ok: () => !bad, has: id => !!MAKE[id]};
+return {draw, model, fit, ROCK, VERT, geo, pl, rnd, tick, gem, cut, quartz, stone, lump, paint, merge, ENV, ok: () => !bad, has: id => !!MAKE[id]};
 };
