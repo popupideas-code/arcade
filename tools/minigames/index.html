@@ -12,8 +12,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:500 18px/1.25 var(--font);overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 body{color-scheme:dark}
 [hidden]{display:none!important}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#probe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#anchor{display:none}
+#probe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 h1,h2,h3,p{margin:0}
 button{font:700 20px/1 var(--font);color:var(--ink);background:rgba(18,9,31,.6);border:2px solid var(--line);border-radius:10px;padding:12px 16px;min-height:44px;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -38,7 +38,6 @@ button.go{background:var(--teal);border-color:var(--teal);color:var(--night)}
 #bar{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
 #bar button{pointer-events:auto;font-size:17px;padding:8px 13px}
 #bar b{font-size:20px;font-weight:800;text-shadow:0 1px 6px #000,0 0 2px #000;text-align:center;flex:1}
-#turn{position:fixed;inset:0;background:var(--night);display:grid;place-content:center;text-align:center;gap:8px;padding:20px}
 #sheet{position:fixed;left:0;right:0;bottom:0;max-height:58%;overflow:auto;touch-action:pan-y;background:rgba(18,9,31,.94);border-top:2px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);animation:up .35s ease-out}
 #sheet>div{max-width:560px;margin:auto;display:flex;flex-direction:column;gap:10px}
 @keyframes up{from{transform:translateY(60%);opacity:0}}
@@ -55,22 +54,16 @@ button.go{background:var(--teal);border-color:var(--teal);color:var(--night)}
 </style>
 </head>
 <body>
-<canvas id="gl" aria-hidden="true"></canvas>
-<canvas id="cv" aria-label="Game"></canvas>
+<canvas id="anchor" aria-hidden="true"></canvas>
 <div id="probe"></div>
 <div id="bar" hidden><button id="back">Back</button><b id="ttl"></b><button id="redo">Restart</button></div>
 <main id="menu">
   <header><h1>Three minigames to try</h1></header>
   <div class="games" id="games"></div>
-  <div class="opts"><button id="o-guide">Show sweet spots</button><button id="o-sound">Sound</button><button id="o-calm">Less shaking</button></div>
+  <div class="opts"><button id="o-guide">Show sweet spots</button><button id="o-sound">Sound</button></div>
 </main>
-<div id="turn" hidden><h2>Turn your phone upright</h2><p>These tests are made for a phone held upright.</p></div>
 <section id="sheet" hidden aria-live="polite"><div id="sheetin"></div></section>
-<script src="common.js"></script>
-<script src="drillgl.js"></script>
-<script src="drill.js"></script>
-<script src="pack.js"></script>
-<script src="pipes.js"></script>
+<script src="../../soft-landing/mini.js"></script>
 <script src="shell.js"></script>
 </body>
 </html>
