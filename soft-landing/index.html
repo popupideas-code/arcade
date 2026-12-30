@@ -2164,7 +2164,7 @@ function goSelect(){
 }
 /* put away whatever was being played */
 function leave(){
-  if(MG) MG.free();
+  if(MG) MG.free(); PKO=null;
   G.chal=null; G.story=0; G.tutorial=false;
   stopMineAudio(); G.paused=false; run=null; mine=null; dock=null; resc=null; asc=null; eva=null; rv=null; bn=null; tt=null; if(CL) CL.clear(); setDockCtl(false); setControls(false); $('#pausebtn').hidden=true; $('#banner').hidden=true;
 }
@@ -2459,13 +2459,13 @@ function showResults(){
     head=`<h2 class="good">Contact</h2>`;
     body=`<p>${res.right} of 3 clues right.${res.resc?'':' You never crashed or needed a rescue.'}</p>${res.fresh2.length?`<p class="good">New in Titan finds: ${res.fresh2.map(i=>TFBY[i].n).join(', ')}</p>`:''}<p class="sub">The missing gases are real. Cassini measured them. NASA plans to send a drone called Dragonfly to look around for itself.</p><div class="stats"><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>Score</small><b>${res.score.toLocaleString()}</b></div></div>`;
   } else if(res.ok && res.kind==='climb'){
-    head=''; body=CL.resultHTML(res)+`<div class="stats"><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>Score</small><b>${res.score.toLocaleString()}</b></div></div>`;
+    head=''; body=CL.resultHTML(res)+packRow(res)+`<div class="stats"><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>Score</small><b>${res.score.toLocaleString()}</b></div></div>`;
   } else if(res.ok && res.kind==='bennu'){
     head=`<h2 class="good">${res.n} grams home</h2>`;
     body=`<p>${res.n>=122?'More than the real mission. It brought home 121.6 grams.':res.n>=60?'NASA needed 60 grams. You did it.':'NASA needed 60 grams. Try for more next time.'}</p>${res.finds.length?`<p>In the sample: ${res.finds.map(i=>`<span style="color:${BFBY[i].col}">${BFBY[i].n}</span>`).join(', ')}</p>`:''}${res.fresh2.length?`<p class="good">New in Bennu finds: ${res.fresh2.map(i=>BFBY[i].n).join(', ')}</p>`:''}<div class="stats"><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>Score</small><b>${res.score.toLocaleString()}</b></div></div>`;
   } else if(res.ok && res.kind==='rover'){
     head=`<h2 class="good">${res.proof?'Discovery confirmed':'Samples home'}</h2>`;
-    body=`<div class="stack" style="gap:4px">${res.tubes.map(t=>`<div class="row" style="font-size:16px"><span class="grow" style="color:${RFBY[t.id].col}">${t.n}${t.proof?' ★':''}</span><span class="sub" style="font-size:14px">${t.bad?'Contaminated':t.sci&&!t.proof?'Unproven':Math.round(t.q*100)+'%'}</span><b>${fmtM(t.v)}</b></div>`).join('')}</div>${res.smooth||res.style?`<div class="stack" style="gap:4px;margin-top:6px">${res.smooth?`<div class="row" style="font-size:16px"><span class="grow good">Smooth drive, no hard knocks</span><b>${fmtM(res.smooth)}</b></div>`:''}${res.style?`<div class="row" style="font-size:16px"><span class="grow gold">Jumps and drifts${res.bestAir>.5?', best '+res.bestAir.toFixed(1)+' s in the air':''}</span><b>${fmtM(res.style)}</b></div>`:''}</div>`:''}${res.fresh2.length?`<p class="good">New in Mars finds: ${res.fresh2.map(i=>RFBY[i].n).join(', ')}</p>`:''}${lzNewHTML(res.laser)}<div class="stats"><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>Score</small><b>${res.score.toLocaleString()}</b></div></div>`;
+    body=`<div class="stack" style="gap:4px">${res.tubes.map(t=>`<div class="row" style="font-size:16px"><span class="grow" style="color:${RFBY[t.id].col}">${t.n}${t.proof?' ★':''}</span><span class="sub" style="font-size:14px">${t.bad?'Contaminated':t.sci&&!t.proof?'Unproven':Math.round(t.q*100)+'%'}</span><b>${fmtM(t.v)}</b></div>`).join('')}</div>${res.smooth||res.style||res.pack?`<div class="stack" style="gap:4px;margin-top:6px">${packRow(res)}${res.smooth?`<div class="row" style="font-size:16px"><span class="grow good">Smooth drive, no hard knocks</span><b>${fmtM(res.smooth)}</b></div>`:''}${res.style?`<div class="row" style="font-size:16px"><span class="grow gold">Jumps and drifts${res.bestAir>.5?', best '+res.bestAir.toFixed(1)+' s in the air':''}</span><b>${fmtM(res.style)}</b></div>`:''}</div>`:''}${res.fresh2.length?`<p class="good">New in Mars finds: ${res.fresh2.map(i=>RFBY[i].n).join(', ')}</p>`:''}${lzNewHTML(res.laser)}<div class="stats"><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div><div><small>Score</small><b>${res.score.toLocaleString()}</b></div></div>`;
   } else if(res.ok && res.kind==='rescue'){
     head=`<h2 class="${res.saved===res.total?'good':'gold'}">${res.saved===res.total?'Everyone is safe':'Rescue complete'}</h2>`;
     body=`<div class="stats"><div><small>Survivors saved</small><b>${res.saved} of ${res.total}</b></div><div><small>Payout</small><b class="gold">${free?'Free play':'+'+fmtM(res.payout)}</b></div>
@@ -2586,6 +2586,8 @@ function act(a,d){
     case 'cltime': CL.setTime(d.v); redraw(renderLoadout); break;
     case 'pick': if(d.id==='jet'){ evaGate(startJet); break; } G.world=WBY[d.id]; newWorldSeed(); G.sel={}; G.mode='loadout'; renderLoadout(); break;
     case 'minestart': mineBegin(false); break;
+    case 'packgo': packGo(false); break;
+    case 'packskip': packGo(true); break;
     case 'callsurv': callSurv(+d.i); break;
     case 'callall': callAll(); break;
     case 'ballast': dropGear(); break;
@@ -4457,7 +4459,7 @@ function stepEva(dt){
   else if(e.ph==='line'){ const b=e.bat, dr=e.dk==='hard'?1:.6; if(e.k>=1){ b.vx+=(e.jx*1.9+Math.sin(e.t*.9+e.seed*6)*.14*dr-b.vx*.14)*dt; b.vy+=(e.jy*1.9+Math.cos(e.t*.7+e.seed*9)*.12*dr-b.vy*.14)*dt; } b.x+=b.vx*dt; b.y+=b.vy*dt;
     { let hit=0; if(Math.abs(b.x)>3.3){ hit=Math.abs(b.vx); b.x=3.3*Math.sign(b.x); b.vx*=-.35; } if(Math.abs(b.y)>2.7||e.l3&&b.y>2.1){ hit=Math.max(hit,Math.abs(b.vy)); b.y=e.l3&&b.y>0?2.1:2.7*Math.sign(b.y); b.vy*=-.35; } if(hit>.5){ e.bumps=(e.bumps||0)+1; e.o2-=2+hit*2; e.fl=.35; e.good=0; tone(85,.3,'square',.13); buzz([60,30,60]); evaMsg('It hit the frame. It is heavy, so brake early.',3); } }
     const sp=Math.hypot(b.vx,b.vy); e.spd=sp; EV.x.set(SITE.b.x+b.x,SITE.b.y+b.y,SITE.b.z+2.7); e.bat.n.copy(SITE.nw).lerp(EV.x,e.k*e.k*(3-2*e.k)); const er=Math.hypot(b.x,b.y); e.err=er; if(e.k>=1&&er<e.E.tol&&sp<e.E.push){ e.okT+=dt; if(e.okT>1){ e.ph='slide'; e.k=0; e.jx=e.jy=0; e.drag=null; e.s0=e.bat.n.clone(); tone(620,.15,'triangle',.1); } } else e.okT=Math.max(0,e.okT-dt*2); }
-  else if(e.ph==='slide'){ e.bat.n.copy(e.s0).lerp(SITE.b,e.k*e.k*(3-2*e.k)); if(e.k>=1&&e.l3){ e.ph='open'; e.k=0; e.cl.t=0; tone(95,.25,'square',.12); buzz(60); evaMsg('Pump is in. Open the valves, glowing one first.',4); say('Pump is in. Open the valves.','cl_op',0,'info'); } else if(e.k>=1){ e.ph='tight'; e.k=.5; e.bolt=0; e.rot=e.rv=e.da=0; e.tn=null; tone(95,.25,'square',.12); buzz(60); evaMsg('Draw circles clockwise, then stop in the green zone.',7); say('Battery is in. Tighten it down.','ev_ti',0,'info'); } }
+  else if(e.ph==='slide'){ e.bat.n.copy(e.s0).lerp(SITE.b,e.k*e.k*(3-2*e.k)); if(e.k>=1&&e.l3&&MG&&!e.cl.old){ e.ph='open'; e.k=0; e.cl.t=0; tone(95,.25,'square',.12); buzz(60); evaMsg('Pump is in. The pipes around it came apart. Put them back together.',4); clPipes(e,.9); } else if(e.k>=1&&e.l3){ e.ph='open'; e.k=0; e.cl.t=0; tone(95,.25,'square',.12); buzz(60); evaMsg('Pump is in. Open the valves, glowing one first.',4); say('Pump is in. Open the valves.','cl_op',0,'info'); } else if(e.k>=1){ e.ph='tight'; e.k=.5; e.bolt=0; e.rot=e.rv=e.da=0; e.tn=null; tone(95,.25,'square',.12); buzz(60); evaMsg('Draw circles clockwise, then stop in the green zone.',7); say('Battery is in. Tighten it down.','ev_ti',0,'info'); } }
   else if(e.ph==='pack'){ if(e.k>=1){ e.ph='climb'; e.dir=-1; e.combo=0; e.comboT=0; e.i=NR-1; e.hand=[e.i,e.i-1]; e.lead=0; e.a=e.v=e.l=e.lv=0; e.pl=e.tn=null; e.gr=null; evaMsg('Head back to the airlock.',5); say('Great work. Head back to the airlock.','ev_hm',0,'info'); evaUi(); } }
 }
 function evaSite(){ const e=eva; if(e.l3){ clStart(); return; } e.gr=null; e.ph='loose'; e.k=0; e.bolt=0; e.rot=e.rv=e.da=0; e.pl=e.tn=null; e.a=e.v=0; evaMsg('Draw circles counterclockwise, anywhere on the screen.',7); say('You are at the worksite. Loosen the four bolts.','ev_wk',0,'info'); evaUi(); }
@@ -4652,7 +4654,7 @@ function clStart(){
   e.ph='scan'; e.k=0; e.gr=null; e.pl=e.tn=null; e.a=e.v=0; e.drag=null; e.jx=e.jy=0; Object.assign(e.bat,{vx:0,vy:0,x:0,y:0}); e.bat.o.copy(SITE.b); e.bat.n.copy(SITE.nw); evaUi();
   if(tries===1){ evaMsg('Coolant is leaking behind this panel. Sweep the scanner to find it.',6); say('The leak is behind that panel. Find it fast.','cl_go',0,'warn'); } else evaMsg('Fresh coolant is in. The leak has moved.',4);
 }
-const CLSTEP={scan:[1,'Find the leak'],valve:[2,'Shut the valves'],bleed:[3,'Empty the pipe'],pull:[4,'Swap the pump'],line:[4,'Swap the pump'],slide:[4,'Swap the pump'],open:[5,'Open the valves']}, CLCARD={scan:'c_scan',valve:'c_valve',bleed:'c_bleed'};
+const CLSTEP={scan:[1,'Find the leak'],valve:[2,'Shut the valves'],bleed:[3,'Empty the pipe'],pull:[4,'Swap the pump'],line:[4,'Swap the pump'],slide:[4,'Swap the pump'],open:[5,'Reconnect the lines']}, CLCARD={scan:'c_scan',valve:'c_valve',bleed:'c_bleed'};
 function clHelp(k){ const e=eva; e.help={k,t:0}; if(e.cl){ e.cl.dr=null; e.cl.sd=null; e.cl.ld=null; } e.drag=null; (career.hw=career.hw||{})[k]=1; save(); }
 function clPen(e,m,k){ const c=e.cl; c.c-=c.D.pen*(k||1); e.fl=.35; e.good=0; c.bad=.5; tone(130,.2,'square',.09); buzz(60); evaMsg(m,3); }
 /* runs every frame at the worksite. True means the step was handled here */
@@ -4674,9 +4676,16 @@ function stepCool(e,dt){
     if(c.p<=0){ c.p=0; c.ld=null; e.ph='pull'; e.k=0; e.fl=.35; e.good=1; tone(520,.14,'triangle',.09); evaMsg('Pipe is empty. Pulling the old pump.',3); } return true; }
   return false;
 }
+/* the last step: put the pipes around the new pump back together. Running dry costs oxygen and gives a new board */
+function clPipes(e,wait){
+  setTimeout(()=>{ if(eva!==e||e.st!=='fly'||e.ph!=='open') return; if(G.paused){ clPipes(e,.4); return; } const c=e.cl, n=c.pn=(c.pn||0)+1;
+    if(!pipesOpen('pump',hashStr(G.seed+'|pump'+n),{title:'Reconnect the lines',time:1+.15*(n-1),win:()=>{ if(eva===e){ c.shut=[]; clFlow(e); } },fail:()=>{ if(eva!==e) return; e.o2-=14*(e.E.use||1); e.slips++; e.fl=.35; e.good=0; buzz(120); evaMsg('The line ran dry. Refilled it, but that cost oxygen. Try again.',3); clPipes(e,2.2); }})){ c.old=1; evaMsg('Pump is in. Open the valves, glowing one first.',4); }
+  },wait*1000);
+}
+function clFlow(e){ e.cl.fix=1; e.ph='pack'; e.k=0; e.fl=.35; e.good=1; evaMsg('Coolant is flowing again. Great work.',3); say('Coolant is flowing. You saved it.','cl_ok',0,'crit'); [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.08),i*90)); }
 function clTurn(v){
   const e=eva, c=e.cl; c.dr=null;
-  if(e.ph==='open'){ const nx=c.shut[c.shut.length-1]; if(v!==nx){ c.vt[v]=1; evaMsg('Open the glowing one first.',2); return; } c.shut.pop(); clank(.7); tone(420+90*(6-c.shut.length),.14,'triangle',.08); buzz(30); if(!c.shut.length){ c.fix=1; e.ph='pack'; e.k=0; e.fl=.35; e.good=1; evaMsg('Coolant is flowing again. Great work.',3); say('Coolant is flowing. You saved it.','cl_ok',0,'crit'); [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.08),i*90)); } return; }
+  if(e.ph==='open'){ const nx=c.shut[c.shut.length-1]; if(v!==nx){ c.vt[v]=1; evaMsg('Open the glowing one first.',2); return; } c.shut.pop(); clank(.7); tone(420+90*(6-c.shut.length),.14,'triangle',.08); buzz(30); if(!c.shut.length) clFlow(e); return; }
   if(!c.inn.includes(v)&&!c.out.includes(v)){ clPen(e,'That line is fine. Leave it open.'); return; } if(c.out.includes(v)&&c.inn.some(q=>!c.shut.includes(q))){ clPen(e,'Pressure is building. Shut the inflow side first.'); return; }
   c.shut.push(v); clank(1); tone(300+c.shut.length*70,.14,'triangle',.09); buzz(35); if(c.shut.length===c.inn.length+c.out.length){ e.ph='bleed'; e.k=0; c.t=.2; c.p=1; c.lev=0; evaMsg('Leak is cut off. Now let the pressure out slowly.',4); say('Leak isolated. Bleed the line slowly.','cl_bl',0,'info'); }
 }
@@ -5145,8 +5154,8 @@ function startRover(){
 }
 function rvEnd(ok,why){
   const r=rv; if(r.st!=='go') return; r.st=ok?'done':'lost'; r.lk=r.sk=r.bt=null; $('#pausebtn').hidden=true; showUiScreen('');
-  if(ok){ const raw=r.tubes.reduce((a,t)=>a+t.v,0)*r.d.pay, smooth=r.wild&&!r.jolt&&r.tubes.length>=2&&r.odo>150?raw*(.15+.05*r.wild):0, style=Math.min(4+2*r.wild,r.style)*r.d.pay, pay=raw+smooth+style; if(NATIVE&&!G.chal){ career.rvw=career.rvw||{}; career.rvw[run.world.id]=Math.min(9,Math.max(r.wild,career.rvw[run.world.id]||0)+1); } const pv=r.tubes.filter(t=>t.proof); const F=career.finds=career.finds||{}, nw=[]; r.tubes.forEach(t=>{ if(t.bad||(t.f.c==='sci'&&!t.proof)) return; if(!F[t.f.id]) nw.push(t.f.id); F[t.f.id]=(F[t.f.id]||0)+1; if(t.life){ if(!F[t.life]) nw.push(t.life); F[t.life]=(F[t.life]||0)+1; } }); career.rvn=(career.rvn||0)+1;
-    run.result={ok:true,kind:'rover',payout:round1(pay),raw:pay,n:r.tubes.length,proof:pv.length,time:r.t,wild:r.wild,jolt:r.jolt,air:r.airT||0,smooth:round1(smooth),style:round1(style),bestAir:r.best,tubes:r.tubes.map(t=>({n:t.f.n+(t.life==='bugs'?', alive':t.life?(NATIVE?', possible fossil':', fossils'):'')+(t.x?' with '+LFBY[t.x].n.toLowerCase():''),id:t.f.id,v:round1(t.v*r.d.pay),q:t.q,proof:t.proof,bad:t.bad,sci:t.f.c==='sci'})),fresh2:nw,laser:r.lz||[],left:r.D.day-r.t}; r.lift=0; run.endT=4.6; tone(660,.15,'triangle',.1); setTimeout(()=>tone(880,.3,'triangle',.1),140); say('Samples are aboard. Lifting off.','rv_up',0,'crit'); }
+  if(ok){ const raw=r.tubes.reduce((a,t)=>a+t.v,0)*r.d.pay, smooth=r.wild&&!r.jolt&&r.tubes.length>=2&&r.odo>150?raw*(.15+.05*r.wild):0, style=Math.min(4+2*r.wild,r.style)*r.d.pay, pk=packPay(raw,r.pack), pay=raw+smooth+style+pk; if(NATIVE&&!G.chal){ career.rvw=career.rvw||{}; career.rvw[run.world.id]=Math.min(9,Math.max(r.wild,career.rvw[run.world.id]||0)+1); } const pv=r.tubes.filter(t=>t.proof); const F=career.finds=career.finds||{}, nw=[]; r.tubes.forEach(t=>{ if(t.bad||(t.f.c==='sci'&&!t.proof)) return; if(!F[t.f.id]) nw.push(t.f.id); F[t.f.id]=(F[t.f.id]||0)+1; if(t.life){ if(!F[t.life]) nw.push(t.life); F[t.life]=(F[t.life]||0)+1; } }); career.rvn=(career.rvn||0)+1;
+    run.result={ok:true,kind:'rover',pack:r.pack,packPay:round1(pk),payout:round1(pay),raw:pay,n:r.tubes.length,proof:pv.length,time:r.t,wild:r.wild,jolt:r.jolt,air:r.airT||0,smooth:round1(smooth),style:round1(style),bestAir:r.best,tubes:r.tubes.map(t=>({n:t.f.n+(t.life==='bugs'?', alive':t.life?(NATIVE?', possible fossil':', fossils'):'')+(t.x?' with '+LFBY[t.x].n.toLowerCase():''),id:t.f.id,v:round1(t.v*r.d.pay),q:t.q,proof:t.proof,bad:t.bad,sci:t.f.c==='sci'})),fresh2:nw,laser:r.lz||[],left:r.D.day-r.t}; r.lift=0; run.endT=4.6; tone(660,.15,'triangle',.1); setTimeout(()=>tone(880,.3,'triangle',.1),140); say('Samples are aboard. Lifting off.','rv_up',0,'crit'); }
   else { run.result={ok:false,kind:'rover',reason:why,cost:round1(run.world.crash*r.d.crash),noDmg:true}; run.endT=3.2; tone(120,.6,'sawtooth',.1); buzz(200); } run.after='results';
 }
 /* ---- controls ---- */
@@ -5191,7 +5200,7 @@ function rvAct(k,dim){
     if(s.f.c==='sci'&&s.las&&r.dirty&&r.warnS!==s){ r.warnS=s; tone(300,.2,'square',.06); rvMsg('The bit carries germs from Earth. Clean it first, or tap Drill again to risk it.',5); return; }
     const mt=rvFaceMat(s,s.pick?s.pick.u:0,s.pick?s.pick.v:0), md=SMAT[mt]; r.mode='drill'; r.v=0; r.sk=null; const a=Math.atan2(s.x-r.x,s.z-r.z); r.drill={s,mt,md,kn:!!(s.pick&&s.pick.kn),ly:s.ly.map((l,i)=>({...l,h:clamp(l.h*md.m+md.a,.05,1),p:clamp(md.p+(l.h-.45)*.4+(i%2?.09:-.09)*(s.j%2?1:-1),.17,.85),w:clamp(md.w-(l.h-.45)*.34+(i%2?-.08:.1)*(s.j%3?1:-1),.17,.85)})),w:0,ham:0,hcd:0,cr:0,bind:0,nx:2+Math.random()*2/md.k,tq:0,tr:[],car:null,ph:'arm',u:0,dep:0,heat:0,p:0,tg:0,jam:0,js:0,ok:0,all:0,wb:Math.random()*9,x0:r.x,z0:r.z,y0:r.yaw,y1:r.yaw+wrapAng(a-r.yaw)-.105,fl:0}; { const q=r.drill, D=2.635; q.x1=s.x-Math.sin(q.y1)*D+Math.cos(q.y1)*-.2755*1; q.z1=s.z-Math.cos(q.y1)*D-Math.sin(q.y1)*-.2755*1; } if(MG) setTimeout(()=>MG.drillOK(),60); say('Arm is going down.','rv_arm',25,'info'); }
   else if(k==='stop'){ r.drill.ph='up'; r.drill.quit=true; }
-  else if(k==='home') rvEnd(true);
+  else if(k==='home') packOffer('rover',r.tubes.map(t=>t.f.id),p=>{ if(rv===r){ r.pack=p; rvEnd(true); } });
 }
 function rvDrop(t){ const d=rv.drone; d.on=false; d.down=true; d.y=rv.L.at(d.x,d.z); rvMsg(t,5); tone(200,.4,'sawtooth',.06); buzz(80); say('We lost power on the drone.','rv_dl',0,'warn'); }
 /* ---- microscope: tell life apart from rock that only looks like it ---- */
@@ -6565,6 +6574,19 @@ TL=NATIVE&&window.SLScope&&THREED&&!ONLY?SLScope({G,cfg,save,dif,toast,buzz,leav
 SC=NATIVE&&window.SLSecond&&THREED&&!ONLY?SLSecond({G,scope:TL,save,chime,starStr,native:NATIVE,world:k=>WBY[k],career:()=>career,screen:showUiScreen,select:goSelect}):null;
 /* ---------- the minigames: drill, packing and pipes are in mini.js ---------- */
 MG=window.SLMini?SLMini({G,cv,font:FONT,buzz,wake:ensureAudio,imp,audio:CLK.audio,SA:()=>SA}):null;
+/* Pack the case before you fly home: your own samples plus a few common rocks. Skipping costs nothing, a tight case pays up to 20% more */
+let PKO=null;
+function packOffer(k,items,then){
+  if(!MG||G.chal||items.length<2){ then(null); return; } PKO={k,items,then,run}; G.paused=true; $('#pausebtn').hidden=true;
+  showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel"><h2>Pack the case</h2><p class="sub">Fit your ${items.length} samples and a few more rocks into one case. The tighter it is, the more you earn, up to 20% extra.</p><button class="btn primary big" data-act="packgo">Pack it</button><button class="btn" data-act="packskip">Skip and fly home</button></div></div>`);
+}
+function packGo(skip){
+  const q=PKO; PKO=null; if(!q) return; G.paused=false; showUiScreen(''); if(run!==q.run) return; const dk=dif(); if(skip||!MG.open('pack',q.k,hashStr(G.seed+'|case'),{items:q.items,time:dk==='easy'?1.4:dk==='hard'?.85:1,gap:dk==='easy'?1.25:dk==='hard'?.9:1,done:r=>q.then({f:r.frac,stars:r.stars})})){ q.then(null); return; } $('#pausebtn').hidden=false;
+}
+const packPay=(raw,p)=>p?raw*.2*clamp(p.f,0,1):0, packRow=res=>res.packPay>0?`<div class="row" style="font-size:16px"><span class="grow gold">Case packed to ${Math.round(res.pack.f*100)}% of its best value</span><b>${fmtM(res.packPay)}</b></div>`:'';
+/* one board of pipes. o: title, fail(result), win(result), quit [label, function] */
+function pipesOpen(lv,seed,o){ const dk=dif(); return !!MG&&MG.open('pipes',lv,seed,{title:o.title,quit:o.quit,time:(dk==='easy'?1.45:dk==='hard'?.85:1)*(o.time||1),one:dk==='easy'&&o.one,done:r=>(r.ok?o.win:o.fail)(r)}); }
+CLK.pipes=pipesOpen; CLK.packOffer=packOffer; CLK.packPay=packPay;
 /* ---------- main loop ---------- */
 let acc=0,last=performance.now(),clock=0;
 function update(dt){

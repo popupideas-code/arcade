@@ -103,10 +103,11 @@ function start(){
 function slabY(b){ let hi=[]; for(let i=0;i<16;i++){ const a=i/16*TAU; hi.push(rockTop(b.x+Math.cos(a)*4.4,b.z+Math.sin(a)*4.4)); } hi.sort((p,q)=>q-p); return hi[6]-.25; }
 const nGot=()=>Object.keys(S.got).length-(S.rv&&S.got.earth?1:0);
 function use(n){ S.o2=Math.max(0,S.o2-n*S.D.jump); }
+const CASED={soil:'dust',glass:'beads'};
 function finish(ok,why){
-  if(S.st!=='go') return; S.st=ok?'done':'lost'; S.sk=S.lk=S.jp=S.bt=null; if(s2rv()) return finishRv(ok,why); K.career().hv=(K.career().hv||0)+1;
-  if(ok){ const fresh=stow(1), echo=S.probe===1, n=nGot(), pay=((echo?24:0)+S.box.reduce((a,b)=>a+3*b.q,0)+fresh*3+n*2+(S.glass?8:0)+(echo?S.o2*.08:0))*S.d.pay, F=K.career().finds=K.career().finds||{}, nw=[]; if(S.glass){ if(!F.m_glass) nw.push('m_glass'); F.m_glass=(F.m_glass||0)+1; }
-    K.end({ok:true,kind:'climb',payout:Math.round(pay*10)/10,raw:pay,time:S.t,falls:S.falls,o2:Math.round(S.o2),glass:S.glass,notes:n,echo,samples:S.box.length,fresh2:nw},1.4); }
+  if(S.st!=='go') return; if(ok&&!s2rv()&&!S.pk&&K.packOffer){ S.pk=1; stow(1); const s=S; S.sk=S.lk=S.jp=S.bt=null; K.packOffer('climb',S.box.map(b=>CASED[b.k]||b.k),p=>{ if(S===s){ s.pack=p; finish(true); } }); return; } S.st=ok?'done':'lost'; S.sk=S.lk=S.jp=S.bt=null; if(s2rv()) return finishRv(ok,why); K.career().hv=(K.career().hv||0)+1;
+  if(ok){ const fresh=stow(1), echo=S.probe===1, n=nGot(), pay=((echo?24:0)+S.box.reduce((a,b)=>a+3*b.q,0)+fresh*3+n*2+(S.glass?8:0)+(echo?S.o2*.08:0))*S.d.pay, pk=K.packPay?K.packPay(pay,S.pack):0, F=K.career().finds=K.career().finds||{}, nw=[]; if(S.glass){ if(!F.m_glass) nw.push('m_glass'); F.m_glass=(F.m_glass||0)+1; }
+    K.end({ok:true,kind:'climb',pack:S.pack,packPay:Math.round(pk*10)/10,payout:Math.round((pay+pk)*10)/10,raw:pay,time:S.t,falls:S.falls,o2:Math.round(S.o2),glass:S.glass,notes:n,echo,samples:S.box.length,fresh2:nw},1.4); }
   else { K.end({ok:false,kind:'climb',reason:why+(S.box.length?' The samples you stowed at the ship are safe.':''),cost:Math.round(7*S.d.crash*10)/10,noDmg:true},2.6); tone(120,.6,'sawtooth',.1); buzz(200); }
 }
 const s2rv=()=>!!S.rv;
