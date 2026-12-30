@@ -19,6 +19,9 @@ function rowHTML() {
   if (!open()) return `<button class="up" style="flex:none;opacity:.6" data-act="scopelock"><span><b>${NAME}</b><small>Dock with the space station first</small></span><span class="px">Locked</span></button>`;
   return `<button class="up" style="flex:none;border-color:#ffd23d" data-act="scope"><span><b style="color:#ffd23d">${NAME}</b><small>${LINE}</small></span><span class="px">${stars()} of 9 ★</span></button>`;
 }
+/* the same, as a card in the second career */
+const ICON = '<svg viewBox="0 0 64 64" width="54" height="54" fill="none" stroke="#ffd23d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 22 L42 14 L50 36 L28 44 Z M42 14 L48 12 L56 34 L50 36 M24 33 L14 37 L11 29 L21 25"/><path d="M8 50 L22 46 M44 24 L58 8 M34 42 L30 56"/></svg>';
+const cardHTML = nx => `<button class="card" style="--c:#ffd23d" data-act="scope">${nx ? '<em>Next</em>' : ''}${ICON}<b>${NAME}</b><span>Hubble and Webb</span><span class="tag">${stars()} of 9 ★</span><span>${shots()} of 6 pictures</span></button>`;
 const careerHTML = () => at('main') ? `<h3>Telescopes</h3><div class="stack"><div class="crow ${open() ? '' : 'off'}"><span><b style="color:#ffd23d">${NAME}</b><small>${open() ? shots() + ' of 6 pictures taken' : 'Dock with the space station first'}</small></span><span class="px">${stars()} of 9 ★</span></div></div>` : '';
 /* where the picture of the spraying moon leads. Nothing here may mention the second career while the missions are in the first */
 function next() {
@@ -47,5 +50,5 @@ function stop() {
 }
 addEventListener('resize', () => { if (box) edges(); });
 function act(a) { if (a === 'scope') start(); else if (a === 'scopelock') K.toast('Dock with the space station first'); else return false; return true; }
-return {at, rowHTML, careerHTML, act, start, stop, get on() { return !!box; }};
+return {at, name: NAME, stars, cardHTML, rowHTML, careerHTML, act, start, stop, get on() { return !!box; }};
 };

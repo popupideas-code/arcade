@@ -34,18 +34,20 @@ function intro() {
     <p class="sub">You keep your ship, budget and finds. Your first career stays as it is, and you can switch between them on the Worlds screen.</p></div>`);
 }
 const offer = () => '<button class="btn primary big" data-act="two" style="flex:none">There is more to find</button>';
-function selHTML() {
-  if (!met()) return '';
-  if (!told()) return '<button class="up" style="flex:none;border-color:#5fd0ff" data-act="two"><span><b>The new space race</b><small>A second career is open</small></span><span class="px" style="color:#5fd0ff">New</span></button>';
-  const on = !!car().c2.on;
-  return `<div class="seg" style="flex:none"><button class="${on ? '' : 'on'}" data-act="twoset" data-v="0">First career</button><button class="${on ? 'on' : ''}" data-act="twoset" data-v="1">Second career</button></div>`;
-}
-/* stands in for the world list while the second career is on */
-function listHTML() {
-  return `<p class="sub">New places, in search of water and whatever lives in it.</p><div class="stack">${LIST.map(m => { if (m.tel) return K.scope && K.scope.at('second') ? K.scope.rowHTML() : ''; const w = m.go && K.world(m.go);
-    return w ? `<button class="up" style="border-color:${w.color}" data-act="pick" data-id="${m.go}"><span><b style="color:${w.color}">${m.n}</b><small>${m.w}. ${m.s}</small></span><span class="px">${K.starStr((car().stars || {})[m.go] || 0)}</span></button>`
-      : `<div class="crow off"><span><b>${m.n}</b><small>${m.w}. ${m.s}</small></span><span class="px">In the works</span></div>`; }).join('')}</div>
-    <div class="row"><button class="btn grow" data-act="two">Read the intro again</button><button class="btn grow" data-act="hangar">Hangar</button></div>`;
+/* on the Worlds screen until the intro was shown. After that the two careers are tabs there */
+const selHTML = () => met() && !told() ? '<button class="up" style="flex:none;border-color:#5fd0ff" data-act="two"><span><b>The new space race</b><small>A second career is open</small></span><span class="px" style="color:#5fd0ff">New</span></button>' : '';
+const both = () => met() && told();
+const tele = () => !!K.scope && K.scope.at('second');
+const items = () => LIST.filter(m => m.tel ? tele() : m.go && K.world(m.go)).map(m => m.tel ? {act: 'scope', n: K.scope.name, got: K.scope.stars(), max: 9, s: 'Save Hubble, then focus and point Webb'} : {act: 'pick', id: m.go, n: m.n, got: K.starsOf(m.go), max: 3, s: m.w});
+/* stars earned here and stars there are */
+const sum = () => items().reduce((t, q) => [t[0] + q.got, t[1] + q.max], [0, 0]);
+/* the missions build on each other, so the first one without a star comes next */
+function goal() { const L = items(), q = L.find(q => !q.got) || L.find(q => q.got < q.max); return q ? {act: q.act, id: q.id, n: q.n, s: q.got ? `${q.max - q.got} ${q.max - q.got === 1 ? 'star' : 'stars'} left to earn here` : q.s} : null; }
+/* stands in for the list of worlds while the second career is on, with the same cards */
+function listHTML(nx) {
+  return `<p class="sub">New places, in search of water and whatever lives in it.</p><div class="grid">${LIST.map(m => { if (m.tel) return tele() ? K.scope.cardHTML(!!nx && nx.act === 'scope') : ''; const w = m.go && K.world(m.go);
+    return w ? K.card(w, !!nx && nx.id === m.go, {n: m.n, w: m.w}) : `<div class="card lock" style="--c:rgba(251,233,208,.5)"><b>${m.n}</b><span>${m.s}</span><span class="tag">In the works</span></div>`; }).join('')}</div>
+    <button class="btn small" data-act="two" style="flex:none">Read the intro again</button>`;
 }
 const resHTML = (w, res) => w.id === 'tshore' && res.ok && met() && !told() ? offer() : '';
 /* the end of the story leads here */
@@ -56,5 +58,5 @@ function act(a, d) {
   else if (a === 'twogo') { c.c2 = c.c2 || {}; c.c2.on = 1; c.c2.said = c.c2.said || {}; c.c2.said.race = 1; K.save(); K.chime(); K.select(); }
   else if (a === 'twoset' && c.c2) { c.c2.on = +d.v; K.save(); K.select(); }
 }
-return {met, two, storyHTML, resHTML, selHTML, listHTML, act, LIST};
+return {met, two, both, items, sum, goal, storyHTML, resHTML, selHTML, listHTML, act, LIST};
 };
