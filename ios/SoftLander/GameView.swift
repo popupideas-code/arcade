@@ -14,7 +14,7 @@ struct GameView: UIViewRepresentable {
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.addUserScript(
-            WKUserScript(source: Bridge.script(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            WKUserScript(source: Bridge.script(shop: context.coordinator.store?.state.forPage), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.add(context.coordinator, name: Bridge.channel)
 
         let view = GameWebView(frame: .zero, configuration: config)
@@ -41,6 +41,8 @@ struct GameView: UIViewRepresentable {
         private let speaker = Speaker()
         private let music = Music()
         private var cloud: CloudSave?
+        /// Nil in builds that open every world, because nothing is locked there.
+        let store: Store? = TestBuild.opensAllWorlds ? nil : Store()
 
         func attach(_ view: WKWebView) {
             self.view = view
@@ -49,6 +51,8 @@ struct GameView: UIViewRepresentable {
                                name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
             center.addObserver(self, selector: #selector(resigned),
                                name: UIApplication.willResignActiveNotification, object: nil)
+            store?.changed = { [weak self] _ in self?.sendShop() }
+            store?.start()
             guard TestBuild.autoStart == nil else { return }
             cloud = CloudSave { [weak self] value in
                 self?.view?.callAsyncJavaScript("window.SL_CLOUD && window.SL_CLOUD(v)", arguments: ["v": value],
@@ -66,6 +70,16 @@ struct GameView: UIViewRepresentable {
                 gameCenter.report(done: body["done"] as? [String: Double] ?? [:],
                                   day: body["day"] as? String, score: body["score"] as? Int ?? 0)
             case "gamecenter": gameCenter.open()
+            case "shop":
+                guard let store else { return }
+                let scene = view?.window?.windowScene
+                Task {
+                    switch body["do"] as? String {
+                    case "buy": await store.buy(in: scene)
+                    case "restore": await store.restore()
+                    default: await store.load()
+                    }
+                }
             case "open":   // only our own two pages, in Safari
                 let pages = ["privacy": "https://exofall.app/privacy", "support": "https://exofall.app/support"]
                 if let page = body["page"] as? String, let url = pages[page].flatMap(URL.init(string:)) { UIApplication.shared.open(url) }
@@ -94,6 +108,13 @@ struct GameView: UIViewRepresentable {
             DispatchQueue.main.async { self.sendHeat() }
         }
 
+        /// Tells the page what is bought and what it costs.
+        private func sendShop() {
+            guard let state = store?.state.forPage else { return }
+            view?.callAsyncJavaScript("window.SL_SHOPSET && window.SL_SHOPSET(s)", arguments: ["s": state],
+                                      in: nil, in: .page, completionHandler: nil)
+        }
+
         private func sendHeat() {
             let names: [ProcessInfo.ThermalState: String] =
                 [.nominal: "cool", .fair: "warm", .serious: "hot", .critical: "very hot"]
@@ -104,6 +125,7 @@ struct GameView: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             log.notice("game loaded")
             sendHeat()
+            sendShop()
             (webView as? GameWebView)?.sendInsets()
         }
 

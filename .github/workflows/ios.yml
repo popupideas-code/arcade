@@ -45,3 +45,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'simulator-${{ matrix.mission }}', path: shots }
+  store:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buy the full game from a pretend App Store
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          cd ios
+          xcodebuild test -scheme SoftLander -destination "id=$id" -derivedDataPath /tmp/test CODE_SIGNING_ALLOWED=NO -resultBundlePath /tmp/store.xcresult | tee /tmp/store.log | grep -E "error:|warning: .*Store|Test Case|Executed|\*\*" || true
+          grep -q "TEST SUCCEEDED" /tmp/store.log || { xcrun xcresulttool get test-results tests --path /tmp/store.xcresult | tail -80; tail -60 /tmp/store.log; exit 1; }

@@ -23,6 +23,7 @@
 <script src="catalog.js"></script>
 <script src="second.js"></script>
 <script src="story.js"></script>
+<script src="shop.js"></script>
 <style>
 @font-face{font-family:'Big Shoulders Display';font-weight:100 900;font-display:swap;src:url(lib/big-shoulders.woff2) format('woff2')}
 :root{
@@ -209,6 +210,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .crow small{color:var(--dim);font-size:15px;font-weight:500}
 .crow .px{margin-left:auto;font-weight:700;font-size:18px;white-space:nowrap}
 .crow.off{opacity:.5}
+.card.paid{border-style:dashed;border-color:var(--gold)}.card.paid svg{opacity:.75}.card.paid .tag{color:var(--gold)}
+.shoppic{position:absolute;left:0;right:0;top:0;height:min(44vh,430px);background:url(img/st-europa.webp) 50% 42%/cover;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}.shop>:not(.shoppic){position:relative}.shopgap{flex:none;height:min(24vh,230px)}.shop .btn.small{background:rgba(18,9,31,.72)}
+@media (orientation:landscape) and (max-height:520px){.shopgap{height:12vh}}
 h3{font-size:22px;margin-top:8px}
 .scid summary{list-style:none;cursor:pointer}
 .scid summary::-webkit-details-marker{display:none}
@@ -364,8 +368,8 @@ const PAD_COL = {1:'#5dff8a',2:'#ffd23d',3:'#ff4f6d'};
 
 /* stars needed to open each world */
 const NEED={dive:0,dark:0,hclimb:0,hrover:0,moon:0,europa:0,titan:2,mars:4,mercury:8,earth:12,venus:16,phobos:0,vesta:3,retro:0,ceres:7,station:0,jet:0,rover:0,jezero:0,bennu:0,tshore:0,eva:3,eva2:6,eva3:9,hadley:3,enceladus:9,r_moon:3,r_europa:6,r_vesta:9,r_ceres:12,r_titan:15,r_mars:20,r_mercury:26};
-// the app tells a story (story.js), so its big missions open one by one
-if(NATIVE) Object.assign(NEED,{rover:5,bennu:8,jezero:11}); // the Titan lake has no star count there: only the story opens it
+// the app tells a story (story.js), so its big missions open one by one. The Mars Rover is one of the free missions (shop.js), so it is open from the start
+if(NATIVE) Object.assign(NEED,{bennu:8,jezero:11}); // the Titan lake has no star count there: only the story opens it
 const DOCKLIMR={tol:1.2,vc:.35,vl:.25,sway:1.2};   // rescue return: tired crew, gentler limits
 const DOCKPAR={easy:75,realistic:85,hard:150};
 const DAILY_TRIES=3;
@@ -376,6 +380,8 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem('softlanding.v1')) || {}; } catch(e) { saved = {}; }
 let cfg = Object.assign({}, DEFAULT_CFG, saved.cfg||{}); if(!saved.v7) cfg.look='real';
 if(!saved.v6&&cfg.voice==='full') cfg.voice='normal';
+let SHOP=null;   // the full game purchase (shop.js), app only
+const paid=w=>!!SHOP&&SHOP.paid(w.id);   // needs the full game, whatever the stars say
 let SC=null, TL=null, MG=null, CT=null;   // the second career (second.js) and the telescope missions (telescope.js), set up once the rest is ready
 let career = saved.career || {budget: DIFF[cfg.difficulty].budget, score:0};
 let best = saved.best || {};
@@ -2254,7 +2260,7 @@ function finish(){
     if(cfg.budget==='on') career.budget=Math.max(0,round1(career.budget-res.cost));
     G.crashes[key]=(G.crashes[key]||0)+1;
   }
-  res.opened=WORLDS.filter(w=>isOpen(w)&&before.indexOf(w)<0).map(w=>w.name);
+  res.opened=WORLDS.filter(w=>isOpen(w)&&!paid(w)&&before.indexOf(w)<0).map(w=>w.name);
   if(STY) res.story=STY.after(r.world,res.ok,was);
   save(); showResults();
 }
@@ -2369,14 +2375,14 @@ function shareDaily(){
   if(navigator.share){ try{ navigator.share({text}).catch(e=>{ if(!e||e.name!=='AbortError') copy(); }); return; }catch(e){} } copy();
 }
 function renderCareer(){
-  G.mode='career'; const ts=totalStars(), mx=WORLDS.length*3, next=WORLDS.filter(w=>!isOpen(w)&&!lake(w)).sort((a,b)=>NEED[a.id]-NEED[b.id])[0], q=dailyRec();
+  G.mode='career'; const ts=totalStars(), mx=WORLDS.length*3, next=WORLDS.filter(w=>!isOpen(w)&&!paid(w)&&!lake(w)).sort((a,b)=>NEED[a.id]-NEED[b.id])[0], q=dailyRec();
   const grp=[['land','Explore'],['mine','Mine'],['dock','Station'],['rescue','Rescue']];
   showUiScreen(`<div class="screen"><div class="row"><button class="btn small" data-act="back">Worlds</button><div class="grow"></div></div><h2>Career</h2>
     <div class="facts"><div><small>Stars</small><b class="gold">${ts} of ${mx}</b></div><div><small>Total score</small><b>${career.score.toLocaleString()}</b></div>
       <div><small>Missions flown</small><b>${career.flights}</b></div><div><small>Successful</small><b>${career.flights?Math.round(100*career.wins/career.flights)+'%':'None yet'}</b></div>
       <div><small>Daily streak</small><b>${q.last===dayKey()||q.last===dayKey(-1)?q.streak:0}</b></div><div><small>Best daily</small><b>${q.top?q.top.toLocaleString():'None yet'}</b></div></div>
     <div class="bar" style="flex:none"><i style="width:${100*ts/mx}%;background:var(--gold)"></i></div>
-    <p class="sub">${cfg.budget!=='on'?(next?`Free play is on. ${next.name} still needs ${NEED[next.id]} stars.`:'Free play is on, so every world is open.'):next?`${NEED[next.id]-ts} more ${NEED[next.id]-ts===1?'star opens':'stars open'} ${next.name}.`:'Every world is open.'}</p>
+    <p class="sub">${cfg.budget!=='on'?(next?`Free play is on. ${next.name} still needs ${NEED[next.id]} stars.`:'Free play is on, so every world is open.'):next?`${NEED[next.id]-ts} more ${NEED[next.id]-ts===1?'star opens':'stars open'} ${next.name}.`:SHOP&&SHOP.locked()?'The full game opens every other mission.':'Every world is open.'}</p>
     ${NATIVE?`<button class="up" data-act="patches" style="flex:none"><span><b>Mission patches</b><small>One for every mission, and gold for a perfect flight</small></span><span class="px">${patchCount()[0]} of ${WORLDS.length}</span></button>`:''}
     <h3>Rescue medals</h3><div class="stack">${Object.keys(MEDALS).map(m=>{ const n=career.medals[m]||0; return `<div class="crow ${n?'':'off'}"><span><b>${m}</b><small>${MEDALS[m]}</small></span><span class="px">${n?'x'+n:'Not yet'}</span></div>`; }).join('')}</div>
     ${grp.map(g=>`<h3>${g[1]}</h3><div class="stack">${WORLDS.filter(w=>w.kind===g[0]||(g[0]==='land'&&(w.kind==='probe'||w.kind==='climb'))||(g[0]==='mine'&&(w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'))||(g[0]==='dock'&&(w.kind==='eva'||w.kind==='jet'))).sort((a,b)=>NEED[a.id]-NEED[b.id]).map(w=>`<div class="crow ${isOpen(w)?'':'off'}"><span><b style="color:${w.color}">${w.name}</b><small>${isOpen(w)?bestFor(w):NEED[w.id]+' stars to unlock'}</small></span><span class="px">${starStr(career.stars[w.id]||0)}</span></div>`).join('')}</div>`).join('')}
@@ -2394,8 +2400,8 @@ const starSum=()=>[totalStars(),WORLDS.length*3];
 /* what to do next: the story's mission, then a place never flown, then the one with the most stars left */
 function nextGoal(two){
   if(two) return SC.goal();
-  const L=WORLDS.filter(w=>isOpen(w)&&!need3(w)&&!(w.kind==='climb'&&!CL)).sort((a,b)=>NEED[a.id]-NEED[b.id]), sid=STY&&STY.next(), sw=sid&&L.find(w=>w.id===sid), w=sw&&!starsOf(sid)?sw:L.find(w=>!starsOf(w.id))||L.slice().sort((a,b)=>starsOf(a.id)-starsOf(b.id)).find(w=>starsOf(w.id)<3);
-  if(!w) return null; const lk=WORLDS.filter(q=>!isOpen(q)&&!lake(q)).sort((a,b)=>NEED[a.id]-NEED[b.id])[0], n=lk?NEED[lk.id]-totalStars():0, k=starsOf(w.id);
+  const L=WORLDS.filter(w=>isOpen(w)&&!paid(w)&&!need3(w)&&!(w.kind==='climb'&&!CL)).sort((a,b)=>NEED[a.id]-NEED[b.id]), sid=STY&&STY.next(), sw=sid&&L.find(w=>w.id===sid), w=sw&&!starsOf(sid)?sw:L.find(w=>!starsOf(w.id))||L.slice().sort((a,b)=>starsOf(a.id)-starsOf(b.id)).find(w=>starsOf(w.id)<3);
+  if(!w) return null; const lk=WORLDS.filter(q=>!isOpen(q)&&!paid(q)&&!lake(q)).sort((a,b)=>NEED[a.id]-NEED[b.id])[0], n=lk?NEED[lk.id]-totalStars():0, k=starsOf(w.id);
   return {id:w.id,act:'pick',n:w.name,s:n>0?`${n} more ${n===1?'star opens':'stars open'} ${lk.name}`:k?`${3-k} ${k===2?'star':'stars'} left to earn here`:'Not flown yet'};
 }
 function careerTabs(two){
@@ -2411,20 +2417,22 @@ function toolsHTML(){
 }
 function worldCard(w,nx,o){
   o=o||{}; const n=o.n||w.name, sub=o.w||(w.g===0?'Zero gravity':U.g(w.g)), tag=nx?'<em>Next</em>':'';
+  if(paid(w)) return `<button class="card paid" style="--c:${w.color}" data-act="pick" data-id="${w.id}">${planetSvg(w)}<b>${n}</b><span>${sub}</span><span class="tag">Full game</span><span>${best[w.id]?bestFor(w):isOpen(w)?w.diff:lockTxt(w)}</span></button>`;
   if(!isOpen(w)) return `<button class="card lock" style="--c:${w.color}" data-act="locked" data-id="${w.id}">${planetSvg(w)}<b>${n}</b><span>${sub}</span><span class="tag">${lockTxt(w)}</span><span>${lake(w)?'':'You have '+totalStars()}</span></button>`;
   const no=need3(w); return `<button class="card${no?' lock':''}${nx?' next':''}" style="--c:${w.color}" data-act="${no?'need3':'pick'}" data-id="${w.id}">${tag}${planetSvg(w)}<b>${n}</b><span>${sub}</span><span class="tag">${w.diff} ${starStr(career.stars[w.id]||0)}</span><span>${no?need3Txt():bestFor(w)}</span></button>`;
 }
 function renderSelect(){
   const bud=cfg.budget==='on'?fmtM(career.budget):'Free play', two=!!SC&&SC.two(), rk=w=>(w.kind==='rover')*3+(w.kind==='titan')*2+(w.kind==='bennu');
-  const list=WORLDS.concat(RETRO).filter(w=>ONLY?ONLY.includes(w.id):tabOf(w)===G.tab&&!(w.kind==='climb'&&!CL)).sort((a,b)=>!isOpen(a)-!isOpen(b)||!!a.flat-!!b.flat||NEED[a.id]-NEED[b.id]||rk(b)-rk(a)), dw=dailyWorld(), dq=dailyRec(), left=DAILY_TRIES-dq.tries, nx=ONLY?null:nextGoal(two);
+  const list=WORLDS.concat(RETRO).filter(w=>ONLY?ONLY.includes(w.id):tabOf(w)===G.tab&&!(w.kind==='climb'&&!CL)).sort((a,b)=>paid(a)-paid(b)||!isOpen(a)-!isOpen(b)||!!a.flat-!!b.flat||NEED[a.id]-NEED[b.id]||rk(b)-rk(a)), dw=dailyWorld(), dq=dailyRec(), left=DAILY_TRIES-dq.tries, nx=ONLY?null:nextGoal(two);
   const broke=cfg.budget==='on'&&career.budget<5, tabSum=k=>{ const L=WORLDS.filter(w=>tabOf(w)===k); return L.reduce((t,w)=>t+starsOf(w.id),0)+' of '+L.length*3; };
   const info=G.tab==='mine'?'Explore Mars with a rover and drone, fly a drone across Titan, grab a piece of asteroid Bennu, or land on an asteroid and '+(boreOn()?'drill a core':'play the drill rhythm')+'.':G.tab==='rescue'?'Land at a crew site, board survivors before their oxygen runs out, then fly them to orbit. More crew means more fuel.':G.tab==='dock'?'Dock with the space station, put on a suit and step outside, or just fly around it.':'Every world uses its real surface gravity.';
   showUiScreen(`<div class="screen">
     <div class="row"><h2 class="grow">Worlds</h2><span class="chip">${bud}</span><button class="btn small" data-act="settings" data-back="select" aria-label="Settings">Settings</button></div>
     ${careerTabs(two)}${SC?SC.selHTML():''}
     ${nx?`<button class="up goal" data-act="${nx.act}" ${nx.id?`data-id="${nx.id}"`:''}><span><b>Next: ${nx.n}</b><small>${nx.s}</small></span><span class="px">Go</span></button>`:''}
+    ${SHOP?SHOP.rowHTML():''}
     ${toolsHTML()}
-    ${ONLY?'<p class="sub">Test build with '+list.length+' missions.</p>':`<button class="up daily" data-act="daily"><span><b>Daily challenge: ${dw.name}</b><small>${dq.best?'Your best '+dq.best.toLocaleString():'Same mission for everyone today'}</small></span><span class="px">${left>0?left+(left===1?' try':' tries'):'Done'}</span></button>`}
+    ${ONLY?'<p class="sub">Test build with '+list.length+' missions.</p>':`<button class="up daily" data-act="daily"><span><b>Daily challenge: ${dw.name}</b><small>${dq.best?'Your best '+dq.best.toLocaleString():'Same mission for everyone today'}</small></span><span class="px">${SHOP&&SHOP.locked()?'Full game':left>0?left+(left===1?' try':' tries'):'Done'}</span></button>`}
     ${two?SC.listHTML(nx):`${ONLY?'':`<div class="tabs">${TABS.map(t=>`<button class="${G.tab===t[0]?'on':''}" data-act="tab" data-v="${t[0]}">${t[1]}<small>${tabSum(t[0])}</small></button>`).join('')}</div><p class="sub">${info}</p>`}
     ${TL&&TL.at('main')&&G.tab==='dock'?TL.rowHTML():''}
     <div class="grid">${list.map(w=>worldCard(w,nx&&nx.id===w.id)).join('')}</div>`}
@@ -2540,7 +2548,7 @@ function showResults(){
     <div class="row"><span class="sub">${w.name}</span><div class="grow"></div><span class="sub">${SEAS[w.id]?'':'Seed '+G.seed}</span></div>
     ${head}${SC&&!G.chal&&!res.story?SC.resHTML(w,res):''}${rewardHTML(w,res)}${res.ok&&!G.chal?flightResHTML(r,res):''}${res.ok?goalsHTML(w,res.mask):''}${r.mode==='dock'&&res.ok&&res.kind==='dock'?factHTML(res):''}${res.ok&&w.coast?padFact(r):''}${res.ok&&res.kind==='eva'?evaFact():''}${res.opened&&res.opened.length?`<p class="good"><b>Unlocked: ${res.opened.join(', ')}</b></p>`:''}${body}${res.story?STY.resHTML(w)+retry.replace('primary big',''):retry}${STY&&!res.ok?STY.lostHTML(w):''}
     ${broke?'<button class="btn warn" data-act="bailout2">Request a bailout (+$12.0M, -500 score)</button>':''}
-    <button class="btn" data-act="quit">${G.story?'Back to the chapters':'Back to worlds'}</button></div></div>`);
+    ${SHOP&&!G.story?SHOP.resHTML(w,res.ok):''}<button class="btn" data-act="quit">${G.story?'Back to the chapters':'Back to worlds'}</button></div></div>`);
 }
 const THREED=typeof THREE!=='undefined';
 function segHTML(label,key,opts,now=cfg[key]){
@@ -2580,6 +2588,7 @@ function renderSettings(){
     ${STY&&STY.had('x_intro')&&G.back!=='pause'?'<button class="btn" data-act="intro" data-from="settings">Watch the intro</button>':''}
     <button class="btn" data-act="replaytut">Replay tutorial</button>
     <button class="btn warn" data-act="resetcareer">Reset career budget and scores</button>
+    ${SHOP&&G.back!=='pause'?SHOP.setHTML():''}
     ${NATIVE&&NATIVE.testSound?'<button class="btn" data-act="soundtest">Sound test</button>':''}
     ${NATIVE&&NATIVE.open?'<div class="row"><button class="btn grow" data-act="link" data-k="support">Support</button><button class="btn grow" data-act="link" data-k="privacy">Privacy policy</button></div>':''}
   ${verHTML}
@@ -2609,6 +2618,7 @@ ui.addEventListener('input',e=>{
   else if(t.dataset&&t.dataset.k==='voiceVol'){ cfg.voiceVol=parseFloat(t.value); save(); }
 });
 function act(a,d){
+  if(SHOP&&(SHOP.act(a))) return; if(SHOP&&SHOP.stops(a,d)){ SHOP.open(a,d); return; }
   redraw.d=d;
   switch(a){
     case 'play': if(!G.seen) startTutorial(); else goSelect(); break;
@@ -6737,6 +6747,9 @@ function frame(now){
 /* ---------- the story: intro, order of missions, chapter page. It is in story.js ---------- */
 STY=NATIVE&&!ONLY&&window.SLStory?SLStory({more:()=>SC?SC.storyHTML():'',G,GL,THREE:THREED?THREE:null,WBY,clamp,lerp,TAU,ui,loadImg,save,talk,hush,tone,hiss:pbHiss,makeSky,updateSky,clearScene,orbitStars,orbitEarth,tex:mkTex,lander:g=>buildLanderReal(g,shipVis()),career:()=>career,logo:BRAND&&BRAND.logo,
   W:()=>W,H:()=>H,show:showUiScreen,leave,launch:()=>{ newWorldSeed(); G.sel={}; launch(); },tutorial:startTutorial,pick:id=>act('pick',{id}),stars:id=>starStr(career.stars[id]||0)}):null;
+/* ---------- the full game: free missions and the purchase screen are in shop.js ---------- */
+SHOP=NATIVE&&NATIVE.shop&&window.SLShop&&!ONLY?SLShop({G,ui,act,show:showUiScreen,leave,toast,chime,shop:NATIVE.shop,count:()=>WORLDS.length,world:()=>G.world&&G.world.id,reached:id=>isOpen(WBY[id]),title:renderTitle,select:goSelect,chapters:()=>STY?STY.page():goSelect(),
+  refresh:()=>{ if(G.mode==='select'&&whereAt()==='select') renderSelect(); }}):null;
 /* ---------- boot ---------- */
 resize(); initPreview(); PREV.r=newRun(WBY.moon,'TITLE',{}); applyGfx(); renderTitle();
 requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame);});

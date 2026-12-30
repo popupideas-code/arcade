@@ -4,8 +4,9 @@ import Foundation
 enum TestBuild {
     static let worlds: [String]? = nil
     /// Debug builds, the ones run from Xcode, open every world and show the frame rate. TestFlight and App Store builds are Release, so they never do.
+    /// `SL_SHOP=1` keeps the full game locked in a debug build, to try the purchase.
     #if DEBUG
-    static let opensAllWorlds = true
+    static let opensAllWorlds = ProcessInfo.processInfo.environment["SL_SHOP"] == nil
     static let showsFrameRate = true
     #else
     static let opensAllWorlds = false
