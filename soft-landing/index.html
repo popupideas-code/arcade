@@ -1445,7 +1445,8 @@ function buildBoreRig(r){
   const gl=mkGlow(0xff7a30,0,2.6); g.add(gl); g.position.set(r.L.x,r.patch.y,4.7); GL.grp.add(g); GL.rig={g,hd,au,an,bit,gl,sp:0,ow:g};
 }
 function poseBore(r){
-  const m=mine, dt=GL.dt; if(!GL.rig||GL.rig.ow.parent!==GL.grp) buildBoreRig(r); const G3=GL.rig, R=m.R, q=R.drill, u=m.phase==='ready'?0:m.phase==='arm'?m.u:1, on=m.phase==='run'&&!q.car, c=GL.camera, gy=r.patch.y;
+  const m=mine, dt=GL.dt; if(!GL.rig||GL.rig.ow.parent!==GL.grp) buildBoreRig(r); for(const q of GL.pads) for(const l of q.g.userData.lights||[]) l.visible=false;   // up close the site's lights would glare
+  const G3=GL.rig, R=m.R, q=R.drill, u=m.phase==='ready'?0:m.phase==='arm'?m.u:1, on=m.phase==='run'&&!q.car, c=GL.camera, gy=r.patch.y;
   G3.sp+=((on?1.5+q.w*17:m.phase==='arm'?3:0)-G3.sp)*Math.min(1,dt*6); G3.au.rotation.y-=G3.sp*dt; G3.an.forEach((a,i)=>{ a.position.y=lerp(2.6,-.55,sst(.02+i*.05,.2+i*.05,u)); a.visible=u>0; });
   const dep=m.deeper?1:0; G3.hd.position.y=lerp(7.15,6.3,sst(.3,1,u))-(m.phase==='choice'?1:q.dep)*4.6+(on&&q.ham>0?Math.sin(clock*90)*.06:0); const ht=clamp(q.heat*1.25-.25,0,1)+(q.ham>0?.35:0); G3.bit.emissive.setRGB(.9*ht,.25*ht,.05*ht); G3.gl.position.set(0,.3,.3); G3.gl.material.opacity=ht*.8;
   HDU.eng.value.set(r.L.x,gy+1,5.6,ht*1.2);
@@ -3736,7 +3737,7 @@ function stepGear(r,S,dt){
 /* makes a landing site easy to spot from far away: walls of light around it and a tall beam in the middle, in the color of the site */
 function padLight(p,c,pg,hz){
   const fade=mkTex('padfade',4,128,x=>{ const g=x.createLinearGradient(0,0,0,128); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.55,'rgba(255,255,255,.16)'); g.addColorStop(1,'rgba(255,255,255,.8)'); x.fillStyle=g; x.fillRect(0,0,4,128); }), col=c.clone().lerp(new THREE.Color(0xffffff),.12);
-  const wall=(w,h,x,z,ry,op)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:fade,color:col,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,fog:false})); m.position.set(x,h/2+.1,z); m.rotation.y=ry; pg.add(m); };
+  const wall=(w,h,x,z,ry,op)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:fade,color:col,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,fog:false})); m.position.set(x,h/2+.1,z); m.rotation.y=ry; pg.add(m); (pg.userData.lights=pg.userData.lights||[]).push(m); };
   wall(p.w,5.5,0,-hz,0,.85); wall(p.w,2.6,0,hz,0,.5); for(const s of [-1,1]) wall(hz*2,5.5,s*p.w/2,0,Math.PI/2,.8); wall(1.5,85,0,-hz,0,.6);
 }
 /* the deck: dark, with a wide painted border, a target and landing stripes, so it reads against any ground */
