@@ -748,7 +748,7 @@ function voiceFlight(r){
   const L=r.L, lim=r.lim, alt=altOf(r), sv=-L.vy, v=r.vc||(r.vc={prev:alt,started:false,f25:false,f10:false,f0:false,heat:false});
   if(!v.started&&r.t>.4){
     v.started=true;
-    if(r.mode!=='liftoff'&&!r.tutorial&&!storyOpen()) say('Mission control. '+r.world.name+' descent. Gravity '+r.world.g.toFixed(r.world.g<.1?3:2)+'. You are go for landing.','start_'+r.world.id,0,'info');
+    if(r.mode!=='liftoff'&&!r.tutorial&&!storyOpen()) say('Mission control. '+r.world.name+' descent. Gravity '+r.world.g.toFixed(r.world.g<.1?3:2)+'. You are go for landing.','start_'+(r.world.id==='retro'?'vesta':r.world.id),0,'info');
   }
   if(r.mode==='liftoff'||r.mode==='ascent'||(NATIVE&&!v.started)){ v.prev=alt; return; }   // the app's opening line goes first
   for(const th of [200,100,50,30,20,10]){
@@ -1100,8 +1100,10 @@ function aidCue(r,dt){
   const h=Math.max(0,L.y-6-gy-Math.max(0,v)*.45), vt=r.lim.vy*.6, go=clamp(Math.min(Math.sqrt(side*ad),ad*.16),1.2,low?2.4:16), top=Math.min(Math.sqrt(vt*vt+.5*a*h),far?Math.max(ad>p.w*.5?0:vt*.5,h/(ad/go+2)):99);
   const e=(far?Math.sign(dx)*go:0)-L.vx, lim=far?Math.max(low?.5:1,go*.2):low?1:2, on=q.lean&&Math.sign(e)===q.lean?lim*.3:lim, lean=Math.abs(e)>on&&(h>5||ad>p.w*.5)&&!(low&&v<-1.5)?Math.sign(e):0;
   const push=lean&&L.th*lean>.12&&v>(low?-1.5:Math.min(top*.5,.4)), vp=v+(q.cue==='hold'?-(q.pow<1?3:a):g)*.3;   // people need a moment to react, so judge the speed that moment later
-  const c=push||vp>(q.cue==='hold'?top*.55:top)?'hold':!lean&&(v<-.4||low&&v<Math.min(top*.3,.5))?'down':'';
-  q.pow=h<40&&v<top*1.3?clamp((g+3)/r.thrust,.3,1):1;   // close to the ground the engine pushes more gently, so a late release doesn't throw the ship back up
+  // where gravity is strong, letting go for a moment is already too long. So over the pad the engine eases off by itself, and one long hold sets the ship down
+  const end=g>2&&h<14&&ad<p.w*.5&&v>0, set=vt*.75, mk=NATIVE?1/(1-.2*(1-clamp(r.fuel/r.fuelMax,0,1))):1;
+  const c=push||vp>(q.cue==='hold'?top*.55:top)||end&&(q.cue==='hold'||v>set)?'hold':!lean&&Math.abs(L.th)<.12&&(v<-.4||low&&v<Math.min(top*.3,1))?'down':'';
+  q.pow=end&&v<top*1.3?clamp((g+(v-set)*2.5)/(r.thrust*mk),.2,1):h<40&&v<top*1.3?clamp((g+3)/r.thrust,.3,1):1;   // close to the ground the engine pushes more gently, so a late release doesn't throw the ship back up
   q.lt+=dt; if(lean!==q.lean&&q.lt>.2){ q.lean=lean; q.lt=0; }
   q.t+=dt; if(c!==q.cue&&(q.t>.25||c==='hold')){ if(c==='hold'&&q.t>1.5){ tone(880,.09,'triangle',.08); buzz(25); } q.cue=c; q.t=0; }
 }
@@ -1126,7 +1128,7 @@ function stepFlight(dt){
   if(!r||r.state!=='fly') return;
   const L=r.L, w=r.world;
   r.t+=dt;
-  if(r.mode==='ascent'&&cfg.assist==='on'&&r.asc){ const c=aCtl(r.asc,r.asx,L.y-6-r.asc.y0,L.vx,L.vy,w.g,r.thrust); L.th+=clamp(c.th-L.th,-1.75*dt,1.75*dt); L.om=0; }
+  if(r.mode==='ascent'&&cfg.assist==='on'&&r.asc){ const c=aCtl(r.asc,r.asx,L.y-6-r.asc.y0,L.vx,L.vy,ascG(r.asc,w.g,L.vx,L.y-6-r.asc.y0),r.thrust); L.th+=clamp(c.th-L.th,-1.75*dt,1.75*dt); L.om=0; }
   else if(cfg.controls==='tilt' && tilt.ok){
     const tgt=clamp(tilt.deg*cfg.tiltSens*Math.PI/180,-1.2,1.2), dmax=2.6*dt;
     L.th+=clamp(tgt-L.th,-dmax,dmax); L.om=0;
@@ -1142,10 +1144,10 @@ function stepFlight(dt){
   if(L.dthr>0) r.fuel=Math.max(0,r.fuel-1.2*r.burn*r.vent*L.dthr*dt);
   // rocket equation in small: the ship gets lighter as fuel burns, so the same engine pushes harder
   const mk=NATIVE&&r.mode!=='ascent'?1/(1-.2*(1-clamp(r.fuel/r.fuelMax,0,1))):1, T=(r.thrust*L.thr-r.thrust*r.vent*L.dthr)*mk;
-  let ax=T*Math.sin(L.th), ay=T*Math.cos(L.th)-w.g;
+  let ax=T*Math.sin(L.th), ay=T*Math.cos(L.th)-(r.mode==='ascent'&&r.asc?ascG(r.asc,w.g,L.vx,L.y-6-r.asc.y0):w.g);
   if(w.drag){ const sp=Math.hypot(L.vx,L.vy), dk=w.drag*(r.mode==='ascent'&&r.asc?Math.exp(-Math.max(0,L.y-6-r.asc.y0)/150):1); ax-=dk*sp*L.vx; ay-=dk*sp*L.vy; }
-  if(w.wind) ax+=windAt(r);
-  L.vx+=ax*dt; L.vy+=ay*dt; L.x+=L.vx*dt; L.y+=L.vy*dt;
+  if(w.wind) ax+=windAt(r)*(r.mode==='ascent'&&r.asc?Math.exp(-Math.max(0,L.y-6-r.asc.y0)/150):1);
+  L.vx+=ax*dt; L.vy+=ay*dt; if(r.mode==='ascent'&&r.asc) L.vy=ascTrim(r.asc,L.y-6-r.asc.y0,L.vx,L.vy,dt); L.x+=L.vx*dt; L.y+=L.vy*dt;
   if(r.pb){ pbStep(r,dt); return; }
   L.x=wrapX(L.x,r.T.W);
   if(r.leak&&r.mode==='fly'){ r.fuel=Math.max(0,r.fuel-r.leak*dt); if(Math.random()<dt*14) r.particles.push({x:L.x+3,y:L.y-1,vx:L.vx+1+Math.random()*2,vy:L.vy-1-Math.random()*2,a:0,va:0,l:.5,life:.7}); }
@@ -1937,6 +1939,16 @@ function crewDanger(r){
   }
 }
 /* ---- ascent path (game units, real numbers on the gauges) ---- */
+// The faster the ship flies around the world, the less it falls. At orbit speed it doesn't fall at all, which is what an orbit is
+const ascG=(A,g,vx,y)=>g*(1-Math.pow(clamp(vx/A.Vend,0,1),2)*clamp(1-(y-A.Hend)/(A.rad*8),0,1));   // too high up it still sinks back, so a ship that overshoots isn't lost
+// close to orbit the ship's guidance trims the height by itself, so holding it steady takes no fuel
+function ascTrim(A,y,vx,vy,dt){ const e=A.Hend-y; if(vx<A.Vend*.8||e>A.rad*3) return vy; return approach(vy,clamp(e*.2,-A.lvl*3,A.lvl*.7),A.trim*dt); }
+// what still keeps the ship from orbit: '' when all is well
+function ascOff(A,y,vx,vy){
+  const dy=y-A.Hend, tol=A.rad*1.6;
+  if(vx>A.Vend*1.3) return 'fast'; if(dy>tol) return 'high'; if(dy<-tol) return 'low'; if(vx<A.Vend*.9) return 'slow'; if(Math.abs(vy)>A.lvl) return vy>0?'up':'down'; return '';
+}
+const ASC_FIX={fast:'Too fast. Point the ship backward and burn.',high:'Too high. Point past level, toward the ground, and burn.',low:'Too low. Point up a little and burn.',slow:'Too slow. Point sideways and hold Thrust.',up:'Still climbing. Point the ship level.',down:'Sinking. Point up a little and burn.'};
 function aPathY(A,d){ const u=clamp(d/A.Xend,0,1); return A.C+(A.Hend-A.C)*(1-(1-u)*(1-u)); }
 function aPathSlope(A,d){ const u=clamp(d/A.Xend,0,1); return 2*(A.Hend-A.C)/A.Xend*(1-u); }
 function aPathSpeed(A,d){ return lerp(A.Vend*.3,A.Vend,Math.pow(clamp(d/A.Xend,0,1),.8)); }
@@ -1950,26 +1962,27 @@ function aCtl(A,d,y,vx,vy,g,T){
 function aSimT(A,r,n){
   const w=r.world, g=w.g, T=r.thrustBase/(1+.18*n), dt=1/30; let d=0,y=0,vx=0,vy=0,th=0,acc=0,burn=0,okT=0;
   for(let i=0;i<30*260;i++){
-    const c=aCtl(A,d,y,vx,vy,g,T); th+=clamp(c.th-th,-1.75*dt,1.75*dt);
+    const ge=ascG(A,g,vx,y), c=aCtl(A,d,y,vx,vy,ge,T); th+=clamp(c.th-th,-1.75*dt,1.75*dt);
     acc+=c.f; let on=0; if(acc>=1){ on=1; acc-=1; }
-    let ax=T*on*Math.sin(th), ay=T*on*Math.cos(th)-g;
+    let ax=T*on*Math.sin(th), ay=T*on*Math.cos(th)-ge;
     if(w.drag){ const sp=Math.hypot(vx,vy), dk=w.drag*Math.exp(-Math.max(0,y)/150); ax-=dk*sp*vx; ay-=dk*sp*vy; }
-    vx+=ax*dt; vy+=ay*dt; d+=vx*dt; y+=vy*dt; if(y<0){ y=0; if(vy<0) vy=0; }
+    vx+=ax*dt; vy=ascTrim(A,y,vx,vy+ay*dt,dt); d+=vx*dt; y+=vy*dt; if(y<0){ y=0; if(vy<0) vy=0; }
     burn+=on*dt;
-    if(d>=A.Xend){ const ok=vx>=A.Vend*.9&&vx<=A.Vend*1.3&&Math.abs(vy)<=A.lvl&&Math.abs(y-A.Hend)<=A.rad*1.6; okT=ok?okT+dt:0; if(okT>.6) return burn; }
+    okT=ascOff(A,y,vx,vy)?0:okT+dt; if(okT>.6) return burn;
     if(d>A.Xend*2.2) return Infinity;
   }
   return Infinity;
 }
+const ASC_SPARE=1.5;   // fuel for a flawless climb, times this
 function ascPlan(r,extra){
   const w=r.world, a0=r.thrustBase, Vend=clamp(a0*14,30,80);
-  const A={Vend,Hend:Vend*8.5,Xend:Vend*32,lvl:Math.max(2.5,Vend*.07),rad:({easy:30,realistic:22,hard:15}[dif()])*(.5+.5*Vend/80),rings:[],T:[],C:0};
+  const A={Vend,Hend:Vend*8.5,Xend:Vend*32,lvl:Math.max(2.5,Vend*.07),trim:{easy:4,realistic:3,hard:2}[dif()],rad:({easy:30,realistic:22,hard:15}[dif()])*(.5+.5*Vend/80),rings:[],T:[],C:0};
   const x0=r.L.x, y0=r.patch?r.patch.y:groundAt(r.T,x0); let hi=0; for(let d=0;d<=A.Xend*.6;d+=8) hi=Math.max(hi,groundAt(r.T,x0+d)-y0); A.C=hi>4?hi+20:0; A.Hend=Math.max(A.Hend,A.C+120); A.y0=y0;
   for(let i=1;i<=12;i++){ const d=A.Xend*i/12; A.rings.push({d,y:aPathY(A,d),st:null}); }
   for(let n=0;n<=w.crew;n++) A.T.push(aSimT(A,r,n));
-  const base=A.T[Math.min(w.cap,w.crew)], dm={easy:1.15,realistic:1,hard:.9}[dif()];
-  A.Fs=(isFinite(base)?base:60)*1.25*dm*(1+.1*hl('eff'))*(1+.12*(hl('bay')+(r.up&&r.up.bay?1:0)))*(extra||1);
-  A.limit=0; for(let n=0;n<=w.crew;n++) if(A.T[n]<=A.Fs/1.25*1.001) A.limit=n;
+  const base=A.T[Math.min(w.cap,w.crew)], dm={easy:1.22,realistic:1,hard:.9}[dif()];
+  A.Fs=(isFinite(base)?base:60)*ASC_SPARE*dm*(1+.1*hl('eff'))*(1+.12*(hl('bay')+(r.up&&r.up.bay?1:0)))*(r.up&&r.up.fuel?1.3:1)*(extra||1);
+  A.limit=0; for(let n=0;n<=w.crew;n++) if(A.T[n]<=A.Fs/ASC_SPARE*1.001) A.limit=n;
   return A;
 }
 function seatsFor(w){
@@ -2083,8 +2096,8 @@ function buildAscRings(r){
   GL.rings=null; if(!GL.on||!GL.grp||typeof THREE==='undefined') return;
   const A=r.asc, g=new THREE.Group(), list=[];
   for(const q of A.rings){ const pts=[]; for(let i=0;i<40;i++){ const a=i/40*TAU, b=(i+1)/40*TAU; pts.push(q.d+Math.cos(a)*A.rad,q.y+Math.sin(a)*A.rad,0,q.d+Math.cos(b)*A.rad,q.y+Math.sin(b)*A.rad,0); } let m=mkSolid(pts,0xfbe9d0,.7); if(GL.real){ m=new THREE.Mesh(new THREE.TorusGeometry(A.rad,A.rad*.035,8,48),new THREE.MeshBasicMaterial({color:0xfbe9d0,transparent:true,opacity:.7})); m.position.set(q.d,q.y,0); } g.add(m); list.push(m); }
-  const y0=A.Hend-A.rad*1.6, y1=A.Hend+A.rad*1.6, xe=A.Xend+A.Vend*14;
-  g.add(mkSolid([A.Xend,y0,0,A.Xend,y1,0, A.Xend,y1,0,xe,y1,0, A.Xend,y0,0,xe,y0,0],0x5dff8a,.85));
+  const y0=A.Hend-A.rad*1.6, y1=A.Hend+A.rad*1.6, xs=A.Xend*.75, xe=A.Xend*2.4;
+  g.add(mkSolid([xs,y0,0,xs,y1,0, xs,y1,0,xe,y1,0, xs,y0,0,xe,y0,0],0x5dff8a,.85));
   const pp=[]; for(let i=0;i<60;i++){ const d0=A.Xend*i/60, d1=A.Xend*(i+.5)/60; pp.push(d0,aPathY(A,d0),0,d1,aPathY(A,d1),0); } g.add(mkSolid(pp,0x35e0c9,.45));
   if(GL.real) g.children.forEach(o=>{ if(o.isLineSegments){ o.material.blending=THREE.NormalBlending; o.material.opacity=.95; } });
   GL.grp.add(g); GL.rings={g,list};
@@ -2109,7 +2122,7 @@ function startAscent(){
   buildAscRings(r); buildStageLeft(r);
   G.mode='fly'; setControls(true); $('#pausebtn').hidden=false; inp.thrust=inp.left=inp.right=inp.down=false; acc=0;
   if(!G.seenAscent){ G.paused=true; setControls(false); $('#pausebtn').hidden=true; showUiScreen(`<div class="screen dim"><div class="grow"></div><div class="panel"><h2>Fly to orbit</h2>
-    <div class="stack" style="gap:6px;font-size:19px"><div><b>Lift off.</b> Hold Thrust. Your landing legs stay behind.</div><div><b>Follow the rings.</b> Tilt with the arrows and fly through each ring. Clean rings build a streak.</div><div><b>Level off.</b> At the green gate, fly level at orbit speed. Hold it there to reach orbit.</div><div><b>Bonus.</b> The small button drops dead weight once. Drop it mid-burn for the best effect.</div></div>
+    <div class="stack" style="gap:6px;font-size:19px"><div><b>Lift off.</b> Hold Thrust. Your landing legs stay behind.</div><div><b>Follow the rings.</b> Tilt with the arrows and fly through each ring. Clean rings build a streak.</div><div><b>Level off.</b> Between the green lines, fly level until both bars turn green. You are in orbit, wherever that happens.</div><div><b>Bonus.</b> The small button drops dead weight once. Drop it mid-burn for the best effect.</div></div>
     <button class="btn primary big" data-act="ascgo">Lift off</button></div></div>`); }
   else { G.paused=false; showUiScreen(''); say(n>resc.limit?'Your passengers weigh more than your optimism.':'Liftoff when ready. Follow the rings.',n>resc.limit?'as0o':'as0',0,'info'); }
 }
@@ -2124,17 +2137,20 @@ function ascentStep(r,dt){
     A.next++;
   }
   if(L.vx>A.Vend*1.35){ A.msgT=(A.msgT||0)-dt; if(A.msgT<=0){ A.msgT=10; { const si=Math.floor(Math.random()*SNARK.length); say(SNARK[si],'sn'+si,0,'warn'); } } }
+  // orbit counts wherever the ship reaches it, on the path or past the end of it
+  A.off=ascOff(A,y,L.vx,L.vy); A.okT=A.off?Math.max(0,A.okT-dt*2):A.okT+dt;
+  if(A.okT>.6){ ascentDone(r); return; }
   if(r.asx>=A.Xend){
-    const ok=L.vx>=A.Vend*.9&&L.vx<=A.Vend*1.3&&Math.abs(L.vy)<=A.lvl&&Math.abs(y-A.Hend)<=A.rad*1.6; A.okT=ok?A.okT+dt:0;
-    if(A.okT>.6){ ascentDone(r); return; }
     if(r.asx>A.Xend*2.4){ doCrash(r,'Missed orbit insertion. The ship could not stay up.'); return; }
   } else if(r.asx>40){ const dd=y-aPathY(A,r.asx); if(Math.abs(dd)>A.rad*1.5) nag(dd>0?'Too high. Tip toward the horizon.':'Too low. Pitch up.',dd>0?'devHi':'devLo'); }
   if(r.fuel<=0&&!A.saidDry){ A.saidDry=true; say(r.asx<A.Xend*.8?"That's a very expensive hop.":'Fuel depleted.',r.asx<A.Xend*.8?'dryHop':'dryFuel',0,'warn'); }
 }
 function ascentDone(r){
-  const A=r.asc; A.done=true; r.state='done'; r.L.thr=0;
+  const A=r.asc; A.done=true;
+  if(r.asx>=A.Xend*.7) while(A.next<A.rings.length){ A.rings[A.next++].st='ok'; A.streak++; A.maxStreak=Math.max(A.maxStreak,A.streak); }   // the last rings are at orbit height, so the ship coasts through them
+  r.state='done'; r.L.thr=0;
   const gOk=A.rings.filter(g=>g.st==='ok').length, fl=r.fuel/r.fuelMax, lv=Math.abs(r.L.vy)<=A.lvl*.6&&Math.abs(r.L.vx-A.Vend)<=A.Vend*.12;
-  const stars=(gOk/A.rings.length>=.75?1:0)+(fl>=.12?1:0)+(lv?1:0);
+  const stars=(gOk/A.rings.length>=.75?1:0)+(fl>=.28?1:0)+(lv?1:0);
   resc.asc={stars,maxStreak:A.maxStreak,gatesOk:gOk,gates:A.rings.length};
   say(stars===3?'Orbit achieved. Textbook. Try not to let it go to your head.':'Orbit achieved. Rendezvous with the rescue ship.',stars===3?'orb3':'orb',0,'crit'); tone(784,.2,'triangle',.1);
   r.endT=1.8; r.after='rdock';
@@ -2143,19 +2159,20 @@ function startRescueDock(){
   const rs={w:run.world,n:resc.aboard,total:resc.surv.length,asc:resc.asc||{stars:1,maxStreak:0,gatesOk:0,gates:1},ballast:resc.ballast,limit:resc.limit,tries:0};
   startDock({rescue:rs});
 }
+const ascNear=r=>r.asx>=r.asc.Xend*.7||r.L.y-6-r.asc.y0>r.asc.Hend-r.asc.rad*1.6;
 function drawAscentHUD(r,lsx,lsy){
   const A=r.asc, L=r.L, y=L.y-6-A.y0, w=r.world, R=w.R*1000, mu=w.g*R*R, ht=w.alt*1000, vT=Math.sqrt(mu/(R+ht));
   let st='BURN', col='#35e0c9', hint='Hold Thrust. Fly through the rings.', blink=false;
   if(r.asx<5&&y<3){ st='LIFT OFF'; hint='Hold Thrust to lift off.'; }
   else if(L.vx>A.Vend*1.35){ st='ESCAPING'; col='#ff4f6d'; hint='Too fast. Tilt back and burn to slow down.'; blink=true; }
-  else if(r.asx>=A.Xend*.75){ st='LEVEL OFF'; col='#5dff8a'; hint='Fly level through the green gate at orbit speed.'; blink=true; }
+  else if(ascNear(r)){ st=r.asx<A.Xend&&A.off!=='high'?'LEVEL OFF':'NOT IN ORBIT YET'; col=st==='LEVEL OFF'?'#5dff8a':'#ffd23d'; hint=ASC_FIX[A.off]||'Hold it steady.'; blink=true; }
   if(A.okT>0){ st='ORBIT'; col='#5dff8a'; hint='Hold it steady.'; blink=false; }
   if(r.fuel<=0&&L.vy<-3){ st='FALLING'; col='#ff4f6d'; hint='Out of fuel.'; blink=true; }
   txt(st,W/2,SA.t+52,Math.min(46,W*.11),col,'center',blink?(.55+.45*Math.sin(clock*9)):1);
   txtWrap(hint,W/2,SA.t+76,17,'#fbe9d0',W-SA.l-SA.r-60,'center',.9,500);
-  const bx=SA.l+16, bw=W-SA.l-SA.r-32, bar=(yy,label,frac,c)=>{ txt(label,bx,yy,16,'#fbe9d0','left',.85,500); ctx.fillStyle='rgba(251,233,208,.18)'; ctx.fillRect(bx,yy+6,bw,7); ctx.fillStyle=c; ctx.fillRect(bx,yy+6,bw*clamp(frac,0,1),7); ctx.fillStyle='rgba(255,255,255,.7)'; ctx.fillRect(bx+bw/1.0-2,yy+2,2,15); };
-  bar(SA.t+108,'Height '+Math.max(0,Math.round(y/A.Hend*ht/1000))+' of '+Math.round(ht/1000)+' km',y/A.Hend,'#35e0c9');
-  bar(SA.t+140,'Speed '+(Math.max(0,L.vx)/A.Vend*vT/1000).toFixed(2)+' of '+(vT/1000).toFixed(2)+' km/s',L.vx/A.Vend,L.vx>A.Vend*1.35?'#ff4f6d':'#ffd23d');
+  const bx=SA.l+16, bw=W-SA.l-SA.r-32, bar=(yy,label,frac,c,lo,hi)=>{ const k=1/1.5;  txt(label,bx,yy,16,'#fbe9d0','left',.85,500); ctx.fillStyle='rgba(251,233,208,.18)'; ctx.fillRect(bx,yy+6,bw,7); ctx.fillStyle='rgba(93,255,138,.4)'; ctx.fillRect(bx+bw*lo*k,yy+3,bw*(hi-lo)*k,13); ctx.fillStyle=frac>=lo&&frac<=hi?'#5dff8a':c; ctx.fillRect(bx,yy+6,bw*clamp(frac*k,0,1),7); };   // the green part is orbit
+  bar(SA.t+108,'Height '+Math.max(0,Math.round(y/A.Hend*ht/1000))+' of '+Math.round(ht/1000)+' km',y/A.Hend,'#35e0c9',1-A.rad*1.6/A.Hend,1+A.rad*1.6/A.Hend);
+  bar(SA.t+140,'Speed '+(Math.max(0,L.vx)/A.Vend*vT/1000).toFixed(2)+' of '+(vT/1000).toFixed(2)+' km/s',L.vx/A.Vend,L.vx>A.Vend*1.35?'#ff4f6d':'#ffd23d',.9,1.3);
   const fx=gaugeX(), fy=SA.t+176, fh=96, fr=r.fuel/r.fuelMax;
   ctx.strokeStyle='rgba(251,233,208,.5)'; ctx.lineWidth=1.5; ctx.strokeRect(fx-4,fy,8,fh); ctx.fillStyle=fr<.2?'#ff4f6d':'#ff9a3c'; ctx.fillRect(fx-4,fy+fh*(1-fr),8,fh*fr);
   txt('fuel',fx+4,fy+fh+16,14,'#fbe9d0','right',.75,500); txt(A.n+' aboard',fx+4,fy+fh+32,14,A.n>resc.limit?'#ff4f6d':'#fbe9d0','right',.85,500);
@@ -3535,7 +3552,8 @@ function pbStep(r,dt){
   q.rel=0;
   if(q.st===1){
     const H=q.h, slack=q.len-Math.hypot(H.x-L.x,H.y-pbBelly(L).y); if(q.w>0){ if(!(H.rest&&slack>1.5)) q.len=Math.min(PBCAB,q.len+8*dt); if(q.len>=PBCAB) q.w=0; } else if(q.w<0){ q.len-=9*dt; q.rel=9; if(q.len<3){ q.st=0; q.h=null; q.len=0; q.w=0; pbBtn(); } }
-    if(q.st===1){ const ty=P.y+PBRAD, dx=P.x-H.x, dy=ty-H.y, d=Math.hypot(dx,dy); if(d<11&&q.w>=0){ const k=(5+g)*dt/(d+.5); H.vx+=dx*k; H.vy+=dy*k; H.vx*=1-1.2*dt; H.vy*=1-1.2*dt; } pbHang(r,H,.02,.7,Math.max(g,3),dt);
+    // close to Echo the magnet brakes the hook, so a straight drop doesn't shoot past
+    if(q.st===1){ const ty=P.y+PBRAD, dx=P.x-H.x, dy=ty-H.y, d=Math.hypot(dx,dy); if(d<11&&q.w>=0){ const k=(5+g)*dt/(d+.5); H.vx+=dx*k; H.vy+=dy*k; const br=Math.exp(-(d<D.grab+1.5?6:1.2)*dt); H.vx*=br; H.vy*=br; } pbHang(r,H,.02,.7,Math.max(g,3),dt);
       if(d<D.grab){ if(Math.hypot(H.vx,H.vy)<D.vg+1){ q.st=2; q.h=null; q.w=0; q.len=clamp(Math.hypot(P.x-L.x,P.y-pbBelly(L).y),PBMIN,PBCAB); P.vx=P.vy=0; q.t2=r.t; q.heat=0; clank(1); buzz(70); tone(660,.12,'triangle',.1); setTimeout(()=>tone(990,.2,'triangle',.1),110); say('Got it. Blast shield closed. Bring Echo home.','pb_ok',0,'crit'); pbBtn(); } } }
   } else if(q.st===2){
     if(q.w<0){ q.len=Math.max(PBMIN,q.len-3.4*dt); q.rel=3.4; if(q.len<=PBMIN){ q.w=0; q.rel=0; } } else if(q.w>0){ q.len=Math.min(PBCAB,q.len+4.5*dt); if(q.len>=PBCAB) q.w=0; }
