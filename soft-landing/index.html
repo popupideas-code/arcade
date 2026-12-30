@@ -2387,8 +2387,8 @@ function bestFor(w){ if(w.kind==='jet') return ((career.seen||[]).length)+' of '
 /* ---------- the Worlds screen, the same for both careers ---------- */
 const TABS=[['land','Explore'],['mine','Mine'],['dock','Station'],['rescue','Rescue']], tabOf=w=>w.kind==='probe'||w.kind==='climb'?'land':w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?'mine':w.kind==='eva'||w.kind==='jet'?'dock':w.kind;
 /* missions that exist only in 3D stay in the list when 3D is off, and say what they need */
-const need3=w=>w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?!GL.on:w.kind==='eva'||w.kind==='jet'||w.kind==='climb'?!issWant():false;
-const need3Txt=()=>cfg.gfx==='classic'?'Needs 3D graphics':cfg.look!=='real'?'Needs the Realistic look':'Waiting for 3D';
+const need3=w=>w.kind==='rover'||w.kind==='bennu'||w.kind==='titan'?!can3D():w.kind==='eva'||w.kind==='jet'||w.kind==='climb'?!issWant():false;
+const need3Txt=()=>can3D()?'Needs the Realistic look':'Needs 3D graphics';
 const starSum=()=>[totalStars(),WORLDS.length*3];
 /* what to do next: the story's mission, then a place never flown, then the one with the most stars left */
 function nextGoal(two){
@@ -2624,7 +2624,7 @@ function act(a,d){
     case 'career': renderCareer(); break;
     case 'patches': renderPatches(); break;
     case 'patch': renderPatch(WBY[d.id]); break;
-    case 'need3': if(cfg.gfx!=='classic'&&cfg.look==='real'){ applyGfx(); if(!need3(WBY[d.id])){ act('pick',d); break; } toast('3D is not ready yet. Try again in a moment.'); } else toast(need3Txt()+'. You can change it in Settings.'); break;
+    case 'need3': toast(need3Txt()+(GL.ok?'. You can change it in Settings.':'.')); break;
     case 'locked': { if(lake(WBY[d.id])){ toast('The story leads here'); break; } const n=NEED[d.id]-totalStars(); toast(n+(n===1?' more star opens ':' more stars open ')+WBY[d.id].name); break; }
     case 'redock': { const q=dock.rescue; q.tries=(q.tries||0)+1; startDock({rescue:q}); break; }
     case 'abandon': run.result.redock=false; run.result.reason+=' The survivors were lost.'; finish(); break;
