@@ -14,6 +14,14 @@ A native app around the web game in `../soft-landing`. The build copies the game
 
 The leaderboard and achievements are listed in `gamecenter/game-center.json`, with a badge for each in `gamecenter/images/`. The daily board starts at 00:00 UTC and repeats every day; in the app the daily challenge changes at the same time. `exofall.lanterns` must stay hidden, because it gives away the ending. Once players can see an achievement, its id and points can't change.
 
+## The full game
+
+Moon, Mars Rover and Space Station are free. One purchase, `com.popupideas.exofall.fullgame`, opens the rest. `soft-landing/shop.js` decides what is free and draws the purchase screen; `Store.swift` buys and restores. The website sells nothing and locks nothing.
+
+- **Testers:** TestFlight never charges, so they press the same button. If the product is not in App Store Connect yet, test builds open everything. The app remembers on the device and in iCloud that it ran as a test build, and the App Store version then stays open.
+- **Debug builds** open everything. Set `SL_SHOP=1` in the scheme to try the purchase with `SoftLanderTests/ExoFall.storekit`.
+- **Tests:** `StoreTests.swift` buys, refunds and waits for Ask to Buy in the simulator.
+
 ## Space telescopes
 
 The telescope missions are a page of their own in `soft-landing/scope/`, shown in a frame by `soft-landing/telescope.js`. `PLACE` at the top of that file puts them in the first career (`main`) or the second (`second`). Stars and pictures are saved in `career.tel`, and `Bridge.swift` joins them between devices. Sources and credits: `tools/scope/SOURCES.md`.

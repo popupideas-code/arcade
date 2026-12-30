@@ -45,3 +45,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'simulator-${{ matrix.mission }}', path: shots }
+  store:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buy the full game from a pretend App Store
+        run: |
+          xcrun simctl list runtimes
+          # The pretend App Store doesn't start in newer simulators when Xcode runs from a script (Apple's bug FB22237318), so take iOS 26.2 or older.
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,re,sys; d=json.load(sys.stdin)['devices']; v=lambda k: tuple(map(int,re.findall(r'[0-9]+',k.split('iOS')[-1]))); L=[(v(k),x['udid']) for k in d if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and v(k)<=(26,2)]; print(max(L)[1])")
+          cd ios
+          xcodebuild test -scheme SoftLander -destination "id=$id" -derivedDataPath /tmp/test CODE_SIGNING_ALLOWED=NO -resultBundlePath /tmp/store.xcresult | tee /tmp/store.log | grep -E "error:|warning: .*Store|Test Case|Executed|\*\*" || true
+          grep -q "TEST SUCCEEDED" /tmp/store.log || { xcrun xcresulttool get test-results tests --path /tmp/store.xcresult | tail -80; tail -60 /tmp/store.log; exit 1; }
