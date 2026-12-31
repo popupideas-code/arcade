@@ -3,7 +3,9 @@ import os
 
 private let log = Logger(subsystem: "com.popupideas.exofall", category: "gamecenter")
 
-/// Signs in to Game Center, then sends achievements and the daily challenge score.
+/// Signs in to Game Center when the player asks for it, then sends achievements and the daily challenge score.
+/// Achievements earned before are sent then, because the page reports the whole career at every launch and save.
+/// So is today's daily score. Earlier days' boards have closed, so those scores stay in the career only.
 /// The ids here must match the ones set up in App Store Connect. See ios/README.md.
 final class GameCenter {
     static let dailyBoard = "exofall.daily"
@@ -14,12 +16,51 @@ final class GameCenter {
     private var daily: (day: String, score: Int)?
     private var sentDaily: (day: String, score: Int)?
 
+    /// Kept off while a sign-in runs. If Game Center freezes the app, the next launch then leaves it alone.
+    private static let autoKey = "gamecenter.auto"
+    private var host: () -> UIViewController? = { nil }
+    private var signIn: UIViewController?   // Apple's sign-in screen, kept until the player asks for Game Center
+    private var started = false             // GameKit isn't touched before the first sign-in
+    private var opening = false             // the player pressed the Game Center button
+
+    /// Signs in at launch only for players whose last sign-in worked. Everyone else signs in with the Game Center button.
+    /// GameKit can block the whole app while it answers a sign-in, until iOS closes it (seen in build 13).
     func start(from host: @escaping () -> UIViewController?) {
+        self.host = host
+        if UserDefaults.standard.bool(forKey: Self.autoKey) { authenticate() }
+    }
+
+    private func authenticate() {
+        started = true
+        let worked = UserDefaults.standard.bool(forKey: Self.autoKey)
+        UserDefaults.standard.set(false, forKey: Self.autoKey)
         GKLocalPlayer.local.authenticateHandler = { [weak self] signIn, error in
-            if let signIn { host()?.present(signIn, animated: true); return }
+            guard let self else { return }
+            self.signIn = signIn
+            if signIn != nil { if self.opening { self.showSignIn() }; return }
             if let error { log.notice("not signed in: \(error.localizedDescription, privacy: .public)") }
-            if GKLocalPlayer.local.isAuthenticated { self?.loadThenSend() }
+            let signedIn = GKLocalPlayer.local.isAuthenticated
+            let offline = (error as? GKError)?.code == .communicationsFailure
+            if signedIn || offline && worked { UserDefaults.standard.set(true, forKey: Self.autoKey) }
+            if signedIn { self.loadThenSend() }
+            guard self.opening else { return }
+            self.opening = false
+            if signedIn { GKAccessPoint.shared.trigger(handler: {}) } else { self.explain(offline: offline) }
         }
+    }
+
+    private func showSignIn() {
+        guard let signIn, let host = host() else { return }
+        self.signIn = nil
+        host.present(signIn, animated: true)
+    }
+
+    private func explain(offline: Bool) {
+        let text = offline ? "Game Center can’t be reached. Check your connection and try again."
+            : "To use Game Center, sign in to it in the iPhone’s Settings app, then try again."
+        let alert = UIAlertController(title: "Not signed in", message: text, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        host()?.present(alert, animated: true)
     }
 
     /// `done` maps an achievement to how complete it is, from 0 to 100.
@@ -30,8 +71,9 @@ final class GameCenter {
     }
 
     func open() {
-        guard GKLocalPlayer.local.isAuthenticated else { return }
-        GKAccessPoint.shared.trigger(handler: {})
+        if started, GKLocalPlayer.local.isAuthenticated { GKAccessPoint.shared.trigger(handler: {}); return }
+        opening = true
+        if signIn != nil { showSignIn() } else { authenticate() }
     }
 
     /// Asks what Game Center already has, so finished achievements don't show their banner again.
@@ -45,7 +87,7 @@ final class GameCenter {
     }
 
     private func send() {
-        guard GKLocalPlayer.local.isAuthenticated else { return }
+        guard started, GKLocalPlayer.local.isAuthenticated else { return }
         let news = progress.filter { $0.value > sent[Self.prefix + $0.key, default: 0] }.map { id, percent in
             let a = GKAchievement(identifier: Self.prefix + id)
             a.percentComplete = percent

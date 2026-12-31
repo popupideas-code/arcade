@@ -10,7 +10,7 @@ A native app around the web game in `../soft-landing`. The build copies the game
 ## iCloud and Game Center
 
 - **iCloud:** `CloudSave.swift` keeps the career in iCloud's key-value store. `Bridge.swift` joins the careers of two devices: it keeps every star, find and best score, and takes money and upgrades from the device with more flights. Settings stay on each device. Erasing a career erases it on every device.
-- **Game Center:** `GameCenter.swift` sends achievements and the daily score. It stays quiet until these exist in App Store Connect, under the app's Game Center page.
+- **Game Center:** `GameCenter.swift` sends achievements and the daily score. Players sign in with the Game Center button; after that works once, the app signs in at launch. It stays quiet until these exist in App Store Connect, under the app's Game Center page.
 
 The leaderboard and achievements are listed in `gamecenter/game-center.json`, with a badge for each in `gamecenter/images/`. The daily board starts at 00:00 UTC and repeats every day; in the app the daily challenge changes at the same time. `exofall.lanterns` must stay hidden, because it gives away the ending. Once players can see an achievement, its id and points can't change.
 
