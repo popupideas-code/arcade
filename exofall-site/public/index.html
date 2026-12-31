@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExoFall: Moon lander and spaceflight game with real gravity</title>
+<meta name="description" content="Land on the Moon, drive a Mars rover and dock with a space station, all with real gravity. Play free in your browser. Coming soon to iPhone and iPad.">
+<meta name="theme-color" content="#01061a">
+<link rel="canonical" href="https://exofall.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ExoFall">
+<meta property="og:title" content="ExoFall: Moon lander and spaceflight game with real gravity">
+<meta property="og:description" content="Land on the Moon, drive a Mars rover and dock with a space station, all with real gravity. Play free in your browser. Coming soon to iPhone and iPad.">
+<meta property="og:url" content="https://exofall.app/">
+<meta property="og:image" content="https://exofall.app/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The ExoFall logo over six worlds from the game">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.png" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://exofall.app/#site","name":"ExoFall","url":"https://exofall.app/","inLanguage":"en","publisher":{"@id":"https://popupideas.com/#org"}},{"@type":"Organization","@id":"https://popupideas.com/#org","name":"PopUpIdeas","url":"https://popupideas.com/"},{"@type":["VideoGame","MobileApplication"],"@id":"https://exofall.app/#game","name":"ExoFall","alternateName":"ExoFall: Space Lander","url":"https://exofall.app/","description":"Land on the Moon, drive a Mars rover and dock with a space station, all with real gravity. Play free in your browser. Coming soon to iPhone and iPad.","image":["https://exofall.app/img/share.jpg","https://exofall.app/img/play-moon.webp","https://exofall.app/img/play-rover.webp","https://exofall.app/img/play-dock.webp"],"inLanguage":"en","genre":["Simulation","Action"],"applicationCategory":"GameApplication","operatingSystem":"iOS 17, iPadOS 17","gamePlatform":["iPhone","iPad"],"playMode":"SinglePlayer","author":{"@id":"https://popupideas.com/#org"},"publisher":{"@id":"https://popupideas.com/#org"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Moon, Mars, Europa, Titan, Mercury, Venus and Earth landings with real surface gravity","Mars rover driving, drone scouting, laser scanning and drilling","Space station docking and spacewalks","Asteroid mining and sampling","Crew rescues","Story, daily challenge and leaderboard","Offline play, no ads"]},{"@type":"VideoObject","name":"ExoFall trailer","description":"Gameplay from ExoFall, a spaceflight game with real gravity.","thumbnailUrl":"https://exofall.app/img/film.webp","uploadDate":"2026-12-31T00:00:00Z","duration":"PT41S","contentUrl":"https://exofall.app/media/1/film.mp4"}]}</script>
+<script type="module" src="/fly.js"></script>
+<script type="module" src="/show.js"></script>
+<script type="module" src="/bennu.js"></script>
+</head>
+<body>
+<button type="button" id="sound" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9z"/><path class="waves" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span>Sound off</span></button>
+<main>
+  <section class="drop">
+    <div class="intro">
+      <h1><img src="/img/logo.webp" width="1400" height="363" alt="ExoFall" fetchpriority="high"></h1>
+      <div class="pitch">
+        <p>A spaceflight game where every world pulls as hard as the real one. Land on the Moon, drive a Mars rover, dock with a space station, and try to bring everyone home.</p>
+        <div class="act"><a class="main" href="#get">Coming soon to iPhone and iPad</a><a class="main line" href="/play">Play free in your browser</a></div>
+      </div>
+    </div>
+    <div class="arena">
+    <ul class="worlds">
+      <li class="w-phobos" data-g="0.0057" data-name="Phobos" data-dust="#b9b2a6">
+        <button type="button" class="sky" aria-label="Phobos. Press to drop, then hold to fire the engine."><img src="/img/drop-phobos.webp" width="480" height="1600" alt="" draggable="false"><span class="track"><i class="shade"></i><span class="ship"><i class="patch"></i></span></span></button>
+        <div class="read"><b>Phobos</b><span class="g">0.0057 <span class="unit">m/s²</span></span><span class="t">187.3 s</span><span class="v">1 m/s</span></div>
+      </li>
+      <li class="w-vesta" data-g="0.25" data-name="Vesta" data-dust="#c4c0ba">
+        <button type="button" class="sky" aria-label="Vesta. Press to drop, then hold to fire the engine."><img src="/img/drop-vesta.webp" width="480" height="1600" alt="" draggable="false"><span class="track"><i class="shade"></i><span class="ship"><i class="patch"></i></span></span></button>
+        <div class="read"><b>Vesta</b><span class="g">0.25 <span class="unit">m/s²</span></span><span class="t">28.3 s</span><span class="v">7 m/s</span></div>
+      </li>
+      <li class="w-moon" data-g="1.62" data-name="Moon" data-dust="#d2d0cc">
+        <button type="button" class="sky" aria-label="Moon. Press to drop, then hold to fire the engine."><img src="/img/drop-moon.webp" width="480" height="1600" alt="" draggable="false"><span class="track"><i class="shade"></i><span class="ship"><i class="patch"></i></span></span></button>
+        <div class="read"><b>Moon</b><span class="g">1.62 <span class="unit">m/s²</span></span><span class="t">11.1 s</span><span class="v">18 m/s</span></div>
+      </li>
+      <li class="w-mars" data-g="3.71" data-name="Mars" data-dust="#e2a878">
+        <button type="button" class="sky" aria-label="Mars. Press to drop, then hold to fire the engine."><img src="/img/drop-mars.webp" width="480" height="1600" alt="" draggable="false"><span class="track"><i class="shade"></i><span class="ship"><i class="patch"></i></span></span></button>
+        <div class="read"><b>Mars</b><span class="g">3.71 <span class="unit">m/s²</span></span><span class="t">7.3 s</span><span class="v">27 m/s</span></div>
+      </li>
+      <li class="w-venus" data-g="8.87" data-name="Venus" data-dust="#f2cc5a">
+        <button type="button" class="sky" aria-label="Venus. Press to drop, then hold to fire the engine."><img src="/img/drop-venus.webp" width="480" height="1600" alt="" draggable="false"><span class="track"><i class="shade"></i><span class="ship"><i class="patch"></i></span></span></button>
+        <div class="read"><b>Venus</b><span class="g">8.87 <span class="unit">m/s²</span></span><span class="t">4.7 s</span><span class="v">42 m/s</span></div>
+      </li>
+      <li class="w-earth" data-g="9.81" data-name="Earth" data-dust="#8fb07a">
+        <button type="button" class="sky" aria-label="Earth. Press to drop, then hold to fire the engine."><img src="/img/drop-earth.webp" width="480" height="1600" alt="" draggable="false"><span class="track"><i class="shade"></i><span class="ship"><i class="patch"></i></span></span></button>
+        <div class="read"><b>Earth</b><span class="g">9.81 <span class="unit">m/s²</span></span><span class="t">4.5 s</span><span class="v">44 m/s</span></div>
+      </li>
+    </ul>
+    <canvas id="sparks" aria-hidden="true"></canvas>
+    </div>
+    <div class="result">
+      <button type="button" class="main" id="go" hidden>Drop all six</button>
+      <p id="say" role="status">A 100 meter fall on six worlds, with each one’s real gravity. Hold a world to fire its engine, and land under 3&nbsp;m/s for gold.</p>
+    </div>
+  </section>
+
+  <section class="trailer" aria-labelledby="trailer">
+    <h2 id="trailer">When somebody calls, we answer</h2>
+    <video id="film" controls playsinline preload="none" width="1280" height="720" poster="/img/film.webp"><source src="/media/1/film.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="/media/1/film.vtt" default></video>
+  </section>
+
+  <section class="free" aria-labelledby="free">
+    <header><h2 id="free">Play these four right now</h2><p>They’re free, they run in your browser, and there’s nothing to install or sign up for.</p></header>
+    <ul class="trio">
+      <li><a href="/play/moon-lander"><span class="pic" data-clip="play-moon"><img src="/img/play-moon.webp" width="1200" height="750" loading="lazy" alt="A lander firing its engine over a glowing pad on the Moon, with Earth in the sky"></span><b>Land on the Moon</b><span>One engine, a little fuel, and a gentle 1.62 m/s² pulling you down.</span></a></li>
+      <li><a href="/play/mars-rover"><span class="pic" data-clip="play-rover"><img src="/img/play-rover.webp" width="1200" height="750" loading="lazy" alt="A six-wheeled rover climbing a red hill on Mars"></span><b>Drive a Mars rover</b><span>Scout with a drone, laser the rocks and get your samples home before dark.</span></a></li>
+      <li><a href="/play/space-station-docking"><span class="pic" data-clip="play-dock"><img src="/img/play-dock.webp" width="1200" height="750" loading="lazy" alt="Docking guides lined up on a space station port, with Earth below"></span><b>Dock with a space station</b><span>Line up, ease in and touch at under 0.3 m/s.</span></a></li>
+      <li><a href="/play/fly-around-space-station"><span class="pic" data-clip="play-jet"><img src="/img/play-jet.webp" width="960" height="600" loading="lazy" alt="An astronaut with a jetpack floating beside the space station"></span><b>Fly around the space station</b><span>Strap on a jetpack and find all 27 marked parts. No timer, and nothing to crash.</span></a></li>
+    </ul>
+  </section>
+
+  <section class="jobs" id="missions" aria-labelledby="jobs">
+    <header><h2 id="jobs">The full game goes a lot further</h2>
+      <p>Start with one lander and work your way out across the solar system. Every kind of mission has some real spaceflight in it.</p></header>
+    <ul class="reel" tabindex="0" aria-label="Missions, scrolls sideways">
+      <li><div class="shot" data-clip="land"><img src="/img/land.webp" width="640" height="1387" loading="lazy" alt="The lander coming down on Europa’s cracked ice, with Jupiter filling the sky"></div><h3>Land</h3><p>Bring the ship down softly on seven worlds, from icy Europa to the crushing air of Venus.</p><p class="real"><b>In real life:</b> Europa is a little smaller than our Moon, and its icy crust probably hides an ocean of salt water.</p></li>
+      <li><div class="shot" data-clip="tower"><img src="/img/tower.webp" width="640" height="1387" loading="lazy" alt="A rocket dropping between the arms of a launch tower on Earth"></div><h3>Get caught in midair</h3><p>On Earth, skip the landing pad and drop your rocket into the arms of its launch tower.</p><p class="real"><b>In real life:</b> SpaceX first caught a returning Super Heavy booster this way in October 2024.</p></li>
+      <li><div class="shot" data-clip="dock"><img src="/img/dock-top.webp" width="640" height="1387" loading="lazy" alt="Docking controls closing in on the space station’s top port, with Africa and Arabia below"></div><h3>Dock</h3><p>Line up with the space station and ease in. Mission control gives you the go as you close in.</p><p class="real"><b>In real life:</b> Crews aim to touch at about 0.1 meters per second, slower than a crawl. Both ships are doing 7.7 kilometers per second.</p></li>
+      <li><div class="shot" data-clip="walk"><img src="/img/walk.webp" width="640" height="1387" loading="lazy" alt="A spacewalker reaching for a handrail outside the space station, with Earth below"></div><h3>Walk in space</h3><p>Leap from rail to rail outside the station, clip your tether and fix what broke.</p><p class="real"><b>In real life:</b> A drifting spacewalker can’t stop alone. With nothing to push on, you keep moving at the same speed.</p></li>
+      <li><div class="shot" data-clip="drive"><img src="/img/drive.webp" width="640" height="1387" loading="lazy" alt="A rover leaving the ground on a red hill in Jezero Crater"></div><h3>Drive on Mars</h3><p>Hit the crests flat out in Jezero Crater, or go slowly and let your laser find what’s hidden in the rocks.</p><p class="real"><b>In real life:</b> The game’s ground is built from maps of the real crater, where the Perseverance rover landed in 2021.</p></li>
+      <li><div class="shot" data-clip="foot"><img src="/img/foot.webp" width="640" height="1387" loading="lazy" alt="An astronaut riding a small rocket platform over a rocky slope on the Moon"></div><h3>Explore the Moon on foot</h3><p>Climb and jump along the edge of Hadley Rille, then fly a small rocket platform back to your ship.</p><p class="real"><b>In real life:</b> Apollo 15 landed close to here in 1971. The ground comes from NASA height maps.</p></li>
+      <li><div class="shot" data-clip="moonrover"><img src="/img/moonrover.webp" width="640" height="1387" loading="lazy" alt="An astronaut driving a gold-dished rover across the grey Moon"></div><h3>Rover to the rescue</h3><p>Drive across the Moon to a lander that came down hard, and fix it before your oxygen runs out.</p><p class="real"><b>In real life:</b> Apollo 15 was the first crew to drive on the Moon. Their rover folded up against the side of the lander.</p></li>
+      <li><div class="shot" data-clip="canyon"><img src="/img/canyon.webp" width="640" height="1387" loading="lazy" alt="The lander dodging a jet of ice in a deep blue canyon, with Saturn above"></div><h3>Fly into the abyss</h3><p>Drop into canyons on the Moon and Enceladus, hook a lost probe and winch it out past jets of ice.</p><p class="real"><b>In real life:</b> Enceladus really does spray water ice into space, through long cracks near its south pole.</p></li>
+      <li><div class="shot" data-clip="drill"><img src="/img/drill.webp" width="640" height="1387" loading="lazy" alt="The lander coming down on Phobos, with Mars behind it"></div><h3>Drill a tiny moon</h3><p>Anchor to Phobos or an asteroid, then keep the drill in the green while the heat climbs.</p><p class="real"><b>In real life:</b> On Phobos, a 70 kilogram person weighs about as much as a golf ball does on Earth.</p></li>
+      <li><div class="shot" data-clip="sample"><img src="/img/sample.webp" width="640" height="1387" loading="lazy" alt="A sampling arm pressed against the grey rubble of asteroid Bennu"></div><h3>Grab a piece of an asteroid</h3><p>Scout Bennu, pick a gap between the boulders, touch down for seconds and get away.</p><p class="real"><b>In real life:</b> NASA did this in 2020. The capsule that came home in 2023 held 121.6 grams of Bennu.</p></li>
+      <li><div class="shot" data-clip="rescue"><img src="/img/rescue.webp" width="640" height="1387" loading="lazy" alt="The lander climbing away from a crew site on the Moon"></div><h3>Bring people home</h3><p>Find a stranded crew, get them aboard, then fly back up to orbit before the air runs out.</p><p class="real"><b>In real life:</b> There’s no air to slow you on the Moon, so a low orbit means going about 1.7 kilometers per second sideways.</p></li>
+    </ul>
+  </section>
+
+  <section class="bennu" aria-labelledby="bennu">
+    <div class="words"><h2 id="bennu">Where would you land?</h2>
+      <p>This is Bennu, an asteroid about 490 meters wide, in its real shape. NASA narrowed it down to four places to grab a sample. Spin it and pick yours. The boulders and spacecraft are drawn extra large.</p>
+      <div class="sites" role="group" aria-label="Landing sites"><button type="button" aria-pressed="false" data-lat="56" data-lon="42" data-text="NASA picked this one, and its spacecraft touched down here in October 2020. It has the finest rock, but there was only room for a spot a few parking spaces wide.">Nightingale</button><button type="button" aria-pressed="false" data-lat="11" data-lon="88" data-text="The backup. It sits in a small crater near the equator, with more room to touch down.">Osprey</button><button type="button" aria-pressed="false" data-lat="11" data-lon="56" data-text="A small, young crater. The team thought hard about landing here, then chose somewhere else.">Kingfisher</button><button type="button" aria-pressed="false" data-lat="-47" data-lon="322" data-text="Flat, open and the easiest to hit, but with less fine rock to pick up.">Sandpiper</button></div>
+      <p id="site" class="verdict" role="status">Boulders everywhere, and you only get seconds on the ground.</p></div>
+    <div id="stage"></div>
+  </section>
+
+  <section class="why" aria-labelledby="why">
+    <header><h2 id="why">Why you’ll want one more flight</h2></header>
+    <dl>
+      <div><dt>A story that carries you out there</dt><dd>Fly a whole career in chapters, with voices from mission control, your ship’s computer and a scientist who can’t wait to see what you find.</dd></div>
+      <div><dt>Science you pick up by playing</dt><dd>Every world has its real gravity. 65 short, true facts are spoken in the quiet moments, and there’s no quiz.</dd></div>
+      <div><dt>Discoveries hidden in the rocks</dt><dd>Your rover’s laser uncovers things real rovers have found on Mars. Everything you bring home goes in a 3D collection you can spin and study.</dd></div>
+      <div><dt>No two flights the same</dt><dd>Wind, dust and special contracts change the job each time you go back.</dd></div>
+      <div><dt>Hard, but on your side</dt><dd>Choose from three difficulty levels. After two failed landings the ship offers to help you steer, and you still do the flying.</dd></div>
+      <div><dt>A new challenge every day</dt><dd>Everyone in the world gets the same mission and three tries. See where you land on the Game Center leaderboard.</dd></div>
+      <div><dt>Made for your hands</dt><dd>Play with buttons or tilt to steer, and feel the engine through haptics.</dd></div>
+      <div><dt>Ready for a plane or a long car ride</dt><dd>It plays offline and has no ads. iCloud keeps your career on both your iPhone and iPad.</dd></div>
+    </dl>
+  </section>
+
+  <section class="earn" aria-labelledby="earn">
+    <header><h2 id="earn">Every mission has a patch</h2><p>Finish a mission to earn it. Reach all three goals in one flight and it turns gold. Press one to see what gold takes.</p></header>
+    <div class="board">
+      <div class="wall">
+        <button type="button" aria-pressed="false" aria-label="Moon patch" data-name="Moon" data-goals="Land safely|Land on a double or triple pad|Touch down extra gently"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Europa patch" data-name="Europa" data-goals="Land safely|Land on a double or triple pad|Touch down extra gently"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Titan patch" data-name="Titan" data-goals="Land safely|Land on a double or triple pad|Touch down extra gently"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Mars patch" data-name="Mars" data-goals="Land safely|Land on a double or triple pad|Touch down extra gently"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Mercury patch" data-name="Mercury" data-goals="Land safely|Land on a double or triple pad|Touch down extra gently"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Venus patch" data-name="Venus" data-goals="Land safely|Land on a double or triple pad|Touch down extra gently"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Earth patch" data-name="Earth" data-goals="Land safely|Land on a double or triple pad|Touch down extra gently"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Phobos patch" data-name="Phobos" data-goals="Bank the ore|Drill with 3 slips or fewer|Bring back metal or rare ore"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Vesta patch" data-name="Vesta" data-goals="Bank the ore|Drill with 3 slips or fewer|Bring back metal or rare ore"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Ceres patch" data-name="Ceres" data-goals="Bank the ore|Drill with 3 slips or fewer|Bring back metal or rare ore"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Mars Rover patch" data-name="Mars Rover" data-goals="Bring home 3 samples|Prove a science discovery|Fill all six tubes"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Jezero Crater patch" data-name="Jezero Crater" data-goals="Bring home 3 samples|Prove a science discovery|Fill all six tubes"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Asteroid Bennu patch" data-name="Asteroid Bennu" data-goals="Bring home 60 grams|Bring home 120 grams|Take no hits"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Space Station patch" data-name="Space Station" data-goals="Dock safely|Keep every speed gate clean|Beat the clock"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Spacewalk patch" data-name="Spacewalk" data-goals="Swap the battery and get back|Never miss and drift off|Return with 25% oxygen or more"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Debris Strike patch" data-name="Debris Strike" data-goals="Swap the battery and get back|Never miss and drift off|Return with 25% oxygen or more"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Coolant Leak patch" data-name="Coolant Leak" data-goals="Fix the leak and get back|Never miss and drift off|Fix it on the first try"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Fly Around patch" data-name="Fly Around" data-goals="Find 8 parts of the station|Find 16 parts|Find them all"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Moon rescue patch" data-name="Moon rescue" data-goals="Bring survivors home|Fill every seat your fuel can lift|Fly a clean climb to orbit"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Europa rescue patch" data-name="Europa rescue" data-goals="Bring survivors home|Fill every seat your fuel can lift|Fly a clean climb to orbit"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Titan rescue patch" data-name="Titan rescue" data-goals="Bring survivors home|Fill every seat your fuel can lift|Fly a clean climb to orbit"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Mars rescue patch" data-name="Mars rescue" data-goals="Bring survivors home|Fill every seat your fuel can lift|Fly a clean climb to orbit"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Mercury rescue patch" data-name="Mercury rescue" data-goals="Bring survivors home|Fill every seat your fuel can lift|Fly a clean climb to orbit"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Vesta rescue patch" data-name="Vesta rescue" data-goals="Bring survivors home|Fill every seat your fuel can lift|Fly a clean climb to orbit"><i class="patch"></i></button>
+        <button type="button" aria-pressed="false" aria-label="Ceres rescue patch" data-name="Ceres rescue" data-goals="Bring survivors home|Fill every seat your fuel can lift|Fly a clean climb to orbit"><i class="patch"></i></button>
+      </div>
+      <div id="goals" role="status"><h3>Moon</h3><ul><li>Land safely</li><li>Land on a double or triple pad</li><li>Touch down extra gently</li></ul></div>
+    </div>
+  </section>
+
+  <section class="finds" aria-labelledby="finds">
+    <header><h2 id="finds">What you find makes your ship better</h2><p>Bring home a discovery and it becomes an upgrade, for a real reason.</p></header>
+    <ul>
+      <li><b>Water ice from Mars</b><strong>Bigger fuel tanks</strong><span>Split water into hydrogen and oxygen, and you have rocket fuel.</span></li>
+      <li><b>An iron meteorite</b><strong>Tougher landing legs</strong><span>Iron meteorites are a natural mix of iron and nickel.</span></li>
+      <li><b>Opal from Mars</b><strong>A better heat shield</strong><span>Space Shuttle tiles were made of silica, and so is opal.</span></li>
+      <li><b>Martian salts</b><strong>A cooler drill</strong><span>Salt keeps water liquid far below its normal freezing point.</span></li>
+      <li><b>Carbon from Bennu</b><strong>A stronger engine</strong><span>Carbon stays strong at heat that melts steel, so rocket nozzles are lined with it.</span></li>
+    </ul>
+  </section>
+
+  <section class="price" aria-labelledby="price">
+    <header><h2 id="price">Free to start. Pay once for the rest.</h2><p>There are no ads and no subscription, and we never sell fuel or game money.</p></header>
+    <div class="plans">
+      <div><h3>Free</h3><ul><li>Moon landing</li><li>Mars Rover</li><li>Space Station docking</li></ul></div>
+      <div><h3>Full game, $3.99</h3><p>One purchase, yours for good. That’s the US price, and it opens everything else:</p>
+        <ul class="all"><li><b>Land</b> on Europa, Titan, Mars, Mercury, Venus and Earth</li><li><b>Drill</b> on Phobos, Vesta and Ceres</li><li><b>Explore</b> Jezero Crater and asteroid Bennu</li><li><b>Work outside the station</b> in Spacewalk, Debris Strike, Coolant Leak and Fly Around</li><li><b>Explore the Moon</b> on foot at Hadley Rille and in Moon Rover Repair</li><li><b>Fly canyons</b> on the Moon and Enceladus</li><li><b>Rescue crews</b> on the Moon, Mars, Europa, Titan, Mercury, Vesta and Ceres</li><li><b>Fly the whole story</b> and the daily challenge</li><li><b>Start a second career</b> when you finish the story</li></ul></div>
+    </div>
+  </section>
+
+  <section class="ask" aria-labelledby="ask">
+    <h2 id="ask">Questions</h2>
+    <details><summary>When does ExoFall come out?</summary><p>Soon, on iPhone and iPad. It’s being tested now, and the App Store link will be on this page the day it’s ready.</p></details>
+    <details><summary>Can I play ExoFall on a computer or an Android phone?</summary><p>You can play four missions free in any modern browser, on a computer, phone or tablet. The full game is for iPhone and iPad.</p></details>
+    <details><summary>Is the gravity really accurate?</summary><p>Yes. Each world pulls with its real surface gravity, from 0.0057 m/s² on Phobos to 9.81 m/s² on Earth. Fuel, distances and time are shortened so a flight takes minutes instead of days.</p></details>
+    <details><summary>Is it good for kids?</summary><p>It’s for anyone who likes space, and Easy gives beginners more room for mistakes. There are no ads, no chat and no accounts to make.</p></details>
+    <details><summary>Which iPhones and iPads does it work on?</summary><p>Any iPhone or iPad with iOS 17 or iPadOS 17, or later.</p></details>
+  </section>
+
+  <section class="maker-story" aria-labelledby="whybuilt">
+    <h2 id="whybuilt">It started with a kid who loved astronomy</h2>
+    <p>“My son was interested in astronomy, and I wanted to encourage it. With every little feature I added, I found two more amazing things about space. So the app grew.”</p>
+    <p><a href="/story">Read why I built ExoFall</a></p>
+  </section>
+
+  <section class="soon" id="get">
+    <h2>Coming soon to iPhone and iPad</h2>
+    <p id="phobos">ExoFall is in testing now. The App Store link will be here when it’s ready.</p>
+    <p>Until then, <a href="/play">play free in your browser</a>.</p>
+  </section>
+</main>
+<footer>
+  <p class="maker">ExoFall is a <a href="https://popupideas.com">PopUpIdeas</a> game.</p>
+  <nav aria-label="Footer"><a href="/">Home</a><a href="/play">Play free</a><a href="/play/moon-lander">Moon lander</a><a href="/play/mars-rover">Mars rover</a><a href="/play/space-station-docking">Docking</a><a href="/play/fly-around-space-station">Fly around</a><a href="/story">Why I built it</a><a href="/support">Support</a><a href="/testflight">TestFlight</a><a href="/privacy">Privacy</a></nav>
+  <small>Space station, spacesuit, rover, OSIRIS-REx and Bennu models: NASA. Earth imagery: NASA Blue Marble. Clouds: shadedrelief.com. Mars ground and skyline photos: NASA/JPL-Caltech/MSSS/ASU. Jezero terrain: USGS Astrogeology, NASA/JPL-Caltech/MSSS. Star map: NASA/Goddard Scientific Visualization Studio, Gaia DR2: ESA/Gaia/DPAC. NASA does not endorse this game.</small>
+</footer>
+</body>
+</html>
