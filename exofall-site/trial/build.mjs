@@ -7,9 +7,9 @@ if (!src || !/^[\w.-]+$/.test(version || '')) throw new Error('usage: build.mjs 
 const ACCOUNT = '142d39e53905cc60f232bd069db60329', NAMESPACE = fs.readFileSync(path.join(here, '../wrangler.jsonc'), 'utf8').match(/"binding": "PLAY", "id": "(\w+)"/)?.[1];
 
 const SCRIPTS = ['facts', 'stones', 'laser', 'mini', 'samples'];                    // the rest is only for missions the trial leaves out
-const IMG = /^(earth|clouds|earth-night|moon-|moonrock|mars-|rover\.|iss\.|milkyway)/;
+const IMG = /^(earth|clouds|earth-night|emu\.|orion|tarantula|moon-|moonrock|mars-|rover\.|iss\.|milkyway)/;
 const MUSIC = ['title', 'land', 'rover', 'dock', 'walk'];                             // walk plays while you look around the station
-const NOVOICE = /^(tt|s|bn|cl|pb|ev|jet)_|^st_(Alpha|Bravo|Charlie|Delta)|^start_(?!moon)|^fa_(?!moon|rover|station|space)|^rsc/;
+const NOVOICE = /^(tt|s|bn|cl|pb|ev)_|^jet_(?!go)|^st_(Alpha|Bravo|Charlie|Delta)|^start_(?!moon)|^fa_(?!moon|rover|station|space)|^rsc/;
 
 fs.rmSync(out, { recursive: true, force: true });
 const put = (name, data) => { const f = path.join(out, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };

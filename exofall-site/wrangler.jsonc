@@ -9,7 +9,7 @@
   "rules": [{ "type": "Data", "globs": ["public/**/*"], "fallthrough": false }],
   // The browser trial's files, put there by trial/build.mjs. GAME is the version now being served.
   "kv_namespaces": [{ "binding": "PLAY", "id": "6dfccaf84886402ca44891e3aea761a4" }],
-  "vars": { "GAME": "18a" },
+  "vars": { "GAME": "18b" },
   "routes": [
     { "pattern": "exofall.app", "custom_domain": true },
     { "pattern": "www.exofall.app", "custom_domain": true }

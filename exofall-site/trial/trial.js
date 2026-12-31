@@ -1,7 +1,7 @@
-// Turns the game into the free browser trial: three missions, and a way back to exofall.app.
+// Turns the game into the free browser trial: three missions and the fly-around, and a way back to exofall.app.
 // Loaded before the game. build.mjs adds it.
 (() => {
-  window.SL_ONLY = ['moon', 'rover', 'station'];
+  window.SL_ONLY = ['moon', 'rover', 'station', 'jet'];
   window.SL_BRAND = { name: 'ExoFall', logo: 'brand/logo.webp' };
   window.SL_OPEN = true;
 
@@ -12,7 +12,7 @@
     if (!note) return where.append(a);
     const p = document.createElement('p');
     p.className = 'sub trialmore';
-    p.textContent = 'You’re playing three missions for free. The full game is coming soon to iPhone and iPad.';
+    p.textContent = 'You’re playing the free missions. The full game is coming soon to iPhone and iPad.';
     where.append(p, a);
   };
 

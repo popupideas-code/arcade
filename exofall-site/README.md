@@ -12,11 +12,15 @@ The public page for ExoFall, plus the free browser trial (`/play`) and `/support
 
 ## The browser trial
 
-Moon, Mars Rover and Space Station from the real game, the same three missions that are free in the app. The files (about 20 MB) are too big for the Worker, so they live in the KV namespace `exofall-play`, and `worker.js` serves them under `/play/game/`.
+Moon, Mars Rover and Space Station from the real game, which are also free in the app, plus Fly Around, which is not. The files (about 20 MB) are too big for the Worker, so they live in the KV namespace `exofall-play`, and `worker.js` serves them under `/play/game/`.
 
 1. `node trial/build.mjs <game checkout>/soft-landing <version> --upload` builds `trial/out/` and uploads it. Use a new version name every time, such as `19` or `19b`, because browsers keep old files for a year.
 2. Set `GAME` in `wrangler.jsonc` to that version and deploy.
 
-`trial/trial.js` limits the game to the three missions and adds the way back to the site. `/play/game/?m=rover` opens one mission directly.
+`trial/trial.js` limits the game to those missions and adds the way back to the site. `/play/game/?m=rover` opens one mission directly.
 
 - `/privacy` must match what the app does. Update it before shipping a change to saves, Game Center or purchases.
+
+## Clips, music, voices and trailer
+
+`show.js` plays them: silent clips over pictures marked `data-clip`, and sound once the visitor presses the sound button. They were recorded from build 18 and live in the same KV namespace under `media/1/`, served at `/media/1/`. To replace them, run `node trial/media.mjs <folder> 2` and change the number in `show.js` and `index.html`. The voices come from the game. Don't use the story clips `s_rule`, `s_home` or `s_last`: they give the ending away.

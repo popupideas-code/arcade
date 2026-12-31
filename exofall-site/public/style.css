@@ -174,11 +174,26 @@ button{font:inherit;color:inherit;cursor:pointer}
   .finds li{grid-template-columns:1fr 1fr 1.7fr;align-items:baseline}
 }
 
+/* ---- moving clips, trailer, sound ---- */
+.pic{display:block;position:relative;overflow:hidden;border-radius:1rem;margin-bottom:.5rem}
+.trio .pic img{margin:0;border-radius:0;aspect-ratio:8/5;object-fit:cover}
+[data-clip]{position:relative;overflow:hidden}
+.big{display:block;border-radius:1rem}
+[data-clip] video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s;pointer-events:none}
+[data-clip] video.on{opacity:1}
+.trailer{padding:clamp(3.5rem,8vw,7rem) var(--gutter) 0;display:grid;gap:2rem}
+.trailer video{width:100%;max-width:80rem;height:auto;aspect-ratio:16/9;border-radius:1rem;background:#000}
+#sound{position:fixed;right:1rem;bottom:1rem;z-index:5;display:flex;align-items:center;gap:.5rem;font:800 1.2rem/1 var(--display);background:var(--navy);color:var(--cream);border:2px solid var(--teal);border-radius:.5rem;padding:.7rem 1rem;box-shadow:0 4px 18px #0009}
+#sound:hover{background:var(--panel)}
+#sound[aria-pressed=true]{background:var(--teal);color:var(--navy)}
+#sound .waves{opacity:.25}
+#sound[aria-pressed=true] .waves{opacity:1}
+
 /* ---- free missions, features, price, questions ---- */
 .free,.why,.price,.ask{padding:clamp(3.5rem,8vw,7rem) var(--gutter) 0}
 .free header,.why header,.price header{display:grid;gap:1rem;max-width:54rem}
 .free header p,.price header p{font-size:1.25rem;color:var(--soft);max-width:40rem}
-.trio{list-style:none;padding:0;display:grid;gap:2rem clamp(1.25rem,2.5vw,2.25rem);grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))}
+.trio{list-style:none;padding:0;display:grid;gap:2rem clamp(1.25rem,2.5vw,2.25rem);grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
 .free .trio{margin-top:2.5rem}
 .trio a{display:grid;gap:.4rem;color:var(--cream);text-decoration:none}
 .trio img{width:100%;border-radius:1rem;margin-bottom:.5rem}
@@ -201,6 +216,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ask summary:hover{color:var(--teal)}
 .ask details p{padding-bottom:1.25rem;color:var(--soft);max-width:44rem}
 @media (min-width:62rem){.plans{grid-template-columns:1fr 2.4fr}}
+
+.maker-story{background:radial-gradient(ellipse at 30% 50%,#14224c,var(--navy) 70%);padding:clamp(3.5rem,8vw,7rem) var(--gutter);display:grid;gap:1.5rem}
+.maker-story h2{max-width:14em}
+.maker-story p{font-size:1.35rem;line-height:1.45;max-width:42rem}
 
 /* ---- close ---- */
 .soon{background:var(--teal);color:var(--navy);padding:clamp(3rem,7vw,6rem) var(--gutter);display:grid;gap:clamp(1.25rem,3vw,2.5rem)}
@@ -238,3 +257,9 @@ footer small{font-size:.9375rem;max-width:64rem}
 .play th,.play td{text-align:left;padding:.65rem 1rem .65rem 0;border-top:1px solid var(--line);vertical-align:top}
 .play thead th{border:0;color:var(--soft);font-weight:400}
 .play tbody th{font-weight:600}
+.story main>ul{max-width:42rem}
+.story figure{margin:1.5rem 0}
+.story figure img{width:100%;aspect-ratio:8/5;object-fit:cover}
+.story figcaption{color:var(--soft)}
+.sign{font:800 1.5rem/1.2 var(--display)}
+@media (max-width:40rem){#sound{border-radius:50%;padding:.65rem}#sound span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}

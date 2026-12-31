@@ -14,6 +14,7 @@ const ships = [...list.children].map(el => ({
   main: el.querySelector('.t'), note: el.querySelector('.v'), state: 'ready', h: HEIGHT, v: 0, t: 0, spin: 0, burn: false, box: null,
 }));
 const phobos = ships[0];
+const tell = detail => document.dispatchEvent(new CustomEvent('exofall', { detail: { ...detail, left: ships.filter(q => q.state === 'falling').length } }));   // show.js makes the sounds
 let bits = [], frame = 0, last = 0, scale = 1, seen = true;
 
 function measure() {
@@ -51,6 +52,7 @@ function land(s) {
   const soft = s.v <= SOFT, b = s.box;
   s.h = 0; s.burn = false; s.spin = 0; s.state = 'down';
   s.el.classList.remove('burn', 'falling');
+  tell({ type: 'burn', burning: ships.some(q => q.burn) });
   s.el.classList.add(soft ? 'soft' : 'hard');
   put(s.main, soft ? 'Gold!' : `Hit at ${speed(s.v)}`);
   put(s.note, soft ? `${speed(s.v)}, ${clock(s.t)}` : `after ${clock(s.t)}`);
@@ -63,6 +65,7 @@ function land(s) {
     else if (s.v > 10) bits.push({ s, x, y, ring: true, life: 0.5, t: 0, c: s.dust });
   }
   report(s, soft);
+  tell({ type: 'land', name: s.name, soft, speed: s.v });
 }
 
 function report(s, soft) {
@@ -131,9 +134,9 @@ function tick(now) {
 }
 function run() { if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); } }
 
-const fire = (s, on) => { s.burn = on && s.state === 'falling'; s.el.classList.toggle('burn', s.burn); };
+const fire = (s, on) => { s.burn = on && s.state === 'falling'; s.el.classList.toggle('burn', s.burn); tell({ type: 'burn', burning: ships.some(q => q.burn) }); };
 for (const s of ships) {
-  const press = () => { if (s.state === 'falling') fire(s, true); else { release(s); if (s.state === 'falling') put(say, `${s.name} is falling. Hold it to fire the engine, and touch down under ${SOFT} m/s.`); } };
+  const press = () => { if (s.state === 'falling') fire(s, true); else { release(s); tell({ type: 'drop' }); if (s.state === 'falling') put(say, `${s.name} is falling. Hold it to fire the engine, and touch down under ${SOFT} m/s.`); } };
   s.sky.addEventListener('pointerdown', e => { if (e.button) return; try { s.sky.setPointerCapture(e.pointerId); } catch {} press(); });
   for (const end of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) s.sky.addEventListener(end, () => fire(s, false));
   s.sky.addEventListener('keydown', e => { if (e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); if (!e.repeat) press(); });
@@ -144,6 +147,7 @@ for (const s of ships) {
 go.addEventListener('click', () => {
   bits = [];
   ships.forEach(release);
+  tell({ type: 'drop' });
   put(go, 'Drop them again');
   if (calm.matches) put(say, 'Animation is off, so here are the results: how fast each one hits, and how long it takes.');
   else put(say, 'Falling. Hold a world to fire its engine. Earth and Venus need you first.');
