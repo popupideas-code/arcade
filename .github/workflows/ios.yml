@@ -2,6 +2,10 @@ name: iOS app
 on:
   pull_request:
     paths: ['ios/**', 'soft-landing/**', '.github/workflows/ios.yml']
+  # Also check the combined code after a merge into a release branch.
+  push:
+    branches: [exofall-1.0, exofall-2.0]
+    paths: ['ios/**', 'soft-landing/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 permissions:
   contents: read
