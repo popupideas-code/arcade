@@ -7,3 +7,5 @@ server
 tools
 wrangler.jsonc
 .DS_Store
+ios
+.github

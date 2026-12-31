@@ -1,0 +1,363 @@
+{
+  "meta" : {
+    "version" : "2024-11-15"
+  },
+  "resources" : {
+    "achievementImages" : {
+      "exofall.bennu-en-US" : [
+        {
+          "localID" : "exofall.bennu-en-US-image",
+          "url" : "en-US\/AchievementImage-exofall.bennu-en-US-image.png"
+        }
+      ],
+      "exofall.dock-en-US" : [
+        {
+          "localID" : "exofall.dock-en-US-image",
+          "url" : "en-US\/AchievementImage-exofall.dock-en-US-image.png"
+        }
+      ],
+      "exofall.first-en-US" : [
+        {
+          "localID" : "exofall.first-en-US-image",
+          "url" : "en-US\/AchievementImage-exofall.first-en-US-image.png"
+        }
+      ],
+      "exofall.lanterns-en-US" : [
+        {
+          "localID" : "exofall.lanterns-en-US-image",
+          "url" : "en-US\/AchievementImage-exofall.lanterns-en-US-image.png"
+        }
+      ],
+      "exofall.miner-en-US" : [
+        {
+          "localID" : "exofall.miner-en-US-image",
+          "url" : "en-US\/AchievementImage-exofall.miner-en-US-image.png"
+        }
+      ],
+      "exofall.perfect-en-US" : [
+        {
+          "localID" : "exofall.perfect-en-US-image",
+          "url" : "en-US\/AchievementImage-exofall.perfect-en-US-image.png"
+        }
+      ],
+      "exofall.proof-en-US" : [
+        {
+          "localID" : "exofall.proof-en-US-image",
+          "url" : "en-US\/AchievementImage-exofall.proof-en-US-image.png"
+        }
+      ],
+      "exofall.rescue-en-US" : [
+        {
+          "localID" : "exofall.rescue-en-US-image",
+          "url" : "en-US\/AchievementImage-exofall.rescue-en-US-image.png"
+        }
+      ],
+      "exofall.spacewalk-en-US" : [
+        {
+          "localID" : "exofall.spacewalk-en-US-image",
+          "url" : "en-US\/AchievementImage-exofall.spacewalk-en-US-image.png"
+        }
+      ],
+      "exofall.streak-en-US" : [
+        {
+          "localID" : "exofall.streak-en-US-image",
+          "url" : "en-US\/AchievementImage-exofall.streak-en-US-image.png"
+        }
+      ],
+      "exofall.survey-en-US" : [
+        {
+          "localID" : "exofall.survey-en-US-image",
+          "url" : "en-US\/AchievementImage-exofall.survey-en-US-image.png"
+        }
+      ],
+      "exofall.veteran-en-US" : [
+        {
+          "localID" : "exofall.veteran-en-US-image",
+          "url" : "en-US\/AchievementImage-exofall.veteran-en-US-image.png"
+        }
+      ]
+    },
+    "achievementLocalizations" : {
+      "exofall.bennu" : [
+        {
+          "afterEarnedDescription" : "Your Bennu sample is on its way to the lab.",
+          "beforeEarnedDescription" : "Bring home a sample from asteroid Bennu.",
+          "localID" : "exofall.bennu-en-US",
+          "locale" : "en-US",
+          "name" : "Sample Return"
+        }
+      ],
+      "exofall.dock" : [
+        {
+          "afterEarnedDescription" : "You docked with the space station.",
+          "beforeEarnedDescription" : "Dock with the space station.",
+          "localID" : "exofall.dock-en-US",
+          "locale" : "en-US",
+          "name" : "Soft Capture"
+        }
+      ],
+      "exofall.first" : [
+        {
+          "afterEarnedDescription" : "You finished your first mission.",
+          "beforeEarnedDescription" : "Finish any mission.",
+          "localID" : "exofall.first-en-US",
+          "locale" : "en-US",
+          "name" : "First Touchdown"
+        }
+      ],
+      "exofall.lanterns" : [
+        {
+          "afterEarnedDescription" : "You answered.",
+          "beforeEarnedDescription" : "Keep flying.",
+          "localID" : "exofall.lanterns-en-US",
+          "locale" : "en-US",
+          "name" : "Seven Notes"
+        }
+      ],
+      "exofall.miner" : [
+        {
+          "afterEarnedDescription" : "You mined Phobos, Vesta and Ceres.",
+          "beforeEarnedDescription" : "Mine Phobos, Vesta and Ceres.",
+          "localID" : "exofall.miner-en-US",
+          "locale" : "en-US",
+          "name" : "Prospector"
+        }
+      ],
+      "exofall.perfect" : [
+        {
+          "afterEarnedDescription" : "Three stars on the Moon. Barely a mark in the dust.",
+          "beforeEarnedDescription" : "Earn all three stars on the Moon.",
+          "localID" : "exofall.perfect-en-US",
+          "locale" : "en-US",
+          "name" : "Tranquil"
+        }
+      ],
+      "exofall.proof" : [
+        {
+          "afterEarnedDescription" : "One clue is never proof. You found enough of them.",
+          "beforeEarnedDescription" : "Prove a find on Mars.",
+          "localID" : "exofall.proof-en-US",
+          "locale" : "en-US",
+          "name" : "Beyond Doubt"
+        }
+      ],
+      "exofall.rescue" : [
+        {
+          "afterEarnedDescription" : "You brought a stranded crew home.",
+          "beforeEarnedDescription" : "Finish a rescue mission.",
+          "localID" : "exofall.rescue-en-US",
+          "locale" : "en-US",
+          "name" : "Nobody Left Behind"
+        }
+      ],
+      "exofall.spacewalk" : [
+        {
+          "afterEarnedDescription" : "You finished a spacewalk and made it back inside.",
+          "beforeEarnedDescription" : "Finish a spacewalk.",
+          "localID" : "exofall.spacewalk-en-US",
+          "locale" : "en-US",
+          "name" : "Outside"
+        }
+      ],
+      "exofall.streak" : [
+        {
+          "afterEarnedDescription" : "Seven daily challenges in seven days.",
+          "beforeEarnedDescription" : "Clear the daily challenge 7 days in a row.",
+          "localID" : "exofall.streak-en-US",
+          "locale" : "en-US",
+          "name" : "Daily Driver"
+        }
+      ],
+      "exofall.survey" : [
+        {
+          "afterEarnedDescription" : "You finished the Titan survey.",
+          "beforeEarnedDescription" : "Finish the Titan survey.",
+          "localID" : "exofall.survey-en-US",
+          "locale" : "en-US",
+          "name" : "Surveyor"
+        }
+      ],
+      "exofall.veteran" : [
+        {
+          "afterEarnedDescription" : "100 missions flown and finished.",
+          "beforeEarnedDescription" : "Finish 100 missions.",
+          "localID" : "exofall.veteran-en-US",
+          "locale" : "en-US",
+          "name" : "Veteran"
+        }
+      ]
+    },
+    "achievements" : [
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "points" : 25,
+        "referenceName" : "First Touchdown",
+        "repeatable" : false,
+        "showBeforeEarned" : true,
+        "vendorIdentifier" : "exofall.first"
+      },
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "points" : 50,
+        "referenceName" : "Tranquil",
+        "repeatable" : false,
+        "showBeforeEarned" : true,
+        "vendorIdentifier" : "exofall.perfect"
+      },
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "points" : 50,
+        "referenceName" : "Soft Capture",
+        "repeatable" : false,
+        "showBeforeEarned" : true,
+        "vendorIdentifier" : "exofall.dock"
+      },
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "points" : 50,
+        "referenceName" : "Outside",
+        "repeatable" : false,
+        "showBeforeEarned" : true,
+        "vendorIdentifier" : "exofall.spacewalk"
+      },
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "points" : 100,
+        "referenceName" : "Prospector",
+        "repeatable" : false,
+        "showBeforeEarned" : true,
+        "vendorIdentifier" : "exofall.miner"
+      },
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "points" : 100,
+        "referenceName" : "Nobody Left Behind",
+        "repeatable" : false,
+        "showBeforeEarned" : true,
+        "vendorIdentifier" : "exofall.rescue"
+      },
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "points" : 100,
+        "referenceName" : "Sample Return",
+        "repeatable" : false,
+        "showBeforeEarned" : true,
+        "vendorIdentifier" : "exofall.bennu"
+      },
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "points" : 100,
+        "referenceName" : "Beyond Doubt",
+        "repeatable" : false,
+        "showBeforeEarned" : true,
+        "vendorIdentifier" : "exofall.proof"
+      },
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "points" : 100,
+        "referenceName" : "Surveyor",
+        "repeatable" : false,
+        "showBeforeEarned" : true,
+        "vendorIdentifier" : "exofall.survey"
+      },
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "points" : 75,
+        "referenceName" : "Daily Driver",
+        "repeatable" : false,
+        "showBeforeEarned" : true,
+        "vendorIdentifier" : "exofall.streak"
+      },
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "points" : 100,
+        "referenceName" : "Veteran",
+        "repeatable" : false,
+        "showBeforeEarned" : true,
+        "vendorIdentifier" : "exofall.veteran"
+      },
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "points" : 100,
+        "referenceName" : "Seven Notes",
+        "repeatable" : false,
+        "showBeforeEarned" : false,
+        "vendorIdentifier" : "exofall.lanterns"
+      }
+    ],
+    "leaderboardImages" : {
+      "exofall.daily-en-US" : [
+        {
+          "localID" : "exofall.daily-en-US-image",
+          "url" : "en-US\/LeaderboardImage-exofall.daily-en-US-image.png"
+        }
+      ]
+    },
+    "leaderboardLocalizations" : {
+      "exofall.daily" : [
+        {
+          "formatterSuffix" : " pts",
+          "formatterSuffixSingular" : " pt",
+          "localID" : "exofall.daily-en-US",
+          "locale" : "en-US",
+          "name" : "Daily Challenge"
+        }
+      ]
+    },
+    "leaderboards" : [
+      {
+        "activityProperties" : {
+
+        },
+        "archived" : false,
+        "defaultFormatter" : "INTEGER",
+        "recurrenceDuration" : "P1D",
+        "recurrenceRule" : "FREQ=DAILY;INTERVAL=1",
+        "recurrenceStartDate" : "2026-12-28T00:00:00Z",
+        "referenceName" : "Daily challenge",
+        "scoreRangeEnd" : null,
+        "scoreRangeStart" : null,
+        "scoreSortType" : "DESC",
+        "submissionType" : "BEST_SCORE",
+        "vendorIdentifier" : "exofall.daily",
+        "visibility" : "SHOW_FOR_ALL"
+      }
+    ]
+  }
+}

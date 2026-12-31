@@ -1,0 +1,60 @@
+name: iOS app
+on:
+  pull_request:
+    paths: ['ios/**', 'soft-landing/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        mission: [moon, station, tshore, hclimb, hrover]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for iPhone (unsigned) and simulator
+        run: |
+          xcodebuild -version
+          cd ios
+          xcodebuild -scheme SoftLander -configuration Release -destination 'generic/platform=iOS' -derivedDataPath /tmp/dev CODE_SIGNING_ALLOWED=NO -quiet build
+          xcodebuild -scheme SoftLander -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/sim ONLY_ACTIVE_ARCH=YES ARCHS=arm64 -quiet build
+          test -f /tmp/dev/Build/Products/Release-iphoneos/SoftLander.app/web/lib/three.min.js
+          test -f /tmp/dev/Build/Products/Release-iphoneos/SoftLander.app/web/brand/logo.webp
+      - name: Play the mission in the simulator
+        run: |
+          mkdir -p shots
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" /tmp/sim/Build/Products/Debug-iphonesimulator/SoftLander.app
+          # The simulator draws slowly here, so a screenshot can take a few minutes.
+          SIMCTL_CHILD_SL_AUTO=${{ matrix.mission }} xcrun simctl launch "$id" com.popupideas.exofall
+          # The virtual machine has no real graphics chip, so a single screenshot may time out. At least one must work.
+          for n in 1 2 3; do sleep 45; xcrun simctl io "$id" screenshot "shots/${{ matrix.mission }}-$n.png" || echo "screenshot $n timed out"; done
+          ls shots/*.png
+          xcrun simctl terminate "$id" com.popupideas.exofall
+          xcrun simctl spawn "$id" log show --last 20m --predicate 'subsystem == "com.popupideas.exofall"' --style compact | tee shots/log.txt
+          grep -c 'game loaded' shots/log.txt
+          grep -c 'auto: started' shots/log.txt
+          ! grep -E 'page:|load failed|page stopped' shots/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'simulator-${{ matrix.mission }}', path: shots }
+  store:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buy the full game from a pretend App Store
+        run: |
+          xcrun simctl list runtimes
+          # The pretend App Store doesn't start in newer simulators when Xcode runs from a script (Apple's bug FB22237318), so take iOS 26.2 or older.
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,re,sys; d=json.load(sys.stdin)['devices']; v=lambda k: tuple(map(int,re.findall(r'[0-9]+',k.split('iOS')[-1]))); L=[(v(k),x['udid']) for k in d if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and v(k)<=(26,2)]; print(max(L)[1])")
+          cd ios
+          xcodebuild test -scheme SoftLander -destination "id=$id" -derivedDataPath /tmp/test CODE_SIGNING_ALLOWED=NO -resultBundlePath /tmp/store.xcresult | tee /tmp/store.log | grep -E "error:|warning: .*Store|Test Case|Executed|\*\*" || true
+          grep -q "TEST SUCCEEDED" /tmp/store.log || { xcrun xcresulttool get test-results tests --path /tmp/store.xcresult | tail -80; tail -60 /tmp/store.log; exit 1; }
