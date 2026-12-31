@@ -177,6 +177,6 @@ for (const b of document.querySelectorAll('.wall button')) b.addEventListener('c
 });
 
 document.documentElement.classList.add('js');
-document.querySelector('.act').hidden = false;
+go.hidden = false;
 measure();
 ships.forEach(lift);
