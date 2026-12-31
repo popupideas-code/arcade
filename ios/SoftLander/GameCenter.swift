@@ -22,6 +22,7 @@ final class GameCenter {
     private var signIn: UIViewController?   // Apple's sign-in screen, kept until the player asks for Game Center
     private var started = false             // GameKit isn't touched before the first sign-in
     private var opening = false             // the player pressed the Game Center button
+    private var failed: GKError.Code?       // GameKit's last answer, when it was no. It asks again by itself when the player returns to the app
 
     /// Signs in at launch only for players whose last sign-in worked. Everyone else signs in with the Game Center button.
     /// GameKit can block the whole app while it answers a sign-in, until iOS closes it (seen in build 13).
@@ -37,15 +38,16 @@ final class GameCenter {
         GKLocalPlayer.local.authenticateHandler = { [weak self] signIn, error in
             guard let self else { return }
             self.signIn = signIn
+            self.failed = nil
             if signIn != nil { if self.opening { self.showSignIn() }; return }
             if let error { log.notice("not signed in: \(error.localizedDescription, privacy: .public)") }
             let signedIn = GKLocalPlayer.local.isAuthenticated
-            let offline = (error as? GKError)?.code == .communicationsFailure
-            if signedIn || offline && worked { UserDefaults.standard.set(true, forKey: Self.autoKey) }
+            if !signedIn { self.failed = (error as? GKError)?.code ?? .notAuthenticated }
+            if signedIn || worked && self.failed == .communicationsFailure { UserDefaults.standard.set(true, forKey: Self.autoKey) }
             if signedIn { self.loadThenSend() }
             guard self.opening else { return }
             self.opening = false
-            if signedIn { GKAccessPoint.shared.trigger(handler: {}) } else { self.explain(offline: offline) }
+            if signedIn { GKAccessPoint.shared.trigger(handler: {}) } else if self.failed != .cancelled { self.explain() }
         }
     }
 
@@ -55,9 +57,9 @@ final class GameCenter {
         host.present(signIn, animated: true)
     }
 
-    private func explain(offline: Bool) {
-        let text = offline ? "Game Center can’t be reached. Check your connection and try again."
-            : "To use Game Center, sign in to it in the iPhone’s Settings app, then try again."
+    private func explain() {
+        let text = failed == .communicationsFailure ? "Game Center can’t be reached. Check your connection, then leave ExoFall and come back to it."
+            : "To use Game Center, sign in to it in the iPhone’s Settings app, then come back here."
         let alert = UIAlertController(title: "Not signed in", message: text, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         host()?.present(alert, animated: true)
@@ -72,8 +74,9 @@ final class GameCenter {
 
     func open() {
         if started, GKLocalPlayer.local.isAuthenticated { GKAccessPoint.shared.trigger(handler: {}); return }
+        if failed != nil { explain(); return }   // setting the handler again would do nothing
         opening = true
-        if signIn != nil { showSignIn() } else { authenticate() }
+        if signIn != nil { showSignIn() } else if !started { authenticate() }
     }
 
     /// Asks what Game Center already has, so finished achievements don't show their banner again.
