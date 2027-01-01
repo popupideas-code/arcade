@@ -11,7 +11,7 @@ try{ if(!localStorage.getItem('softlanding.v1')) localStorage.setItem('softlandi
 addEventListener('load',()=>setTimeout(()=>{ const c=s=>{ const b=document.querySelector(s); if(b) b.click(); }; c('[data-act=play]'); },500));</script>'''
 html = re.sub(r'<head>', lambda m: '<head>' + head, html, count=1)
 (out / 'index.html').write_text(html)
-files = re.findall(r'<script src="([^"]+)"></script>', html) + ['lib/big-shoulders.woff2', 'lib/chime.mp3', 'music/title.mp3'] + [f'img/{n}' for n in ('earth.jpg', 'clouds.jpg', 'moon-globe.webp', 'hadley-stars.bin', 'hadley-galaxy.webp', 'mars-rock.jpg', 'mars-soil.jpg')]
+files = re.findall(r'<script src="([^"]+)"></script>', html) + ['lib/big-shoulders.woff2', 'lib/chime.mp3', 'music/title.mp3'] + [f'music/haul-{n}.mp3' for n in ('space', 'pulse', 'drums')] + [f'img/{n}' for n in ('earth.jpg', 'clouds.jpg', 'moon-globe.webp', 'hadley-stars.bin', 'hadley-galaxy.webp', 'mars-rock.jpg', 'mars-soil.jpg')]
 for f in files:
     (out / f).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(src / f, out / f)

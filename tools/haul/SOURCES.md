@@ -16,3 +16,11 @@ Used by `soft-landing/haul.js`, a mission of the second career. The ship, the ro
 - Where the rock is: Earth is drawn near the spin axis so that it circles the rock once the spin is matched.
 
 `page.py` makes the private test page.
+
+## Second version: debris, gas jets, sound
+
+- **Debris around a rock: real in kind, far too dense.** NASA's OSIRIS-REx saw Bennu throw off small pieces in 2019, and some circled it for days. They were mostly centimetres across and far apart. Boulders you must dodge are made up for the game.
+- **Gas jets: borrowed from comets.** Sunlight on ice drives jets that change a comet's spin, and a few asteroids with ice do this too. A dry stone or rubble rock would not.
+- **Wobble: real.** Small asteroids can tumble instead of turning around one line.
+- **Sound: what the crew would hear inside.** Space carries no sound. Fans, the hull shaking when thrusters burn, pebbles on metal and breathing would all be heard in the cabin.
+- **Race the clock: made up.** A rock this small would burn up or do little harm on Earth, but it would wreck a space station.
