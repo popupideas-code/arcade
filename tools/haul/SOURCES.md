@@ -40,3 +40,12 @@ Used by `soft-landing/haul.js`, a mission of the second career. The ship, the ro
 - **A cable only pulls: real.** Once the piece moves toward the ship it keeps coming, and the ship has to get out of its way.
 - **Jets follow the sun: real in kind.** Rosetta saw jets on 67P start and stop with daylight. Here they switch within seconds because the piece turns in under a minute.
 - **Made up:** the main comet is about 240 m wide and very close (67P is about 4 km long), the thrusters are far stronger than a real ship's, the cable swings the ship around by itself before the haul, and the haul is 95 m instead of many kilometers.
+
+## The comet piece, third version: scan, cable, cues in play
+
+- **Scanning with radar: real in kind.** The CONSERT radar on Rosetta and Philae sent radio waves through comet 67P to study its inside. A scan that maps solid ice in three seconds and shows the center of mass is made up. So is "burning blurs the scan", though a shaking antenna does hurt a real image.
+- **The slack cable: real.** With almost no gravity it does not hang down. It drifts and curls.
+- **The tight cable: real.** It is straight, and it vibrates. The change of color is a sign for the player, not something a real cable does.
+- **Strands break one by one:** real cables do fray before they part. The load at which they do is tuned for play.
+- **The jerk when the slack runs out: real.** A tether that goes tight suddenly is pulled much harder than by the engines alone. The heavier piece answers slowly, and it turns if the harpoon is off center.
+- **Cloud streaming past in the haul:** it moves as fast as the piece does, apart from the fine grains, which are drawn 1.6 times as fast.
